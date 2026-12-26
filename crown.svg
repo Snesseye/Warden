@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="672" viewBox="0 0 1080 672" role="img" aria-labelledby="title desc">
+<title id="title">The Crown • Warden spawn guide</title>
+<desc id="desc">The central plaza is flanked by crates. The market lies northwest, the End portal northeast, the Crystal Mine southwest and the duel cage southeast. The protected road heads south.</desc>
+<defs>
+<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#264042"/></pattern>
+<g id="tower"><circle r="17" fill="#192d39" stroke="#ebcc91" stroke-width="2"/><path d="M-11 0 0-13 11 0 0 13Z" fill="#57b9ab"/><circle r="4" fill="#fee5ae"/></g>
+<g id="tree"><path d="M-7 6 0-11 7 6Z" fill="#5a9985" stroke="#2f685d" stroke-width="2"/></g>
+</defs>
+<rect width="1080" height="672" rx="18" fill="#12242d"/><rect x="22" y="22" width="616" height="628" rx="12" fill="url(#grid)"/>
+<g transform="translate(330 328)">
+<rect x="-288" y="-288" width="576" height="576" fill="#1e3d3f" stroke="#83e5c4" stroke-dasharray="4 6"/>
+<path d="M-272-272H272V272H-272Z M-272 0H272M0-272V322M-248-248L248 248M248-248L-248 248M-168-168H168V168H-168Z" fill="none" stroke="#75847f" stroke-width="20"/>
+<path d="M-272-272H272V272H-272Z" fill="none" stroke="#c3c0a3" stroke-width="4"/>
+<path d="M-14 288V322H14V288" fill="#daaa66"/>
+<circle r="48" stroke="#bb9760" stroke-width="6" fill="#3c4844"/><path d="M0-41 10-10 41 0 10 10 0 41 -10 10 -41 0 -10-10Z" fill="#edd09b"/>
+<path d="M-60-192H60" stroke="#d7bb8e" stroke-width="14"/>
+<use href="#tower" x="-248" y="-248"/>
+<use href="#tower" x="-40" y="-260"/>
+<use href="#tower" x="-260" y="-40"/>
+<use href="#tree" x="-128" y="-40"/>
+<use href="#tree" x="-48" y="-128"/>
+<use href="#tree" x="-220" y="-68"/>
+<use href="#tree" x="-140" y="-220"/>
+<use href="#tree" x="-228" y="-136"/>
+<use href="#tree" x="-96" y="-232"/>
+<use href="#tree" x="-192" y="-116"/>
+<rect x="-226" y="-65" width="44" height="34" fill="#906957" stroke="#cca87c" stroke-width="2" rx="3"/>
+<rect x="-226" y="-213" width="44" height="34" fill="#906957" stroke="#cca87c" stroke-width="2" rx="3"/>
+<rect x="-146" y="-213" width="44" height="34" fill="#906957" stroke="#cca87c" stroke-width="2" rx="3"/>
+<circle cx="-136" cy="-136" r="19" fill="#437a99" stroke="#99d2ef" stroke-width="4"/>
+<use href="#tower" x="-248" y="248"/>
+<use href="#tower" x="-40" y="260"/>
+<use href="#tower" x="-260" y="40"/>
+<use href="#tree" x="-128" y="40"/>
+<use href="#tree" x="-48" y="128"/>
+<use href="#tree" x="-220" y="68"/>
+<use href="#tree" x="-140" y="220"/>
+<use href="#tree" x="-228" y="136"/>
+<use href="#tree" x="-96" y="232"/>
+<use href="#tree" x="-192" y="116"/>
+<rect x="-226" y="31" width="44" height="34" fill="#906957" stroke="#cca87c" stroke-width="2" rx="3"/>
+<rect x="-226" y="179" width="44" height="34" fill="#906957" stroke="#cca87c" stroke-width="2" rx="3"/>
+<rect x="-146" y="179" width="44" height="34" fill="#906957" stroke="#cca87c" stroke-width="2" rx="3"/>
+<circle cx="-136" cy="136" r="19" fill="#437a99" stroke="#99d2ef" stroke-width="4"/>
+<use href="#tower" x="-60" y="-192"/>
+<use href="#tower" x="248" y="-248"/>
+<use href="#tower" x="40" y="-260"/>
+<use href="#tower" x="260" y="-40"/>
+<use href="#tree" x="128" y="-40"/>
+<use href="#tree" x="48" y="-128"/>
+<use href="#tree" x="220" y="-68"/>
+<use href="#tree" x="140" y="-220"/>
+<use href="#tree" x="228" y="-136"/>
+<use href="#tree" x="96" y="-232"/>
+<use href="#tree" x="192" y="-116"/>
+<rect x="182" y="-65" width="44" height="34" fill="#906957" stroke="#cca87c" stroke-width="2" rx="3"/>
+<rect x="182" y="-213" width="44" height="34" fill="#906957" stroke="#cca87c" stroke-width="2" rx="3"/>
+<rect x="102" y="-213" width="44" height="34" fill="#906957" stroke="#cca87c" stroke-width="2" rx="3"/>
+<circle cx="136" cy="-136" r="19" fill="#437a99" stroke="#99d2ef" stroke-width="4"/>
+<use href="#tower" x="248" y="248"/>
+<use href="#tower" x="40" y="260"/>
+<use href="#tower" x="260" y="40"/>
+<use href="#tree" x="128" y="40"/>
+<use href="#tree" x="48" y="128"/>
+<use href="#tree" x="220" y="68"/>
+<use href="#tree" x="140" y="220"/>
+<use href="#tree" x="228" y="136"/>
+<use href="#tree" x="96" y="232"/>
+<use href="#tree" x="192" y="116"/>
+<rect x="182" y="31" width="44" height="34" fill="#906957" stroke="#cca87c" stroke-width="2" rx="3"/>
+<rect x="182" y="179" width="44" height="34" fill="#906957" stroke="#cca87c" stroke-width="2" rx="3"/>
+<rect x="102" y="179" width="44" height="34" fill="#906957" stroke="#cca87c" stroke-width="2" rx="3"/>
+<circle cx="136" cy="136" r="19" fill="#437a99" stroke="#99d2ef" stroke-width="4"/>
+<use href="#tower" x="60" y="-192"/>
+</g><g font-family="Segoe UI, sans-serif"><text x="684" y="70" font-size="15" font-weight="700" fill="#83e5c4" letter-spacing="3">WARDEN   /   WAYFINDING</text><text x="680" y="134" font-size="54" font-weight="700" fill="#f3dfb2">The Crown</text><text x="684" y="170" fill="#bcced2" font-size="19">North up   •   X, Z   •   Ground Y 77</text>
+<circle cx="330" cy="312" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="330" y="317" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">1</text>
+<circle cx="699" cy="224" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="699" y="229" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">1</text>
+<text x="728" y="231" font-size="20" fill="#f5f1e5">Arrival plaza</text><text x="1030" y="231" text-anchor="end" font-size="18" fill="#b9c9cd">0, −4</text>
+<circle cx="302" cy="304" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="302" y="309" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">2</text>
+<circle cx="699" cy="276" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="699" y="281" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">2</text>
+<circle cx="358" cy="304" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="358" y="309" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">2</text>
+<text x="728" y="283" font-size="20" fill="#f5f1e5">Supply &amp; Elite</text><text x="1030" y="283" text-anchor="end" font-size="18" fill="#b9c9cd">±7, −6</text>
+<circle cx="250" cy="260" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="250" y="265" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">3</text>
+<circle cx="699" cy="328" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="699" y="333" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">3</text>
+<text x="728" y="335" font-size="20" fill="#f5f1e5">Market</text><text x="1030" y="335" text-anchor="end" font-size="18" fill="#b9c9cd">−20, −17</text>
+<circle cx="278" cy="260" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="278" y="265" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">4</text>
+<circle cx="699" cy="380" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="699" y="385" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">4</text>
+<text x="728" y="387" font-size="20" fill="#f5f1e5">Alchemist</text><text x="1030" y="387" text-anchor="end" font-size="18" fill="#b9c9cd">−13, −17</text>
+<circle cx="410" cy="260" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="410" y="265" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">5</text>
+<circle cx="699" cy="432" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="699" y="437" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">5</text>
+<text x="728" y="439" font-size="20" fill="#f5f1e5">End portal</text><text x="1030" y="439" text-anchor="end" font-size="18" fill="#b9c9cd">20, −17</text>
+<circle cx="250" cy="372" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="250" y="377" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">6</text>
+<circle cx="699" cy="484" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="699" y="489" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">6</text>
+<text x="728" y="491" font-size="20" fill="#f5f1e5">Crystal Mine</text><text x="1030" y="491" text-anchor="end" font-size="18" fill="#b9c9cd">−20, 11</text>
+<circle cx="410" cy="396" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="410" y="401" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">7</text>
+<circle cx="699" cy="536" r="13" fill="#f3dfb2" stroke="#12242d" stroke-width="2"/><text x="699" y="541" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">7</text>
+<text x="728" y="543" font-size="20" fill="#f5f1e5">Duel cage</text><text x="1030" y="543" text-anchor="end" font-size="18" fill="#b9c9cd">20, 17</text>
+<circle cx="330" cy="616" r="13" fill="#ffa284" stroke="#12242d" stroke-width="2"/><text x="330" y="621" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">8</text>
+<circle cx="699" cy="588" r="13" fill="#ffa284" stroke="#12242d" stroke-width="2"/><text x="699" y="593" font-size="15" font-weight="700" text-anchor="middle" fill="#12242d">8</text>
+<text x="728" y="595" font-size="20" fill="#f5f1e5">South Road</text><text x="1030" y="595" text-anchor="end" font-size="18" fill="#b9c9cd">Z 73–1500</text>
+</g></svg>

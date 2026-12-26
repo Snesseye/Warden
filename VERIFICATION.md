@@ -1,12 +1,12 @@
-# Warden 1.1.0-beta.3 verification
+# Warden 1.2.0-beta.4 verification
 
-Published JAR SHA-256 `46cb279c559feed01eca91ba7887a4f22cabcb3f7f329377b0bd52c1d0f6530d`
+Published JAR SHA-256 `65bd65207d1e42e97efa59fe5d8466bef73e99a823572ae8cd269958273389bc`
 
-All 36 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback and command collisions.
+All 40 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback, terrain height, text width, particle height and command collisions.
 
 ## Paper server checks
 
-The same JAR was checked by SHA-256 in each isolated server. Each booted on loopback, loaded Warden, reported 72 commands, returned status and kit listings, reloaded the configuration, switched to legacy and modern combat, selected UHCF and HCF and shut down. Server Java was 21 for the 1.21 series and 25 for 26.x.
+The same JAR was checked by SHA-256 in each isolated server. Each booted on loopback, loaded Warden, reported 76 commands, returned status and kit listings, reloaded the configuration, switched to legacy and modern combat, selected UHCF and HCF and shut down. Server Java was 21 for the 1.21 series and 25 for 26.x.
 
 | Game | Paper build | Startup and reload |
 | --- | --- | --- |
@@ -30,34 +30,31 @@ The same JAR was checked by SHA-256 in each isolated server. Each booted on loop
 
 ## API coverage
 
-All 819 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
+All 910 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
 
 ## Gameplay checks
 
-These observations use the release JAR, isolated Paper servers and two protocol clients. Earlier checks of other workflows are recorded in [the beta.2 report](https://github.com/Snesseye/Warden/blob/v1.1.0-beta.2/VERIFICATION.md).
+The gameplay runs used isolated loopback servers with two protocol clients. See the [previous verification](https://github.com/Snesseye/Warden/blob/v1.1.0-beta.3/VERIFICATION.md) for kit switching and claim protection checks.
 
-### Territory on Paper 1.21.9
+### Combat and ranks on Paper 1.21.8
 
-A member bought a 5 × 5 claim with a wand for $13. After the purchase both players saw stone. When the member ran `/f show`, their client saw lime glass at both selected corners and light-blue glass on the edge. The second player saw stone until independently using `/f show <faction>`. Clearing the claim restored stone to both. The member could open a chest after putting away the wand.
+- On the level PvP road, measured Z changed from 95.50 to 97.98 after a normal hit and from 95.50 to 99.29 after a fresh sprint hit. The player was reset to the same position before each hit. Holding forward toward the attacker reduced the observed peak outward displacement to around 0.7–1.0 blocks. Modern mode kept its native attack cooldown and used the configured melee impulse.
+- A legacy rod cast on the road reduced the target from 20 to 19 HP, displaced it about 1.81 blocks and left no hook. Both players entered combat. The target's attempt to use `/spawn` was denied.
+- An operator selected Scout through the player rank menu and the recipient opened the 27-slot perk GUI. Removing the rank blocked access. A subsequent Champion assignment appeared in the two-client LFF broadcast above the optional skills line.
+- Distances are observations from Mineflayer on flat ground. Terrain, input, server settings and latency can change results. No private server settings were used.
 
-| Owner DTR | Outsider opens chest | Outsider places cobblestone | Outsider breaks dirt |
-| ---: | --- | --- | --- |
-| 1.0 | Denied | Denied | Denied |
-| 0.0 | Denied | Denied | Denied |
-| −0.1 | Allowed | Allowed | Allowed |
-| 0.1 | Denied | Denied | Denied |
+### Travel, PvP deaths and drops on Paper 1.21.6
 
-### Kits and menus on Paper 1.21.10
+- A player bought a claim, set home and returned to spawn. The eight-second spawn countdown emitted dust and end rods. Faction home returned the player after ten seconds. The client received dust and green villager particles. Walking interrupted a subsequent countdown.
+- The player collected an envoy barrel and received a title and item receipt. A sword kill then produced a weapon and HP broadcast, a direct health message and a faction notice with +0.10/1.10 DTR. A server entity check during testing found a named player head. The ordinary deathban kicked the victim.
+- The Alchemist exchanged eight blaze rods for Fire Resistance.
 
-- Diamond in HCF granted 33 potions. Switching to UHCF preserved that inventory. After a reload, all seven UHCF grants contained zero potions. Starter had two apples, Builder four, Archer, Bard and Rogue six each, Diamond eight and King twelve. Champion daily rewards included four. Switching back restored the HCF Diamond grant.
-- The admin panel exposed nine configuration files, both kit profiles and the legacy knockback menu. Switching to UHCF by GUI, right-clicking Diamond for preview and left-clicking to equip granted eight golden apples, the expected tools and no potions. The operator switched back to HCF.
-- Neither participant saw a Warden timestamp on chat, mode messages or kit grants.
+### Economy, mine and End on 1.21.8 and 1.21.1
 
-### Combat on Paper 1.21.11
-
-- On the PvP road, three successive grounded hits each sent about 0.36 horizontal velocity and 0.35 vertical velocity. Target health fell from 20 to 17. A sprint hit sent 0.58 horizontal and 0.37 vertical. A subsequent ordinary hit returned to the lower values. Switching to modern combat restored the server's observed 0.40 horizontal and 0.361 vertical values.
-- The test measured outgoing velocities. The protocol client did not simulate the target's full movement, so these results cannot establish real player combo distances or identical Minecraft 1.7 physics.
-- Territory transitions and CombatTag messages arrived without timestamps. Paper still reports that plugins using the legacy login event limit its reconfiguration API.
+- A crate preview occupied 27 slots. Opening a physical crate spent one Rare key, awarded five diamonds and sent a title and a chat line. The player sold 69 diamonds for $4,485, then purchased four diamond armor pieces.
+- A mined iron ore yielded raw iron in inventory. The block became bedrock and then gold ore. The Alchemist exchanged 16 bones for Speed, six tagged darts for Invisibility and eight rods for Fire Resistance.
+- The End portal and return route worked. All three chambers produced their intended mobs. A server-side kill of farm wither skeletons generated tagged Wither Darts. Six traded for Invisibility. The 1.21.1 protocol client reported item decoding warnings during the development run, so inventory and crate behavior were checked again on 1.21.8. The 1.21.8 run also completed all three exchanges.
+- During development an automatic envoy caused a server watchdog warning when it generated distant chunks synchronously. The release reserves distant drops and places them only in loaded chunks. A fresh 1.21.1 server started an event, served a barrel after the player travelled to the road and cleared it on stop.
 
 ## Limits
 

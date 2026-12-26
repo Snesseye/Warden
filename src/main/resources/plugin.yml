@@ -1,6 +1,6 @@
 name: Warden
 main: io.github.snesseye.warden.Warden
-version: 1.1.0-beta.3
+version: 1.2.0-beta.4
 api-version: '1.21'
 author: Snesseye
 softdepend:
@@ -183,7 +183,18 @@ commands:
     description: Claim daily kit and keys
   duel:
     description: Challenge a player at spawn
+  spawn:
+    description: Return to the citadel after a safe countdown
+  perks:
+    description: Choose rank perks and kill effects
+  rank:
+    description: Manage Warden ranks
+    permission: warden.rank.admin
+  shop:
+    description: Buy sets or sell resources
 permissions:
+  warden.rank.admin:
+    default: op
   warden.admin:
     default: op
   warden.staff:

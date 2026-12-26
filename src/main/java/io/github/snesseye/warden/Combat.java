@@ -50,7 +50,61 @@ final class Combat extends Base {
     super(w);
   }
 
+  void toSpawn(Player p) {
+    check(w.market.available(p), lang("COMBAT"));
+    wait(p, spawn(), cfg("SPAWN_WARMUP"), "spawn");
+  }
+
+  static double height(double age) {
+    return .12 + .86 * (1 - Math.cos(age * Math.PI / 20));
+  }
+
+  void spiral() {
+    if (waiting.isEmpty()) return;
+    for (Player p : Bukkit.getOnlinePlayers()) {
+      Pending t = waiting.get(id(p));
+      if (t == null || !t.type.equals("spawn") && !t.type.equals("home")) continue;
+      if (!w.market.available(p)
+          || !same(t.start, p.getLocation())
+          || p.getLocation().distanceSquared(t.start) > .04) {
+        cancel(p);
+        continue;
+      }
+      boolean home = t.type.equals("home");
+      for (int i = 0; i < 4; i++) {
+        double age = p.getTicksLived() + i * .25, angle = (home ? 1 : -1) * age * .46;
+        Location point =
+            p.getLocation().add(.64 * Math.cos(angle), height(age), .64 * Math.sin(angle));
+        p.getWorld()
+            .spawnParticle(
+                org.bukkit.Particle.DUST,
+                point,
+                1,
+                0,
+                0,
+                0,
+                0,
+                new org.bukkit.Particle.DustOptions(
+                    home
+                        ? org.bukkit.Color.fromRGB(71, 255, 170)
+                        : org.bukkit.Color.fromRGB(255, 176, 47),
+                    .9f));
+        if (i == 0 && p.getTicksLived() % 3 == 0)
+          p.getWorld()
+              .spawnParticle(
+                  home ? org.bukkit.Particle.HAPPY_VILLAGER : org.bukkit.Particle.END_ROD,
+                  point,
+                  1,
+                  0,
+                  0,
+                  0,
+                  .005);
+      }
+    }
+  }
+
   void wait(Player p, Location to, int delay, String type) {
+    if (type.equals("spawn") || type.equals("home")) check(w.market.available(p), lang("COMBAT"));
     check(!tagged(p) && !d.getBoolean(user(p) + "frozen"), lang("COMBAT"));
     waiting.put(
         id(p), new Pending(p.getLocation(), to, System.currentTimeMillis() + delay * 1000L, type));
@@ -168,6 +222,11 @@ final class Combat extends Base {
                   a.setAI(false);
                   a.setSilent(true);
                   a.setAdult();
+                  a.getPersistentDataContainer()
+                      .set(
+                          new org.bukkit.NamespacedKey(w, "logger"),
+                          org.bukkit.persistence.PersistentDataType.BYTE,
+                          (byte) 1);
                   a.setRemoveWhenFarAway(false);
                   a.setCanPickupItems(false);
                   a.setCustomName(
@@ -394,12 +453,14 @@ final class Combat extends Base {
       w.events.penalty(t);
       for (Player q : Bukkit.getOnlinePlayers())
         if (party(q).equals(t))
-          say(
+          direct(
               q,
-              "&c"
+              "&cMember death: &f&n"
                   + d.getString(u + "name")
-                  + " died • DTR "
-                  + String.format(Locale.ROOT, "%.2f", d.getDouble(k + "dtr")));
+                  + "&r &cnew DTR &7("
+                  + String.format(
+                      Locale.ROOT, "&e%+.2f&7/&a%.2f", d.getDouble(k + "dtr"), w.teams.max(t))
+                  + "&7)");
     }
     if (killer != null && !user(killer).equals(u)) {
       String q = user(killer);
@@ -424,6 +485,63 @@ final class Combat extends Base {
       timer(u + "ban", minutes * 60L);
   }
 
+  String weapon(ItemStack item) {
+    if (item == null || item.getType().isAir()) return "";
+    if (item.hasItemMeta() && item.getItemMeta().hasDisplayName())
+      return item.getItemMeta().getDisplayName();
+    return Panel.pretty(item.getType().name());
+  }
+
+  @EventHandler(ignoreCancelled = true)
+  void shot(org.bukkit.event.entity.EntityShootBowEvent event) {
+    if (event.getEntity() instanceof Player)
+      event
+          .getProjectile()
+          .getPersistentDataContainer()
+          .set(
+              new org.bukkit.NamespacedKey(w, "weapon"),
+              org.bukkit.persistence.PersistentDataType.STRING,
+              weapon(event.getBow()));
+  }
+
+  String fighter(Player viewer, Player who) {
+    boolean friend = team(viewer, who);
+    return (friend ? "&a&n" : "&c")
+        + who.getName()
+        + "&r&7[&f"
+        + d.getInt(user(who) + "kills")
+        + "&7]";
+  }
+
+  void announce(Player victim, Player killer) {
+    String tool = "";
+    if (victim.getLastDamageCause() instanceof EntityDamageByEntityEvent e) {
+      if (e.getDamager() == killer) tool = weapon(killer.getInventory().getItemInMainHand());
+      else if (e.getDamager() instanceof Projectile shot)
+        tool =
+            shot.getPersistentDataContainer()
+                .getOrDefault(
+                    new org.bukkit.NamespacedKey(w, "weapon"),
+                    org.bukkit.persistence.PersistentDataType.STRING,
+                    Panel.pretty(shot.getType().name()));
+    }
+    String hp = String.format(Locale.ROOT, "%.1f", killer.getHealth());
+    direct(
+        victim,
+        "&6&lDeath &8» &eYour opponent &c" + killer.getName() + " &ehad &c" + hp + " ❤ &eleft!");
+    for (Player q : Bukkit.getOnlinePlayers())
+      if (!d.getBoolean(user(q) + "off.deathmessages"))
+        direct(
+            q,
+            fighter(q, killer)
+                + " &7has rekt "
+                + fighter(q, victim)
+                + (tool.isEmpty() ? "" : " &7with &b" + tool)
+                + " &8• &c"
+                + hp
+                + " ❤");
+  }
+
   @EventHandler
   void death(PlayerDeathEvent e) {
     Player p = e.getEntity(), killer = p.getKiller();
@@ -440,7 +558,10 @@ final class Combat extends Base {
     loss(u, p.getLocation(), killer, minutes);
     w.events.kingDeath(p, killer);
     waiting.remove(id(p));
-    if (e.getDeathMessage() != null) {
+    if (killer != null && killer != p) {
+      announce(p, killer);
+      e.setDeathMessage(null);
+    } else if (e.getDeathMessage() != null) {
       for (Player q : Bukkit.getOnlinePlayers())
         if (!d.getBoolean(user(q) + "off.deathmessages")) q.sendMessage(e.getDeathMessage());
       e.setDeathMessage(null);
@@ -455,7 +576,8 @@ final class Combat extends Base {
       var meta = (SkullMeta) head.getItemMeta();
       meta.setOwningPlayer(p);
       head.setItemMeta(meta);
-      e.getDrops().add(head);
+      if (e.getKeepInventory()) p.getWorld().dropItemNaturally(p.getLocation(), head);
+      else e.getDrops().add(head);
     }
     if (on("BOTTLE.DROP_ON_DEATH") && p.getLevel() > 0 && !e.getKeepLevel()) {
       e.getDrops().add(w.items.bottle(p.getLevel()));
@@ -496,7 +618,11 @@ final class Combat extends Base {
       Pending t = waiting.get(id(p));
       if (t == null || t.until > System.currentTimeMillis()) continue;
       waiting.remove(id(p));
-      if (tagged(p) || !same(t.start, p.getLocation())) continue;
+      if (tagged(p)
+          || !same(t.start, p.getLocation())
+          || t.end != null
+              && (!w.market.available(p) || p.getLocation().distanceSquared(t.start) > .04))
+        continue;
       if (t.end == null) {
         loggedOut.add(id(p));
         p.kickPlayer("Logged out safely.");
@@ -513,6 +639,7 @@ final class Combat extends Base {
         z = arg(a, 2),
         u = s instanceof Player p ? user(p) : "";
     switch (c) {
+      case "spawn" -> toSpawn(player(s));
       case "logout" -> wait(player(s), null, cfg("LOGOUT_DELAY"), "logout");
       case "pvp" -> {
         player(s);

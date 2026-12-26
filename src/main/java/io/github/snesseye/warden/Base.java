@@ -52,6 +52,11 @@ abstract class Base implements Listener {
 
   static String prefix;
 
+  static void prize(Player p, String heading, String detail) {
+    p.sendTitle(color(heading), color("&f" + detail), 5, 45, 10);
+    direct(p, heading + " &8» &f" + detail);
+  }
+
   static void direct(CommandSender p, String msg) {
     p.sendMessage(color(msg));
   }

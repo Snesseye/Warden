@@ -364,7 +364,11 @@ final class Social extends Base {
   String render(Player p, String text) {
     String u = user(p), t = party(p);
     return color(
-        text.replace("<online>", "" + Bukkit.getOnlinePlayers().size())
+        text.replace(
+                "<ip>",
+                ChatColor.stripColor(
+                    color(w.file("scoreboard").getString("SCOREBOARD_FOOTER.PLACEHOLDER", ""))))
+            .replace("<online>", "" + Bukkit.getOnlinePlayers().size())
             .replace("<faction>", w.teams.display(t))
             .replace("<dtr>", String.format(Locale.ROOT, "%.2f", d.getDouble(f(t) + "dtr")))
             .replace("<kills>", "" + d.getInt(u + "kills"))
@@ -374,14 +378,71 @@ final class Social extends Base {
             .replace("<territory>", w.teams.territory(p.getLocation())));
   }
 
+  // Small capitals use the default client font. Preserve formatting sequences verbatim.
+  static String caps(String raw) {
+    String abc = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
+    StringBuilder out = new StringBuilder();
+    for (int i = 0; i < raw.length(); i++) {
+      char ch = raw.charAt(i);
+      if (ch == '§' && i + 1 < raw.length()) {
+        out.append(ch).append(raw.charAt(++i));
+        continue;
+      }
+      int n = Character.toLowerCase(ch) - 'a';
+      out.append(n >= 0 && n < 26 ? abc.charAt(n) : ch);
+    }
+    return out.toString();
+  }
+
+  static int pixels(String raw) {
+    int width = 0;
+    boolean bold = false;
+    for (int i = 0; i < raw.length(); i++) {
+      char c = raw.charAt(i);
+      if (c == '§' && i + 1 < raw.length()) {
+        char code = raw.charAt(++i);
+        if (code == 'l') bold = true;
+        else if ("0123456789abcdefr".indexOf(code) >= 0) bold = false;
+        continue;
+      }
+      width +=
+          (switch (c) {
+                case ' ' -> 4;
+                case '.', ',', ':', '!', '|', '\'' -> 2;
+                case '[', ']' -> 4;
+                case 'ɪ' -> 4;
+                case 'ᴍ', 'ᴡ' -> 6;
+                default -> 6;
+              })
+              + (bold ? 1 : 0);
+    }
+    return Math.max(0, width - 1);
+  }
+
+  static String center(String line, int width) {
+    return " "
+            .repeat(Math.clamp((width - pixels(line) + 4) / 8, 0, Math.max(0, 64 - line.length())))
+        + line;
+  }
+
   void board(Player p, boolean full) {
     String u = user(p);
     var cfg = w.file("scoreboard");
     var tab = w.file("tab");
-    if (full && tab.getBoolean("TAB_ENABLED"))
+    if (full && tab.getBoolean("TAB_ENABLED")) {
+      String display =
+          color(
+              caps(color(w.store.badge(p)))
+                  + "&f"
+                  + p.getName()
+                  + " &8(&c"
+                  + d.getInt(u + "kills")
+                  + "&8)");
+      if (!display.equals(p.getPlayerListName())) p.setPlayerListName(display);
       p.setPlayerListHeaderFooter(
-          render(p, String.join("\n", tab.getStringList("HEADER"))),
-          render(p, String.join("\n", tab.getStringList("FOOTER"))));
+          caps(render(p, String.join("\n", tab.getStringList("HEADER")))),
+          caps(render(p, String.join("\n", tab.getStringList("FOOTER")))));
+    }
     if (d.getBoolean(u + "off.scoreboard")) {
       if (boards.remove(id(p)) != null)
         p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
@@ -405,8 +466,17 @@ final class Social extends Base {
             cfg.getString("SCOREBOARD_TITLE")
                 .replace("<mode>", w.uhcf() ? "UHCF" : "HCF")
                 .replace("<map>", cfg.getString("MAP")));
+    title = caps(title);
     if (!o.getDisplayName().equals(title)) o.setDisplayName(title);
     List<String> l = lines(p, cfg);
+    int width = pixels(title);
+    for (int k = 0; k < l.size(); k++) {
+      String line = caps(color(l.get(k)));
+      l.set(k, line);
+      width = Math.max(width, pixels(line) + 8 + pixels(String.valueOf(l.size() - 1 - k)));
+    }
+    if (cfg.getBoolean("SCOREBOARD_FOOTER.ENABLED"))
+      l.set(l.size() - 1, center(l.getLast(), width - 13));
     for (int i = 0; i < 15; i++) {
       String entry = ChatColor.values()[i].toString();
       if (i >= l.size()) {
@@ -418,7 +488,7 @@ final class Social extends Base {
         team = b.registerNewTeam("l" + i);
         team.addEntry(entry);
       }
-      String line = color(l.get(i));
+      String line = l.get(i);
       if (!team.getPrefix().equals(line))
         team.setPrefix(line.substring(0, Math.min(64, line.length())));
       int score = l.size() - 1 - i;
@@ -505,8 +575,27 @@ final class Social extends Base {
         player(s);
         ready(u + c);
         String path = upper(c) + "_COMMAND.";
-        if (c.equals("lff")) all(s.getName() + " is looking for a faction.");
-        else {
+        if (c.equals("lff")) {
+          Player author = player(s);
+          check(!d.getBoolean("muted") || staff(author), "Chat is muted.");
+          String skills = String.join(" ", a).replace('§', ' ').replace('&', ' ').strip();
+          check(skills.length() <= 100, "Keep skills under 100 characters.");
+          String rule = "&8&m" + " ".repeat(56) + "&r";
+          String message =
+              rule
+                  + "\n"
+                  + w.store.badge(author)
+                  + "&f"
+                  + author.getName()
+                  + " &7is looking for a &fFaction!"
+                  + (skills.isBlank() ? "" : "\n&c&lSkills &7» &f&o" + skills)
+                  + "\n"
+                  + rule;
+          for (Player viewer : Bukkit.getOnlinePlayers())
+            if (!d.getBoolean(user(viewer) + "off.chat")
+                && !d.getStringList(user(viewer) + "ignore").contains(id(author)))
+              direct(viewer, message);
+        } else {
           check(on(path + "ENABLED"), "Disabled.");
           staffMsg("&b[" + c + "] " + s.getName() + " • " + join(a, 0));
           say(s, "Sent to staff.");

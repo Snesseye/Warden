@@ -116,6 +116,133 @@ final class Market extends Base {
     }
   }
 
+  ItemStack dart() {
+    return mark(
+        named(Material.FLINT, "&5Wither Dart", "&7Trade at the spawn Alchemist."), "wither_dart");
+  }
+
+  void barter(Player p) {
+    check(available(p), "Unavailable in combat.");
+    Screen m = new Screen("Alchemist", 3);
+    for (int i = 0; i < 3; i++) {
+      String key = List.of("BONES", "RODS", "DARTS").get(i);
+      int amount = cfg("FACTION_SHOP.BARTER." + key);
+      if (amount < 1 || amount > 64) continue;
+      ItemStack payment =
+          i == 2 ? dart() : new ItemStack(i == 0 ? Material.BONE : Material.BLAZE_ROD);
+      payment.setAmount(amount);
+      String effect = List.of("SWIFTNESS", "FIRE_RESISTANCE", "INVISIBILITY").get(i);
+      ItemStack result = w.items.resolveItem("POTION " + effect, 1);
+      String cost = amount + " " + Panel.pretty(key);
+      var icon = result.clone();
+      var meta = icon.getItemMeta();
+      meta.setDisplayName(color("&d" + (i == 0 ? "Speed" : Panel.pretty(effect))));
+      meta.setLore(List.of(color("&7Trade &f" + cost)));
+      icon.setItemMeta(meta);
+      m.action(
+          11 + i * 2,
+          icon,
+          click -> {
+            check(available(p) && cfg("FACTION_SHOP.BARTER." + key) == amount, "Reopen the shop.");
+            var inv = p.getInventory();
+            check(inv.containsAtLeast(payment, amount), "Bring " + cost + ".");
+            check(inv.firstEmpty() >= 0, "Free one slot.");
+            inv.removeItem(payment.clone());
+            give(p, result);
+            say(p, "Traded " + cost + " for " + Panel.pretty(effect) + ".");
+          });
+    }
+    m.show(p);
+  }
+
+  void factionShop(Player p) {
+    check(available(p), "Shop unavailable during combat.");
+    Screen m = new Screen("Faction Shop  ·  $" + w.wallet.display(p), 3);
+    m.button(3, Material.DIAMOND, "Sell ores & gems", () -> sell(p, true, 0));
+    m.button(5, Material.GRASS_BLOCK, "Sell blocks", () -> sell(p, false, 0));
+    m.button(13, Material.EMERALD, "Shopkeepers", () -> shops(p, false));
+    int slot = 19;
+    for (String material : List.of("DIAMOND", "IRON", "GOLDEN", "LEATHER")) {
+      String path = "FACTION_SHOP.SETS." + material;
+      int cost = cfg(path);
+      if (cost < 1) continue;
+      m.button(
+          slot,
+          mat(material + "_CHESTPLATE"),
+          Panel.pretty(material) + " set",
+          () ->
+              w.panel.confirm(
+                  p,
+                  "Buy for $" + cost + "?",
+                  () -> {
+                    check(available(p) && cost == cfg(path), "Reopen the shop.");
+                    check(
+                        Arrays.stream(p.getInventory().getStorageContents())
+                                .filter(java.util.Objects::isNull)
+                                .count()
+                            >= 4,
+                        "Free four inventory slots.");
+                    check(w.wallet.money(p) >= cost, "Insufficient funds.");
+                    w.wallet.adjust(p, -cost);
+                    for (String part : List.of("HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS"))
+                      give(p, new ItemStack(mat(material + "_" + part)));
+                    prize(p, "&aPurchase", Panel.pretty(material) + " armor set");
+                  },
+                  () -> factionShop(p)),
+          "&f$" + cost + " &7• Four armor pieces");
+      slot += 2;
+    }
+    m.show(p);
+  }
+
+  void sell(Player p, boolean minerals, int page) {
+    check(available(p), "Shop unavailable.");
+    Screen m = new Screen("Sell  ·  $" + w.wallet.display(p), 3);
+    List<String> kinds =
+        keys(w.getConfig(), "FACTION_SHOP.SELL").stream()
+            .filter(n -> (!mat(n).isBlock() || n.endsWith("_ORE")) == minerals)
+            .toList();
+    int slot = 0;
+    for (String n : kinds.stream().skip(page * 18L).limit(18).toList()) {
+      String path = "FACTION_SHOP.SELL." + n;
+      int price = cfg(path);
+      if (price < 1 || price > 100000) continue;
+      ItemStack standard = new ItemStack(mat(n));
+      m.action(
+          slot++,
+          named(
+              mat(n),
+              Panel.pretty(n),
+              "&a$" + price + " each",
+              "&7Left • Sell one",
+              "&7Right • Sell all"),
+          click -> {
+            check(available(p) && price == cfg(path), "Reopen the shop.");
+            var inv = p.getInventory();
+            int count =
+                Arrays.stream(inv.getStorageContents())
+                    .filter(standard::isSimilar)
+                    .mapToInt(ItemStack::getAmount)
+                    .sum();
+            check(count > 0, "No matching items.");
+            int sold = click.isRightClick() ? count : 1;
+            int total = Math.multiplyExact(sold, price);
+            check(w.wallet.money(p) + total <= cfg("MAX_BALANCE"), "Account limit reached.");
+            w.wallet.adjust(p, total);
+            ItemStack take = standard.clone();
+            take.setAmount(sold);
+            inv.removeItem(take);
+            say(p, "Sold " + sold + " × " + Panel.pretty(n) + " for &a$" + total);
+            sell(p, minerals, page);
+          });
+    }
+    if (page > 0) m.button(20, Material.ARROW, "Previous", () -> sell(p, minerals, page - 1));
+    if (kinds.size() > (page + 1) * 18)
+      m.button(24, Material.ARROW, "Next", () -> sell(p, minerals, page + 1));
+    m.back(() -> factionShop(p));
+    m.show(p);
+  }
+
   void menu(Player p) {
     Screen m = new Screen("Market  ·  $" + w.wallet.display(p), 3);
     m.button(11, Material.EMERALD, "Shops", () -> shops(p, false));
@@ -214,7 +341,14 @@ final class Market extends Base {
                   a.setPersistent(true);
                   a.setRemoveWhenFarAway(false);
                   a.setProfession(Villager.Profession.TOOLSMITH);
-                  a.setCustomName(color("&6&l" + Panel.pretty(n)));
+                  a.setCustomName(
+                      color(
+                          "&6&l"
+                              + Panel.pretty(
+                                  owner.equals("server")
+                                      ? n.replaceFirst(
+                                          "^(alchemist|provisions|outfitter)[0-9]+$", "$1")
+                                      : n)));
                   a.setCustomNameVisible(true);
                   a.getPersistentDataContainer().set(shopKey, PersistentDataType.STRING, n);
                 });
@@ -235,6 +369,11 @@ final class Market extends Base {
 
   void browse(Player p, String n) {
     valid(p, n);
+    if (n.equals(d.getString("crown.alchemist", "alchemist"))
+        && "server".equals(d.getString(root(n) + "owner"))) {
+      barter(p);
+      return;
+    }
     String k = root(n);
     boolean server = "server".equals(d.getString(k + "owner"));
     Screen m = new Screen(Panel.pretty(n) + "  ·  $" + w.wallet.display(p), 4);
@@ -661,6 +800,10 @@ final class Market extends Base {
 
   @Override
   boolean command(CommandSender s, String c, String[] a) {
+    if (c.equals("shop")) {
+      factionShop(player(s));
+      return true;
+    }
     if (!Set.of("storage", "trade", "shopkeeper").contains(c)) return false;
     Player p = player(s);
     String op = low(arg(a, 0));

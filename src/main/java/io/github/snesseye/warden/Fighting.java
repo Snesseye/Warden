@@ -210,8 +210,12 @@ final class Fighting extends Base {
     }
   }
 
+  boolean arenaProfile() {
+    return on("PVP_KNOCKBACK." + (w.legacy() ? "LEGACY" : "MODERN"));
+  }
+
   private double tune(String key) {
-    return Math.clamp(val("LEGACY.COMBO." + key), 0, 1);
+    return Math.clamp(val((arenaProfile() ? "PVP_KNOCKBACK." : "LEGACY.COMBO.") + key), 0, 1);
   }
 
   Combo combo() {
@@ -228,17 +232,28 @@ final class Fighting extends Base {
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   void impulse(EntityDamageByEntityEvent e) {
-    if (!w.legacy()
-        || !on("LEGACY.CLASSIC_KNOCKBACK")
+    if (e.getEntity() instanceof Player target
+        && e.getDamager() instanceof Player caster
+        && caster.equals(rodCasters.get(target.getUniqueId()))
+        && e.getFinalDamage() > 0) {
+      Vector away =
+          target.getLocation().toVector().subtract(caster.getLocation().toVector()).setY(0);
+      if (away.lengthSquared() > .0001)
+        queueImpact(target, away.normalize().multiply(.38).setY(.29), true);
+      return;
+    }
+    if (!arenaProfile() && (!w.legacy() || !on("LEGACY.CLASSIC_KNOCKBACK"))
         || !(e.getEntity() instanceof Player p)
         || !(e.getDamager() instanceof Player attacker)
         || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK
         || e.getFinalDamage() <= 0) return;
     Vector diff = p.getLocation().toVector().subtract(attacker.getLocation().toVector()).setY(0);
-    if ("COMBO".equalsIgnoreCase(w.getConfig().getString("LEGACY.KNOCKBACK_PROFILE", "COMBO"))) {
+    if (arenaProfile()
+        || "COMBO".equalsIgnoreCase(w.getConfig().getString("LEGACY.KNOCKBACK_PROFILE", "COMBO"))) {
       boolean sprint =
           attacker.isSprinting()
-              && (!on("LEGACY.COMBO.RESET_SPRINT") || sprintUsed.add(attacker.getUniqueId()));
+              && (!on(arenaProfile() ? "PVP_KNOCKBACK.RESET_SPRINT" : "LEGACY.COMBO.RESET_SPRINT")
+                  || sprintUsed.add(attacker.getUniqueId()));
       int level =
           attacker.getInventory().getItemInMainHand().getEnchantmentLevel(Items.ench("knockback"));
       Vector motion =
@@ -251,7 +266,14 @@ final class Fighting extends Base {
                   level,
                   p.isOnGround(),
                   p.getLocation().getY() - attacker.getLocation().getY());
-      impulses.put(p.getUniqueId(), new Impulse(p.getTicksLived(), motion));
+      if (arenaProfile()) {
+        // Preserve strafing, but do not let an incoming sprint cancel the hit.
+        Vector out = diff.lengthSquared() > 1e-6 ? diff.normalize() : new Vector(0, 0, 0);
+        double floor = tune("HORIZONTAL") * .96 + (sprint ? tune("SPRINT_HORIZONTAL") * .75 : 0);
+        double push = motion.dot(out);
+        if (push < floor) motion.add(out.multiply(floor - push));
+      }
+      queueImpact(p, motion, arenaProfile());
       return;
     }
     if (diff.lengthSquared() < 1e-6) return;
@@ -271,11 +293,52 @@ final class Fighting extends Base {
     impulses.put(p.getUniqueId(), new Impulse(p.getTicksLived(), v));
   }
 
-  @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+  private void queueImpact(Player p, Vector motion, boolean fallback) {
+    var impact = new Impulse(p.getTicksLived(), motion);
+    impulses.put(p.getUniqueId(), impact);
+    if (fallback) {
+      var world = p.getWorld();
+      Bukkit.getScheduler()
+          .runTask(
+              w,
+              () -> {
+                if (impulses.remove(p.getUniqueId(), impact)
+                    && p.isOnline()
+                    && !p.isDead()
+                    && p.getWorld() == world
+                    && !safe(p.getLocation())) p.setVelocity(motion);
+              });
+    }
+  }
+
+  private final Map<UUID, Player> rodCasters = new HashMap<>();
+
+  @EventHandler(priority = EventPriority.HIGHEST)
   void velocity(PlayerVelocityEvent e) {
     Player p = e.getPlayer();
     Impulse hit = impulses.remove(p.getUniqueId());
-    if (hit != null && w.legacy() && p.getTicksLived() == hit.tick) e.setVelocity(hit.motion);
+    if (hit != null
+        && !e.isCancelled()
+        && (arenaProfile() || w.legacy())
+        && p.getTicksLived() == hit.tick) e.setVelocity(hit.motion);
+  }
+
+  @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+  void rod(org.bukkit.event.entity.ProjectileHitEvent e) {
+    if (!w.legacy()
+        || !(e.getEntity() instanceof org.bukkit.entity.FishHook hook)
+        || !(hook.getShooter() instanceof Player shooter)
+        || !(e.getHitEntity() instanceof Player target)
+        || target == shooter) return;
+    e.setCancelled(true);
+    try {
+      // Route the hit through the regular player damage pipeline, including faction and PvP checks.
+      rodCasters.put(target.getUniqueId(), shooter);
+      target.damage(Math.clamp(val("LEGACY.ROD_DAMAGE"), 0, 10), shooter);
+    } finally {
+      rodCasters.remove(target.getUniqueId());
+      hook.remove();
+    }
   }
 
   static double weapon(String material) {
@@ -310,6 +373,7 @@ final class Fighting extends Base {
     if (!(e.getEntity() instanceof Player)
         || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK
         || !on("LEGACY.CLASSIC_WEAPONS")) return;
+    if (p.equals(rodCasters.get(e.getEntity().getUniqueId()))) return;
     guardUntil.remove(p.getUniqueId());
     var item = p.getInventory().getItemInMainHand();
     double base = weapon(item.getType().name());
@@ -377,7 +441,7 @@ final class Fighting extends Base {
     if (killer == null
         || killer == victim
         || !on("KILL_EFFECTS.ENABLED")
-        || w.store.rank(killer).isEmpty()
+        || !w.store.entitled(killer)
             && !d.contains(user(killer) + "effect")
             && !killer.hasPermission(w.getConfig().getString("KILL_EFFECTS.PERMISSION"))
         || d.getBoolean(user(killer) + "off.lightning")) return;
@@ -385,6 +449,37 @@ final class Fighting extends Base {
     switch (upper(w.store.effect(killer))) {
       case "LIGHTNING" -> {
         if (on("LIGHTNING_EFFECT_ON_DEATH")) l.getWorld().strikeLightningEffect(l);
+      }
+      case "FROST", "PHOENIX", "VOID", "BLOSSOM" -> {
+        Particle kind =
+            switch (upper(w.store.effect(killer))) {
+              case "FROST" -> Particle.SNOWFLAKE;
+              case "PHOENIX" -> Particle.FLAME;
+              case "BLOSSOM" -> Particle.CHERRY_LEAVES;
+              default -> Particle.REVERSE_PORTAL;
+            };
+        for (int frame = 0; frame < 10; frame++) {
+          int step = frame;
+          Bukkit.getScheduler()
+              .runTaskLater(
+                  w,
+                  () -> {
+                    if (!l.getWorld().isChunkLoaded(l.getBlockX() >> 4, l.getBlockZ() >> 4)) return;
+                    for (int i = 0; i < 12; i++) {
+                      double a = Math.PI * i / 6 + step * .37, r = .3 + Math.sin(step * .31) * .72;
+                      l.getWorld()
+                          .spawnParticle(
+                              kind,
+                              l.clone().add(r * Math.cos(a), .2 + step * .22, r * Math.sin(a)),
+                              1,
+                              .03,
+                              .04,
+                              .03,
+                              .01);
+                    }
+                  },
+                  step * 2L);
+        }
       }
       case "HEARTS" ->
           l.getWorld().spawnParticle(Particle.HEART, l.clone().add(0, 1, 0), 18, .55, .75, .55, 0);

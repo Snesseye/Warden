@@ -628,14 +628,33 @@ final class Rules extends Base {
 
   @EventHandler(ignoreCancelled = true)
   void spawn(CreatureSpawnEvent e) {
-    if (e.getEntity() instanceof org.bukkit.entity.Monster
-        && (w.realm.inside(e.getLocation()) || e.getLocation().getWorld() == w.realm.end)) {
+    String n = e.getEntityType().name();
+    boolean spawner =
+        e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.SPAWNER
+            || e.getSpawnReason().name().equals("TRIAL_SPAWNER");
+    boolean merchant =
+        e.getEntity().getPersistentDataContainer().has(w.market.shopKey, PersistentDataType.STRING);
+    if (merchant
+        || e.getEntity()
+            .getPersistentDataContainer()
+            .has(new NamespacedKey(w, "logger"), PersistentDataType.BYTE)) return;
+    if ((n.equals("VILLAGER") || n.equals("WANDERING_TRADER")) && !on("MOBS.ALLOW_VILLAGERS")) {
+      e.setCancelled(true);
+      return;
+    }
+    boolean hostile =
+        e.getEntity() instanceof org.bukkit.entity.Enemy
+            || e.getEntity() instanceof org.bukkit.entity.Monster;
+    if (hostile && (w.realm.inside(e.getLocation()) || !spawner && on("MOBS.SPAWNERS_ONLY"))) {
       e.setCancelled(true);
       return;
     }
     if (e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.CUSTOM) return;
-    String n = e.getEntityType().name();
-    boolean spawner = e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.SPAWNER;
+    if (e.getEntity() instanceof org.bukkit.entity.Animals && !hostile) return;
+    if (spawner && e.getLocation().getWorld() == w.realm.end)
+      e.getEntity()
+          .getPersistentDataContainer()
+          .set(new NamespacedKey(w, "farm"), PersistentDataType.BYTE, (byte) 1);
     if (!w.file("limiters").getBoolean("ENTITY_LIMITER." + n, true)
         || !spawner
             && (w.teams.war(e.getLocation()) && !on("SPAWN_MOBS_IN_WARZONE")
@@ -674,6 +693,19 @@ final class Rules extends Base {
   @EventHandler
   void drops(EntityDeathEvent e) {
     if (e.getEntity() instanceof Player) return;
+    if (e.getEntity()
+        .getPersistentDataContainer()
+        .has(new NamespacedKey(w, "farm"), PersistentDataType.BYTE)) {
+      Material drop =
+          switch (e.getEntityType()) {
+            case BLAZE -> Material.BLAZE_ROD;
+            case SKELETON -> Material.BONE;
+            default -> null;
+          };
+      if (drop != null && e.getDrops().stream().noneMatch(i -> i.getType() == drop))
+        e.getDrops().add(new ItemStack(drop));
+      if (e.getEntityType() == EntityType.WITHER_SKELETON) e.getDrops().add(w.market.dart());
+    }
     int n =
         e.getEntity()
             .getPersistentDataContainer()

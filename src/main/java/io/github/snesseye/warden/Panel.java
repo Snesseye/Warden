@@ -226,10 +226,12 @@ final class Panel extends Base {
         () -> {
           check(w.market.available(p), "Unavailable.");
           p.closeInventory();
-          w.combat.wait(p, w.combat.spawn(), 8, "spawn");
+          w.combat.toSpawn(p);
         },
-        "&7Stand still for 8 seconds.");
+        "&7Stand still for " + cfg("SPAWN_WARMUP") + " seconds.");
     m.button(20, Material.NETHER_STAR, "Ranks & daily rewards", () -> w.store.menu(p));
+    m.button(21, Material.AMETHYST_SHARD, "My perks", () -> w.store.perks(p));
+    m.button(23, Material.GOLD_INGOT, "Faction shop", () -> w.market.factionShop(p));
     m.button(24, Material.GOLDEN_SWORD, "Duels", () -> w.duels.menu(p));
     if (trusted(p)) m.button(22, Material.REDSTONE, "&cServer settings", () -> adminHome(p));
     m.show(p);
@@ -348,13 +350,14 @@ final class Panel extends Base {
         "&7HCF • Potion kits",
         "&7UHCF • Golden apple kits",
         "&7Existing inventory stays untouched.");
+    m.button(30, Material.NAME_TAG, "Player ranks", () -> w.store.ranks(p));
     m.button(28, Material.CHEST, "Kit settings", () -> kitSettings(p));
     m.button(
         32,
         Material.SLIME_BALL,
-        "Legacy knockback",
-        () -> browse(p, "config", "LEGACY", 0, () -> adminHome(p)),
-        "&7Applies in legacy combat only.");
+        "PvP knockback",
+        () -> browse(p, "config", "PVP_KNOCKBACK", 0, () -> adminHome(p)),
+        "&7Tune legacy and modern melee.");
     m.button(
         11,
         Material.IRON_SWORD,
@@ -711,7 +714,7 @@ final class Panel extends Base {
           case "LEGACY.KNOCKBACK_PROFILE" -> List.of("COMBO", "CLASSIC");
           case "COMBAT_STYLE" -> List.of("MODERN", "LEGACY");
           case "SERVER_MODE" -> List.of("HCF", "UHCF");
-          case "KILL_EFFECTS.EFFECT" -> List.of("LIGHTNING", "SOUL", "HEARTS");
+          case "KILL_EFFECTS.EFFECT" -> Store.EFFECTS;
           case "DATASTORE" -> List.of("JSON", "YAML", "MONGO");
           default -> List.of();
         };
@@ -803,7 +806,8 @@ final class Panel extends Base {
     if (key.equals("FRONTIER.GLASS"))
       check(mat(value.toString()).name().endsWith("GLASS"), "Use a glass block.");
     if (key.equals("FRONTIER.ORE_WEIGHTS")) Mines.palette((List<?>) value);
-    if (key.startsWith("LEGACY.COMBO.") && value instanceof Number number)
+    if ((key.startsWith("LEGACY.COMBO.") || key.startsWith("PVP_KNOCKBACK."))
+        && value instanceof Number number)
       check(number.doubleValue() >= 0 && number.doubleValue() <= 1, "Use a value between 0 and 1.");
     if (key.equals("TIMEZONE")) ZoneId.of(value.toString());
     if (key.endsWith("INVENTORY_SIZE")) {

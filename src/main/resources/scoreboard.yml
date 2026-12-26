@@ -17,6 +17,7 @@ LABELS:
   gapple: '&6&lGApple'
   warm: '&d&lWarmup'
   ability: '&b&lSpecial'
+  spawn: '&b&lSpawn'
   home: '&e&lHome'
   logout: '&e&lLogout'
   stuck: '&e&lStuck'

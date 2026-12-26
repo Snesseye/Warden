@@ -76,6 +76,18 @@ public final class Warden extends JavaPlugin {
         var defaults =
             YamlConfiguration.loadConfiguration(
                 new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+        if (n.equals("tab")
+            && y.getStringList("HEADER")
+                .equals(List.of("&3&lWARDEN &8• &f<online> online", "&b<faction> &7| DTR &f<dtr>"))
+            && y.getStringList("FOOTER")
+                .equals(
+                    List.of(
+                        "&7Kills &f<kills> &8• &7Deaths &f<deaths> &8• &7Lives &f<lives>",
+                        "&7<location> &8• &b<territory>"))) {
+          y.set("HEADER", defaults.getStringList("HEADER"));
+          y.set("FOOTER", defaults.getStringList("FOOTER"));
+          y.save(f);
+        }
         if (n.equals("scoreboard") && !y.contains("HEADERS")) {
           java.nio.file.Files.copy(
               f.toPath(),
@@ -134,6 +146,7 @@ public final class Warden extends JavaPlugin {
       for (var module : modules) Bukkit.getPluginManager().registerEvents(module, this);
       items.load();
       realm.start();
+      Bukkit.getScheduler().runTaskTimer(this, combat::spiral, 1, 1);
       rules.recipes();
       fighting.sync();
       Bukkit.getScheduler()
@@ -186,7 +199,7 @@ public final class Warden extends JavaPlugin {
           try {
             storage.write(snapshot);
             if (realm.main != null) {
-              var marker = getDataFolder().toPath().resolve("frontier.built");
+              var marker = getDataFolder().toPath().resolve("crown.built");
               if (!java.nio.file.Files.exists(marker)) java.nio.file.Files.createFile(marker);
             }
           } catch (Exception e) {
@@ -204,6 +217,7 @@ public final class Warden extends JavaPlugin {
           p.closeInventory();
       duels.close();
       realm.close();
+      rewards.labels.values().forEach(org.bukkit.entity.Entity::remove);
       market.shutdown();
       panel.shutdown();
       for (var p : Bukkit.getOnlinePlayers()) {
@@ -236,6 +250,10 @@ public final class Warden extends JavaPlugin {
         }
         if (a.length == 0 && s instanceof org.bukkit.entity.Player p) {
           panel.home(p);
+          return true;
+        }
+        if (arg(a, 0).equalsIgnoreCase("spawn")) {
+          combat.toSpawn(player(s));
           return true;
         }
         if (arg(a, 0).equalsIgnoreCase("admin")) {
@@ -282,6 +300,10 @@ public final class Warden extends JavaPlugin {
 
   @Override
   public List<String> onTabComplete(CommandSender s, Command command, String alias, String[] a) {
+    if (command.getName().equals("rank") && a.length == 2)
+      return java.util.stream.Stream.of("scout", "champion", "patron", "remove", "reset")
+          .filter(n -> n.startsWith(low(a[1])))
+          .toList();
     if (a.length == 2) {
       String k = low(a[0]);
       Collection<String> options =
@@ -327,7 +349,7 @@ public final class Warden extends JavaPlugin {
             case "shopkeeper" -> List.of("create", "admin", "list", "remove", "edit");
             case "duel" -> List.of("accept", "leave", "deny");
             case "trade" -> List.of("accept", "deny", "cancel");
-            case "warden" -> List.of("reload", "status", "admin", "kits");
+            case "warden" -> List.of("reload", "status", "admin", "kits", "spawn");
             case "koth" ->
                 List.of(
                     "list", "create", "area", "start", "stop", "end", "tp", "loot", "settime",

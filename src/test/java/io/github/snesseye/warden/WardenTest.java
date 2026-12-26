@@ -17,6 +17,50 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class WardenTest {
   @Test
+  void countdownSpiral() {
+    assertEquals(.12, Combat.height(0), .0001);
+    assertEquals(1.84, Combat.height(20), .0001);
+    assertEquals(.12, Combat.height(40), .0001);
+  }
+
+  @Test
+  void lowHills() {
+    int low = 100, high = 0;
+    for (int z = 0; z <= 1500; z++) {
+      assertEquals(Realm.Y, Vale.height(-4, z));
+      assertEquals(Realm.Y, Vale.height(4, z));
+      int y = Vale.height(192, z);
+      assertTrue(Math.abs(y - Vale.height(192, z + 1)) <= 1);
+      low = Math.min(y, low);
+      high = Math.max(y, high);
+    }
+    assertTrue(high - low > 5 && high - low <= 20);
+  }
+
+  @Test
+  void typeAndWidth() {
+    assertEquals("§cᴀʙᴄ", Social.caps("§cAbc"));
+    String ip = Social.caps("§cplay.test.net");
+    for (int width : new int[] {105, 145, 185}) {
+      String result = Social.center(ip, width);
+      assertTrue(result.endsWith(ip));
+      assertTrue(Math.abs(width - Social.pixels(ip) - 8 * (result.length() - ip.length())) <= 4);
+    }
+  }
+
+  @Test
+  void pvpSettings() throws Exception {
+    var config = file("config");
+    assertTrue(config.getBoolean("PVP_KNOCKBACK.LEGACY"));
+    assertTrue(config.getBoolean("PVP_KNOCKBACK.MODERN"));
+    assertTrue(config.getBoolean("MOBS.SPAWNERS_ONLY"));
+    assertFalse(config.getBoolean("MOBS.ALLOW_VILLAGERS"));
+    assertTrue(file("tab").getStringList("FOOTER").contains(""));
+    assertTrue(
+        keys(file("plugin"), "commands").containsAll(List.of("perks", "spawn", "rank", "shop")));
+  }
+
+  @Test
   void onlyNegativePlayerClaimsOpen() {
     assertFalse(Factions.raidable(false, 1.1));
     assertFalse(Factions.raidable(false, 0));
@@ -147,7 +191,7 @@ class WardenTest {
             "scoreboard",
             "tab")) assertFalse(file(f).getKeys(false).isEmpty());
     assertEquals("Warden", file("plugin").getString("name"));
-    assertEquals(72, keys(file("plugin"), "commands").size());
+    assertEquals(76, keys(file("plugin"), "commands").size());
   }
 
   @ParameterizedTest
@@ -261,7 +305,6 @@ class WardenTest {
         java.util.Collections.disjoint(
             names,
             List.of(
-                "spawn",
                 "setspawn",
                 "message",
                 "msg",

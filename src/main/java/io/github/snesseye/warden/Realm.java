@@ -23,7 +23,6 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.Ageable;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
@@ -39,8 +38,8 @@ import org.bukkit.inventory.ItemStack;
 
 /** Frontier is a pair of dedicated worlds. A marker prevents adoption of unrelated maps. */
 final class Realm extends Base {
-  static final int Y = 76, R = 39, E = 192, A = -192, ROAD = 224;
-  World main, end;
+  static final int Y = 76, R = 72, E = 192, A = -192, ROAD = 1500;
+  World main, end, previous, oldEnd;
 
   Realm(Warden w) {
     super(w);
@@ -89,8 +88,8 @@ final class Realm extends Base {
           int x = cx * 16 + i, z = cz * 16 + j;
           int distance =
               Math.min(
-                  Math.max(Math.abs(x), Math.abs(z)) - R,
-                  Math.max(Math.abs(x) - 5, Math.max(-z, z - ROAD)));
+                  Math.max(Math.abs(x), Math.abs(z)) - 39,
+                  Math.max(Math.abs(x) - 5, Math.max(-z, z - 224)));
           if (distance > 24) continue;
           int height = data.getMaxHeight() - 1;
           while (height > data.getMinHeight() && data.getType(i, height, j).isAir()) height--;
@@ -135,7 +134,8 @@ final class Realm extends Base {
         new WorldCreator(name)
             .environment(gardens ? World.Environment.THE_END : World.Environment.NORMAL)
             .seed(743290L)
-            .generator(gardens ? new VoidEnd() : new Frontier())
+            .generator(
+                gardens ? new VoidEnd() : name.equals("warden_crown") ? new Vale() : new Frontier())
             .createWorld();
     Objects.requireNonNull(world, "Could not load " + name);
     String existing = Files.readString(marker).trim();
@@ -147,14 +147,18 @@ final class Realm extends Base {
   }
 
   void worlds() throws IOException {
-    if (!on("FRONTIER.ENABLED") && !new File(w.getDataFolder(), "warden_frontier.owned").exists())
+    if (new File(w.getDataFolder(), "warden_frontier.owned").exists()) {
+      previous = world("warden_frontier", false);
+      oldEnd = world("warden_gardens", true);
+    }
+    if (!on("FRONTIER.ENABLED") && !new File(w.getDataFolder(), "warden_crown.owned").exists())
       return;
-    main = world("warden_frontier", false);
-    end = world("warden_gardens", true);
+    main = world("warden_crown", false);
+    end = world("warden_reach", true);
   }
 
   void area(String n, String title, World world, int x, int z, int X, int Z, boolean safe) {
-    String k = f("warden_" + n);
+    String k = f("crown_" + n);
     d.set(k + "system", true);
     d.set(k + "name", title);
     d.set(k + "color", safe ? "&a" : "&c");
@@ -169,29 +173,46 @@ final class Realm extends Base {
 
   void start() {
     if (main == null) return;
-    if (d.getBoolean("frontier.built")
-        && (!main.getUID().toString().equals(d.getString("frontier.main", main.getUID().toString()))
-            || !end.getUID()
-                .toString()
-                .equals(d.getString("frontier.end", end.getUID().toString()))))
+    if (previous != null
+        && Files.exists(w.getDataFolder().toPath().resolve("frontier.built"))
+        && !d.getBoolean("frontier.built"))
+      throw new IllegalStateException("Restore original Frontier data before upgrading.");
+    if (d.getBoolean("crown.built")
+        && (!main.getUID().toString().equals(d.getString("crown.main", main.getUID().toString()))
+            || !end.getUID().toString().equals(d.getString("crown.end", end.getUID().toString()))))
       throw new IllegalStateException(
           "Frontier worlds changed. Restore the matching world and plugin backups.");
-    if (!d.getBoolean("frontier.built")) {
-      if (Files.exists(w.getDataFolder().toPath().resolve("frontier.built")))
+    if (!d.getBoolean("crown.built")) {
+      if (Files.exists(w.getDataFolder().toPath().resolve("crown.built")))
         throw new IllegalStateException(
             "Missing Frontier state. Restore the matching world and plugin backups.");
-      w.getLogger().info("Building the Frontier citadel, road, gardens and arena");
+      w.getLogger().info("Building the Crown, South Road, Reach and duel arena");
+      if (previous != null) {
+        for (String key : keys("airdrop.points")) {
+          Location loc = d.getLocation("airdrop.points." + key);
+          if (loc != null
+              && loc.getWorld() == previous
+              && Math.abs(loc.getBlockX()) == 2
+              && List.of(59, 88, 122, 155, 183, 213).contains(loc.getBlockZ()))
+            d.set("airdrop.points." + key, null);
+        }
+      }
+      for (String key : List.of("crown_spawn", "crown_road", "crown_garden", "crown_arena"))
+        if (keys("teams").contains(key))
+          throw new IllegalStateException("Reserved system faction already exists: " + key);
       build();
       garden();
       w.duels.build();
       area("spawn", "Spawn", main, -R, -R, R, R, true);
       area("road", "South Road", main, -4, R + 1, 4, ROAD, false);
-      area("garden", "End Gardens", end, E - 35, -35, E + 35, 35, true);
+      area("garden", "The Reach", end, E - 35, -35, E + 35, 35, true);
       area("arena", "Duel Arena", end, A - 36, -36, A + 36, 36, false);
       w.teams.index();
-      for (int z : new int[] {59, 88, 122, 155, 183, 213}) {
-        Block pos = block(main, z % 2 == 0 ? 2 : -2, 1, z);
-        d.set("airdrop.points." + w.rules.blockId(pos), pos.getLocation());
+      for (int z : new int[] {114, 198, 325, 510, 745, 910, 1160, 1390}) {
+        int x = z % 2 == 0 ? 2 : -2;
+        d.set(
+            "airdrop.points." + main.getUID() + "_" + x + "_" + (Y + 1) + "_" + z,
+            new Location(main, x, Y + 1, z));
       }
       d.set("exits.END", spawn());
       d.set("exits.NETHER", spawn());
@@ -199,14 +220,23 @@ final class Realm extends Base {
       main.setSpawnLocation(spawn());
       end.setSpawnLocation(gardenSpawn());
       d.set("spawns.OVERWORLD", spawn());
-      d.set("frontier.built", true);
+      d.set("crown.main", main.getUID().toString());
+      d.set("crown.end", end.getUID().toString());
+      d.set("crown.built", true);
       w.save();
     }
-    for (int i = -4; i <= 4; i++)
-      for (int j = 13; j <= 21; j++)
-        if (block(main, i - 20, 0, j).getType() == BEDROCK) put(main, i - 20, 0, j, ore());
-    d.set("frontier.main", main.getUID().toString());
-    d.set("frontier.end", end.getUID().toString());
+    for (String key : keys("crown.ore")) {
+      String[] coords = key.split("_");
+      Block cell =
+          block(
+              main,
+              Integer.parseInt(coords[0]),
+              Integer.parseInt(coords[1]),
+              Integer.parseInt(coords[2]));
+      if (cell.getType() == BEDROCK) cell.setType(ore(), false);
+    }
+    d.set("crown.main", main.getUID().toString());
+    d.set("crown.end", end.getUID().toString());
     w.duels.gate(0);
     Bukkit.getScheduler().runTaskTimer(w, this::pulse, 4, 4);
   }
@@ -259,32 +289,6 @@ final class Realm extends Base {
     put(w, x, 5, z, DEEPSLATE_TILE_SLAB);
   }
 
-  void tower(int x, int z) {
-    for (int i = -3; i <= 3; i++)
-      for (int j = -3; j <= 3; j++) {
-        int r = Math.max(Math.abs(i), Math.abs(j));
-        if (i * i + j * j > 13) continue;
-        for (int h = 1; h <= 12; h++) {
-          Material type =
-              h < 3 || h == 9 || h == 12
-                  ? POLISHED_ANDESITE
-                  : Math.abs(i) == Math.abs(j) ? STRIPPED_DARK_OAK_LOG : STONE_BRICKS;
-          if ((i == 0 || j == 0) && r == 3 && (h == 5 || h == 6 || h == 10)) type = HONEYCOMB_BLOCK;
-          put(main, x + i, h, z + j, type);
-        }
-      }
-    for (int h = 0; h <= 8; h++) {
-      int r = 4 - h / 2;
-      for (int i = -r; i <= r; i++)
-        for (int j = -r; j <= r; j++)
-          if (i * i + j * j <= r * r + r)
-            put(main, x + i, h + 13, z + j, h % 2 == 0 ? DEEPSLATE_TILES : OXIDIZED_CUT_COPPER);
-    }
-    box(main, x, 22, z, x, 24, z, DARK_OAK_FENCE);
-    box(main, x + 1, 23, z, x + 3, 24, z, RED_WOOL);
-    put(main, x + 2, 23, z, GOLD_BLOCK);
-  }
-
   void booth(int x, int z, Material trim) {
     for (int a : new int[] {-5, 5})
       for (int b : new int[] {-4, 4}) {
@@ -319,85 +323,24 @@ final class Realm extends Base {
     box(main, x, 1, z, x, height - 1, z, SPRUCE_LOG);
   }
 
+  String shopId(String name) {
+    String id = name;
+    for (int i = 1; keys("shops").contains(id); i++) id = name + i;
+    return id;
+  }
+
   void build() {
-    Random r = new Random(71);
-    for (int x = -R; x <= R; x++)
-      for (int z = -R; z <= R; z++) {
-        int a = Math.abs(x), b = Math.abs(z), dist = x * x + z * z;
-        int top = main.getHighestBlockYAt(x, z);
-        for (int y = Y + 1; y <= top; y++) main.getBlockAt(x, y, z).setType(AIR, false);
-        Material tile = GRASS_BLOCK;
-        if (a <= 4
-            || b <= 4
-            || dist <= 155
-            || a >= 34
-            || b >= 34
-            || a >= 12 && a <= 28 && b >= 10 && b <= 24)
-          tile = r.nextInt(5) == 0 ? ANDESITE : STONE_BRICKS;
-        if (dist >= 99 && dist < 124 || a == 4 && b >= 10 || b == 4 && a >= 10)
-          tile = POLISHED_BLACKSTONE_BRICKS;
-        if (dist <= 72) tile = a == b || a == 0 || b == 0 ? CUT_COPPER : SMOOTH_SANDSTONE;
-        if (dist <= 6) tile = CHISELED_POLISHED_BLACKSTONE;
-        if (dist == 0 || a + b == 10) tile = SEA_LANTERN;
-        put(main, x, 0, z, tile);
-        if (tile == GRASS_BLOCK && r.nextInt(8) == 0)
-          put(main, x, 1, z, r.nextBoolean() ? POPPY : AZURE_BLUET);
-        if ((a == 37 && b > 4 || b == 37 && a > 4)) {
-          int column = a == 37 ? b : a;
-          box(main, x, 1, z, x, 5, z, STONE_BRICKS);
-          put(main, x, 4, z, POLISHED_ANDESITE);
-          if (column % 2 == 0) put(main, x, 6, z, STONE_BRICKS);
-          if (column % 6 == 0) put(main, x, 7, z, LANTERN);
-        }
-      }
-    for (int s : new int[] {-1, 1}) {
-      for (int t : new int[] {-1, 1}) {
-        tower(34 * s, 34 * t);
-        lamp(main, s * 8, t * 8);
-        lamp(main, s * 12, t * 12);
-        lamp(main, s * 5, t * 26);
-        pine(s * 29, t * 11, 12);
-        pine(s * 15, t * 29, 10);
-        pine(s * 26, t * 28, 14);
-        for (int i = 6; i <= 28; i++)
-          if (i % 6 == 0) {
-            lamp(main, s * 33, t * i);
-            lamp(main, s * i, t * 33);
-          }
-      }
-      for (int i = -5; i <= 5; i++) {
-        int h = Math.abs(i) == 5 ? 1 : Math.abs(i) == 4 ? 5 : 6;
-        box(main, i, h, s * 37, i, 7, s * 37, STONE_BRICKS);
-        box(main, s * 37, h, i, s * 37, 7, i, STONE_BRICKS);
-        put(main, i, 8, s * 37, DEEPSLATE_TILES);
-        put(main, s * 37, 8, i, DEEPSLATE_TILES);
-      }
-    }
-    for (int z = R + 1; z <= ROAD; z++) {
-      for (int x = -4; x <= 4; x++) {
-        int h = main.getHighestBlockYAt(x, z);
-        for (int y = Y + 1; y <= h; y++) main.getBlockAt(x, y, z).setType(AIR, false);
-        put(
-            main,
-            x,
-            0,
-            z,
-            Math.abs(x) == 4
-                ? POLISHED_ANDESITE
-                : Math.abs(x) == 3 ? STONE_BRICKS : r.nextInt(5) == 0 ? GRAVEL : COBBLESTONE);
-      }
-      if (z % 16 == 0) for (int x : new int[] {-4, 4}) lamp(main, x, z);
-    }
-    label(main, 0, 4, 34, "&6&lSOUTH ROAD\n&cPvP ahead &7• &fClaim either side");
-    label(
-        main, 0, 3.8, 7, "&6&lTHE FRONTIER\n&f←  Quarry     Duels  →\n&7Behind you • Market & End");
+    new Citadel(this).build();
     booth(-20, -17, RED_WOOL);
     booth(20, -17, CYAN_WOOL);
-    for (int i = -4; i <= 4; i++) for (int j = 13; j <= 21; j++) put(main, -20 + i, 0, j, ore());
-    for (int i : new int[] {-26, -14}) for (int z : new int[] {12, 22}) lamp(main, i, z);
-    label(main, -20, 3.3, 12, "&6&lQUARRY\n&fRenewing ores");
-    w.market.spawn("outfitter", new Location(main, -22.5, Y + 1, -16.5), "server");
-    w.market.spawn("provisions", new Location(main, -16.5, Y + 1, -16.5), "server");
+    String alchemy = shopId("alchemist"),
+        outfit = shopId("outfitter"),
+        provisions = shopId("provisions");
+    d.set("crown.alchemist", alchemy);
+    w.market.spawn(alchemy, new Location(main, -12.5, Y + 1, -16.5), "server");
+    label(main, -13, 3.8, -17, "&d&lALCHEMIST\n&fEnd drops for potions");
+    w.market.spawn(outfit, new Location(main, -22.5, Y + 1, -16.5), "server");
+    w.market.spawn(provisions, new Location(main, -16.5, Y + 1, -16.5), "server");
     String[] stock = {
       "IRON_PICKAXE",
       "DIAMOND_PICKAXE",
@@ -416,12 +359,12 @@ final class Realm extends Base {
     };
     int[] prices = {40, 400, 320, 75, 120, 105, 60, 30, 120, 40, 8, 90, 6, 9};
     for (int i = 0; i < stock.length; i++)
-      w.market.offer("outfitter", i, new ItemStack(mat(stock[i])), prices[i]);
+      w.market.offer(outfit, i, new ItemStack(mat(stock[i])), prices[i]);
     int i = 0;
     for (Material m :
         List.of(COOKED_BEEF, ENDER_PEARL, GOLDEN_APPLE, WHEAT, CARROT, POTATO, BEETROOT, OAK_LOG))
       w.market.offer(
-          "provisions",
+          provisions,
           i++,
           new ItemStack(m, 8),
           m == GOLDEN_APPLE ? 400 : m == ENDER_PEARL ? 160 : 32);
@@ -432,9 +375,8 @@ final class Realm extends Base {
       put(main, x, 1, -6, CHISELED_STONE_BRICKS);
       put(main, x, 2, -6, CHEST);
       d.set("crateBlocks." + w.rules.blockId(block(main, x, 2, -6)), n);
-      label(main, x, 3.5, -6, w.rewards.title(n) + "\n&7Shift-click to preview");
     }
-    portal(main, 20, -17, "End Gardens");
+    portal(main, 20, -17, "The Reach");
     booth(20, 17, RED_WOOL);
     for (int x = 15; x <= 25; x++)
       for (int z = 13; z <= 21; z++)
@@ -477,39 +419,58 @@ final class Realm extends Base {
           if ((i + j) % 5 == 0) put(end, x, 2, j, END_ROD);
         }
       }
-    int index = 0;
-    for (int i : new int[] {-13, 13})
-      for (int j : new int[] {-13, 13}) {
-        Material crop = List.of(WHEAT, CARROTS, POTATOES, BEETROOTS).get(index++);
-        for (int x = -5; x <= 5; x++)
-          for (int z = -5; z <= 5; z++) {
-            int a = E + i + x, b = j + z;
-            if (Math.max(Math.abs(x), Math.abs(z)) == 5) {
-              put(end, a, 0, b, STRIPPED_BIRCH_LOG);
-              if (x * x + z * z == 50) lamp(end, a, b);
-              continue;
-            }
-            if (x == 0 && z == 0) {
-              put(end, a, 0, b, WATER);
-              put(end, a, 1, b, LILY_PAD);
-              continue;
-            }
-            var soil = (org.bukkit.block.data.type.Farmland) FARMLAND.createBlockData();
-            soil.setMoisture(soil.getMaximumMoisture());
-            block(end, a, 0, b).setBlockData(soil, false);
-            grow(block(end, a, 1, b), crop);
-          }
-        for (int h = 1; h <= 8; h++)
-          put(end, E + i * 3 / 2, h, j * 3 / 2, h == 8 ? SEA_LANTERN : CHISELED_QUARTZ_BLOCK);
-      }
+    chamber(E - 18, 0, org.bukkit.entity.EntityType.BLAZE, "&6Blazes", "Blaze rods");
+    chamber(E + 18, 0, org.bukkit.entity.EntityType.SKELETON, "&fSkeletons", "Bones");
+    chamber(
+        E, -18, org.bukkit.entity.EntityType.WITHER_SKELETON, "&5Wither skeletons", "Wither darts");
     portal(end, E, 15, "Return to Spawn");
-    label(end, E, 3, 3, "&d&lEND GARDENS\n&fHarvest the four fields");
+    label(end, E, 3, 3, "&d&lTHE REACH\n&f← Blazes   •   Skeletons →\n&7North • Wither skeletons");
   }
 
-  void grow(Block b, Material m) {
-    Ageable plant = (Ageable) m.createBlockData();
-    plant.setAge(plant.getMaximumAge());
-    b.setBlockData(plant, false);
+  void chamber(int x, int z, org.bukkit.entity.EntityType type, String name, String drops) {
+    for (int i = -6; i <= 6; i++)
+      for (int j = -6; j <= 6; j++) {
+        int edge = Math.max(Math.abs(i), Math.abs(j));
+        put(end, x + i, 0, z + j, edge == 6 ? GILDED_BLACKSTONE : POLISHED_BLACKSTONE_BRICKS);
+        if (edge == 6) {
+          boolean slit =
+              x != E
+                  ? i == -6 * Integer.signum(x - E) && Math.abs(j) <= 3
+                  : j == 6 && Math.abs(i) <= 3;
+          box(
+              end,
+              x + i,
+              1,
+              z + j,
+              x + i,
+              6,
+              z + j,
+              Math.abs(i) == Math.abs(j) ? POLISHED_BASALT : DEEPSLATE_TILES);
+          if (slit) {
+            int offset = x == E ? i : j;
+            box(end, x + i, 1, z + j, x + i, Math.abs(offset) <= 1 ? 3 : 1, z + j, AIR);
+          }
+          if (Math.abs(i) + Math.abs(j) == 12) put(end, x + i, 8, z + j, SOUL_LANTERN);
+        }
+        put(end, x + i, 7, z + j, edge == 6 ? PURPUR_PILLAR : OBSIDIAN);
+      }
+    Block cage = block(end, x, 2, z);
+    cage.setType(SPAWNER, false);
+    var mob = (org.bukkit.block.CreatureSpawner) cage.getState();
+    mob.setSpawnedType(type);
+    mob.setMinSpawnDelay(80);
+    mob.setMaxSpawnDelay(160);
+    mob.setRequiredPlayerRange(16);
+    mob.setSpawnRange(4);
+    mob.setMaxNearbyEntities(8);
+    mob.setDelay(30);
+    mob.update(true, false);
+    label(end, x - Integer.signum(x - E) * 7, 3, z - Integer.signum(z) * 7, name + "\n&7" + drops);
+  }
+
+  void vein(int x, int h, int z) {
+    d.set("crown.ore." + x + "_" + h + "_" + z, true);
+    put(main, x, h, z, ore());
   }
 
   Material ore() {
@@ -518,55 +479,49 @@ final class Realm extends Base {
         ores, ThreadLocalRandom.current().nextInt(ores.stream().mapToInt(Mines.Ore::weight).sum()));
   }
 
-  boolean crop(Block b) {
-    return b.getWorld() == end
-        && b.getY() == Y + 1
-        && Math.abs(Math.abs(b.getX() - E) - 13) <= 4
-        && Math.abs(Math.abs(b.getZ()) - 13) <= 4;
-  }
-
   boolean harvest(BlockBreakEvent e) {
     Block b = e.getBlock();
     Player p = e.getPlayer();
-    boolean quarry =
-        b.getWorld() == main
-            && b.getY() == Y
-            && Math.abs(b.getX() + 20) <= 4
-            && Math.abs(b.getZ() - 17) <= 4;
-    if (!quarry && !crop(b)) return false;
-    Material type = b.getType();
+    if (b.getWorld() != main
+        || !d.getBoolean("crown.ore." + b.getX() + "_" + (b.getY() - Y) + "_" + b.getZ()))
+      return false;
     if (w.social.locked(p)
-        || quarry && type == BEDROCK
-        || !quarry && !(b.getBlockData() instanceof Ageable)) {
+        || !b.getType().name().endsWith("_ORE")
+        || p.getInventory().firstEmpty() < 0) {
       e.setCancelled(true);
+      if (p.getInventory().firstEmpty() < 0) say(p, "Free one slot before mining.");
       return true;
     }
+    var drops = b.getDrops(p.getInventory().getItemInMainHand(), p);
+    if (drops.isEmpty() || p.getGameMode() != org.bukkit.GameMode.SURVIVAL) {
+      e.setCancelled(true);
+      say(p, "Mine in survival with a suitable pickaxe.");
+      return true;
+    }
+    e.setDropItems(false);
     Bukkit.getScheduler()
         .runTask(
             w,
             () -> {
               if (e.isCancelled() || !b.isEmpty()) return;
-              if (quarry) b.setType(BEDROCK, false);
-              else b.setType(type, false);
+              b.setType(BEDROCK, false);
+              for (ItemStack item : drops) give(p, item);
               Bukkit.getScheduler()
                   .runTaskLater(
                       w,
                       () -> {
-                        if (quarry && b.getType() == BEDROCK) b.setType(ore(), false);
-                        if (!quarry && b.getType() == type) grow(b, type);
+                        if (b.getType() == BEDROCK) b.setType(ore(), false);
                       },
-                      20L
-                          * Math.max(
-                              1,
-                              cfg(quarry ? "FRONTIER.ORE_SECONDS" : "FRONTIER.HARVEST_SECONDS")));
+                      20L * Math.max(1, cfg("FRONTIER.ORE_SECONDS")));
             });
     return true;
   }
 
   boolean pad(Location l) {
-    int x = l.getWorld() == main ? 20 : E, z = l.getWorld() == main ? -17 : 15;
+    boolean surface = l.getWorld() == main || l.getWorld() == previous;
+    int x = surface ? 20 : E, z = surface ? -17 : 15;
     return main != null
-        && (l.getWorld() == main || l.getWorld() == end)
+        && (surface || l.getWorld() == end || l.getWorld() == oldEnd)
         && Math.abs(l.getBlockX() - x) <= 1
         && Math.abs(l.getBlockZ() - z) <= 1
         && l.getY() >= Y - .2
@@ -575,7 +530,7 @@ final class Realm extends Base {
 
   void travel(Player p) {
     if (!tagged(p) && !w.social.locked(p) && !w.duels.playing(p))
-      p.teleport(p.getWorld() == main ? gardenSpawn() : spawn());
+      p.teleport(p.getWorld() == main || p.getWorld() == previous ? gardenSpawn() : spawn());
   }
 
   @EventHandler(priority = EventPriority.HIGHEST)

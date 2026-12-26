@@ -151,7 +151,7 @@ final class Factions extends Base {
     String t = at(l);
     return !t.isEmpty()
         && d.getBoolean(f(t) + "safe")
-        && (!d.getBoolean("endgame") || t.equals("warden_spawn"));
+        && (!d.getBoolean("endgame") || t.equals("warden_spawn") || t.equals("crown_spawn"));
   }
 
   boolean war(Location l) {

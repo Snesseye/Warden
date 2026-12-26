@@ -97,7 +97,7 @@ final class Rewards extends Base {
 
   void distribute(Player p, String n, int number) {
     give(p, key(n, number));
-    say(p, "Received " + number + " × " + title(n) + " &7key.");
+    prize(p, title(n), number + " × Crate key");
   }
 
   void open(Player p, String n) {
@@ -113,17 +113,21 @@ final class Rewards extends Base {
       give(p, reward);
       if (!d.getBoolean(user(p) + "off.sounds"))
         p.playSound(p.getLocation(), "entity.player.levelup", .6f, 1.3f);
-      say(p, "&aWon " + reward.getAmount() + " × " + Panel.pretty(reward.getType().name()));
+      prize(p, title(n), reward.getAmount() + " × " + Panel.pretty(reward.getType().name()));
       return;
     }
     throw new Denied("You need a " + n + " key.");
   }
 
   void preview(Player p, String n) {
-    Screen m = new Screen(title(n), 6);
+    preview(p, n, 0);
+  }
+
+  void preview(Player p, String n, int page) {
+    Screen m = new Screen(title(n), 3);
     List<Prize> pool = prizes(n);
     int total = pool.stream().mapToInt(Prize::weight).sum(), i = 0;
-    for (var prize : pool) {
+    for (var prize : pool.stream().skip(page * 18L).limit(18).toList()) {
       var item = prize.item;
       var meta = item.getItemMeta();
       meta.setLore(
@@ -133,33 +137,44 @@ final class Rewards extends Base {
       m.inv.setItem(i++, item);
     }
     m.button(
-        49,
+        22,
         Material.TRIPWIRE_HOOK,
         "Use one key",
         () -> {
           open(p, n);
           p.closeInventory();
         });
+    if (page > 0) m.button(20, Material.ARROW, "Previous", () -> preview(p, n, page - 1));
+    if (pool.size() > (page + 1) * 18)
+      m.button(24, Material.ARROW, "Next", () -> preview(p, n, page + 1));
     m.back(() -> menu(p, false));
     m.show(p);
   }
 
   void menu(Player p, boolean manage) {
     if (manage) permit(p, "configure");
-    Screen m = new Screen("Crates & envoys", 4);
-    m.button(
-        10,
-        Material.CHEST,
-        "Preview & open",
-        () ->
-            w.panel.choose(
-                p,
-                "Choose a crate",
-                new ArrayList<>(types()),
-                Material.CHEST,
-                0,
-                n -> preview(p, n),
-                () -> menu(p, manage)));
+    menu(p, manage, 0);
+  }
+
+  void menu(Player p, boolean manage, int page) {
+    if (manage) permit(p, "configure");
+    Screen m = new Screen("Crates & envoys", 3);
+    int slot = 0;
+    for (String type : types().stream().skip(page * 9L).limit(9).toList()) {
+      m.action(
+          slot++,
+          named(Material.CHEST, title(type), "&aLeft click = Open", "&eRight click = View"),
+          click -> {
+            if (click.isRightClick()) preview(p, type);
+            else {
+              open(p, type);
+              p.closeInventory();
+            }
+          });
+    }
+    if (page > 0) m.button(10, Material.ARROW, "Previous", () -> menu(p, manage, page - 1));
+    if (types().size() > (page + 1) * 9)
+      m.button(11, Material.ARROW, "Next", () -> menu(p, manage, page + 1));
     m.button(
         12,
         Material.COMPASS,
@@ -278,11 +293,51 @@ final class Rewards extends Base {
     return barrel.getPersistentDataContainer().getOrDefault(dropKey, PersistentDataType.STRING, "");
   }
 
+  // Reserve distant drops without blocking the main thread to generate terrain.
+  boolean loaded(Location l) {
+    return l != null && l.getWorld().isChunkLoaded(l.getBlockX() >> 4, l.getBlockZ() >> 4);
+  }
+
+  boolean placeDrop(Location l, String type) {
+    Block b = l.getBlock();
+    if (!b.isEmpty() && drop(b).isEmpty()
+        || !b.getRelative(BlockFace.DOWN).getType().isSolid()
+        || !types().contains(type)) return false;
+    b.setType(Material.BARREL, false);
+    Barrel barrel = (Barrel) b.getState();
+    barrel.getPersistentDataContainer().set(dropKey, PersistentDataType.STRING, type);
+    barrel.setCustomName(color(title(type)));
+    barrel.update(true, false);
+    return true;
+  }
+
   void remove(String key) {
     String path = "airdrop.live." + key;
     Location l = d.getLocation(path);
-    if (l != null && !drop(l.getBlock()).isEmpty()) l.getBlock().setType(Material.AIR, false);
+    if (l != null) {
+      if (!loaded(l)) {
+        if (!d.contains("airdrop.pending." + key)) d.set("airdrop.cleanup." + key, l);
+      } else if (!drop(l.getBlock()).isEmpty()) l.getBlock().setType(Material.AIR, false);
+    }
+    d.set("airdrop.pending." + key, null);
     d.set(path, null);
+  }
+
+  void reconcile() {
+    for (String key : keys("airdrop.cleanup")) {
+      Location l = d.getLocation("airdrop.cleanup." + key);
+      if (!loaded(l)) continue;
+      if (!drop(l.getBlock()).isEmpty()) l.getBlock().setType(Material.AIR, false);
+      d.set("airdrop.cleanup." + key, null);
+    }
+    if (left("airdrop.until") <= 0) return;
+    for (String key : keys("airdrop.pending")) {
+      Location l = d.getLocation("airdrop.live." + key);
+      if (!loaded(l)) continue;
+      if (!placeDrop(l, d.getString("airdrop.pending." + key))) remove(key);
+      d.set("airdrop.pending." + key, null);
+    }
+    if (keys("airdrop.live").isEmpty()) finish();
   }
 
   void finish() {
@@ -301,16 +356,12 @@ final class Rewards extends Base {
     for (String key : points) {
       if (count >= cfg("ENVOY.MAX_CRATES")) break;
       Location l = d.getLocation("airdrop.points." + key);
-      if (l == null
-          || !l.getBlock().isEmpty()
-          || !l.clone().subtract(0, 1, 0).getBlock().getType().isSolid()) continue;
-      String tier = tier();
-      Block b = l.getBlock();
-      b.setType(Material.BARREL, false);
-      Barrel barrel = (Barrel) b.getState();
-      barrel.getPersistentDataContainer().set(dropKey, PersistentDataType.STRING, tier);
-      barrel.setCustomName(color(title(tier)));
-      barrel.update();
+      if (l == null) continue;
+      String type = tier();
+      if (loaded(l)) {
+        if (!placeDrop(l, type)) continue;
+        d.set("airdrop.cleanup." + key, null);
+      } else d.set("airdrop.pending." + key, type);
       d.set("airdrop.live." + key, l);
       count++;
     }
@@ -320,8 +371,63 @@ final class Rewards extends Base {
     all("&b&lEnvoy &8» &f" + count + " supply drops landed. &b/envoy");
   }
 
+  final Map<String, org.bukkit.entity.TextDisplay> labels = new LinkedHashMap<>();
+
+  void visuals() {
+    var remaining = new java.util.HashSet<>(labels.keySet());
+    if (on("CRATES.ENABLED"))
+      for (String id : keys("crateBlocks")) {
+        String[] parts = id.split("_");
+        if (parts.length != 4) continue;
+        var world = Bukkit.getWorld(java.util.UUID.fromString(parts[0]));
+        if (world == null) continue;
+        int x = Integer.parseInt(parts[1]),
+            y = Integer.parseInt(parts[2]),
+            z = Integer.parseInt(parts[3]);
+        if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;
+        Location at = new Location(world, x + .5, y + 1.25, z + .5);
+        if (world.getPlayers().stream()
+            .noneMatch(p -> p.getLocation().distanceSquared(at) < 48 * 48)) continue;
+        String type = bound(world.getBlockAt(x, y, z));
+        if (!types().contains(type)) continue;
+        if (on("CRATES.PARTICLES"))
+          for (int j = 0; j < 12; j++) {
+            double a = Math.PI * j / 6 + now() * .4;
+            world.spawnParticle(
+                Particle.END_ROD,
+                at.clone().add(.77 * Math.cos(a), -.8 + .25 * Math.sin(a * 2), .77 * Math.sin(a)),
+                1,
+                0,
+                0,
+                0,
+                .012);
+          }
+        if (!on("CRATES.LABELS")) continue;
+        remaining.remove(id);
+        var tag = labels.get(id);
+        if (tag == null || !tag.isValid()) {
+          tag =
+              world.spawn(
+                  at,
+                  org.bukkit.entity.TextDisplay.class,
+                  t -> {
+                    t.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+                    t.setShadowed(true);
+                    t.setPersistent(false);
+                    t.setInvulnerable(true);
+                  });
+          labels.put(id, tag);
+        }
+        String message = color("&l" + title(type) + "\n&aLEFT CLICK = OPEN\n&eRIGHT CLICK = VIEW");
+        if (!message.equals(tag.getText())) tag.setText(message);
+      }
+    for (String id : remaining) labels.remove(id).remove();
+  }
+
   @Override
   void tick() {
+    reconcile();
+    visuals();
     if (d.contains("airdrop.until")) {
       if (left("airdrop.until") == 0) {
         finish();
@@ -358,9 +464,11 @@ final class Rewards extends Base {
   @EventHandler(priority = EventPriority.LOWEST)
   void use(PlayerInteractEvent e) {
     Player p = e.getPlayer();
-    if (!e.getAction().name().startsWith("RIGHT")) return;
+    boolean leftClick = e.getAction() == org.bukkit.event.block.Action.LEFT_CLICK_BLOCK;
+    if (!leftClick && !e.getAction().name().startsWith("RIGHT")) return;
     Block b = e.getClickedBlock();
-    boolean flare = tag(e.getItem()).equals("flare");
+    if (leftClick && (b == null || bound(b).isEmpty())) return;
+    boolean flare = !leftClick && tag(e.getItem()).equals("flare");
     if (!flare && (b == null || bound(b).isEmpty() && drop(b).isEmpty())) return;
     e.setCancelled(true);
     if (e.getHand() != EquipmentSlot.HAND) return;
@@ -375,17 +483,25 @@ final class Rewards extends Base {
           }
           String n = drop(b);
           if (n.isEmpty()) {
-            if (p.isSneaking()) preview(p, bound(b));
-            else open(p, bound(b));
+            if (leftClick) open(p, bound(b));
+            else preview(p, bound(b));
             return;
           }
           String key = w.rules.blockId(b);
-          check(d.contains("airdrop.live." + key) && left("airdrop.until") > 0, "Envoy expired.");
+          check(
+              d.contains("airdrop.live." + key)
+                  && !d.contains("airdrop.pending." + key)
+                  && left("airdrop.until") > 0,
+              "Envoy expired.");
           ready(user(p) + "envoy");
           check(p.getInventory().firstEmpty() >= 0, "Free one inventory slot.");
           ItemStack reward = roll(n);
           remove(key);
           give(p, reward);
+          prize(
+              p,
+              "&b&lEnvoy &f• " + title(n),
+              reward.getAmount() + " × " + Panel.pretty(reward.getType().name()));
           timer(user(p) + "envoy", cfg("ENVOY.PICKUP_DELAY"));
           all("&bEnvoy &8» &f" + p.getName() + " &7claimed a " + n + " drop.");
           if (keys("airdrop.live").isEmpty()) finish();

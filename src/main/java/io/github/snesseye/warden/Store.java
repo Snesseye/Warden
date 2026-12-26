@@ -20,6 +20,7 @@ final class Store extends Base {
 
   String rank(Player p) {
     String rank = d.getString(user(p) + "rank", "");
+    if (d.getBoolean(user(p) + "assigned")) return rank;
     for (String n : List.of("champion", "scout"))
       if (p.isPermissionSet("warden.rank." + n)
           && p.hasPermission("warden.rank." + n)
@@ -36,11 +37,17 @@ final class Store extends Base {
   }
 
   String badge(Player p) {
+    return d.getBoolean(user(p) + "off.badge") ? "" : rawBadge(p);
+  }
+
+  String rawBadge(Player p) {
     return (d.getBoolean(user(p) + "patron") ? w.getConfig().getString("STORE.PATRON_PREFIX") : "")
         + (rank(p).isEmpty() ? "" : w.getConfig().getString(perk(p, "PREFIX"), ""));
   }
 
   String effect(Player p) {
+    if (entitled(p) && d.contains(user(p) + "rankEffect"))
+      return d.getString(user(p) + "rankEffect");
     return d.getString(
         user(p) + "effect",
         rank(p).isBlank()
@@ -76,7 +83,15 @@ final class Store extends Base {
         "Free " + items.size() + " slots for your kit.");
     timer(k, Math.max(1, cfg("STORE.DAILY_SECONDS")));
     items.forEach(i -> give(p, i));
-    say(p, "&aDaily kit and keys claimed.");
+    prize(
+        p,
+        "&6&lDaily rewards",
+        Panel.pretty(rank(p))
+            + " kit + "
+            + cfg(perk(p, "COUNT"))
+            + " × "
+            + w.getConfig().getString(perk(p, "KEY"))
+            + " key");
     w.save();
   }
 
@@ -91,6 +106,9 @@ final class Store extends Base {
           w.getConfig().getString(k + "PREFIX") + " &7• Free",
           () -> {
             check(w.market.available(p), "Unavailable.");
+            check(
+                on("STORE.FREE_RANK_SELECTION") && !d.getBoolean(u + "assigned"),
+                "Staff manage this rank.");
             d.set(u + "rank", n);
             say(p, "Rank selected • " + Panel.pretty(n));
             menu(p);
@@ -140,7 +158,7 @@ final class Store extends Base {
             w.panel.choose(
                 p,
                 "Choose an effect",
-                List.of("LIGHTNING", "SOUL", "HEARTS"),
+                EFFECTS,
                 Material.FIREWORK_STAR,
                 0,
                 n -> {
@@ -151,6 +169,7 @@ final class Store extends Base {
                     d.set(u + "unlocked." + n, true);
                   }
                   d.set(u + "effect", n);
+                  d.set(u + "rankEffect", null);
                   menu(p);
                 },
                 () -> menu(p)),
@@ -172,6 +191,10 @@ final class Store extends Base {
     check(w.market.available(p), "Unavailable.");
     String u = user(p);
     if (free()) {
+      if (item.equals("patron"))
+        check(
+            on("STORE.FREE_RANK_SELECTION") && !d.getBoolean(u + "assigned"),
+            "Staff manage this rank.");
       if (item.equals("style_key")) {
         ready(u + "styleDelay");
         timer(u + "styleDelay", Math.max(1, cfg("STORE.DAILY_SECONDS")));
@@ -215,9 +238,165 @@ final class Store extends Base {
     say(s, "Delivered " + item + " to " + args[1]);
   }
 
+  static final List<String> EFFECTS =
+      List.of("LIGHTNING", "SOUL", "HEARTS", "FROST", "PHOENIX", "VOID", "BLOSSOM");
+
+  boolean entitled(Player p) {
+    return !rank(p).isBlank() || d.getBoolean(user(p) + "patron");
+  }
+
+  void perks(Player p) {
+    check(entitled(p), "A rank is required. See /buy.");
+    String u = user(p);
+    Screen m = new Screen("Rank perks", 3);
+    int slot = 10;
+    for (String name : EFFECTS) {
+      Material icon =
+          switch (name) {
+            case "LIGHTNING" -> Material.LIGHTNING_ROD;
+            case "SOUL" -> Material.SOUL_LANTERN;
+            case "HEARTS" -> Material.POPPY;
+            case "FROST" -> Material.BLUE_ICE;
+            case "PHOENIX" -> Material.BLAZE_POWDER;
+            case "VOID" -> Material.ENDER_EYE;
+            default -> Material.CHERRY_SAPLING;
+          };
+      m.button(
+          slot++,
+          icon,
+          Panel.pretty(name),
+          () -> {
+            check(entitled(p), "Rank required.");
+            d.set(u + "rankEffect", name);
+            d.set(u + "off.lightning", false);
+            perks(p);
+          },
+          effect(p).equals(name) && !d.getBoolean(u + "off.lightning")
+              ? "&aSelected"
+              : "&7Click to equip");
+    }
+    for (String toggle : List.of("lightning", "badge", "aura")) {
+      boolean active = !d.getBoolean(u + "off." + toggle, toggle.equals("aura"));
+      m.button(
+          toggle.equals("lightning") ? 20 : toggle.equals("badge") ? 22 : 24,
+          active ? Material.LIME_DYE : Material.GRAY_DYE,
+          (toggle.equals("lightning")
+                  ? "Kill effects"
+                  : toggle.equals("badge") ? "Chat prefix" : "Spawn aura")
+              + (active ? " &aOn" : " &7Off"),
+          () -> {
+            check(entitled(p), "Rank required.");
+            d.set(u + "off." + toggle, active);
+            perks(p);
+          });
+    }
+    m.back(() -> w.panel.home(p));
+    m.show(p);
+  }
+
+  @Override
+  void tick() {
+    for (Player p : org.bukkit.Bukkit.getOnlinePlayers())
+      if (!d.getBoolean(user(p) + "off.aura", true)
+          && entitled(p)
+          && w.realm.inside(p.getLocation())
+          && !p.isInvisible()
+          && !d.getBoolean(user(p) + "vanish"))
+        p.getWorld()
+            .spawnParticle(
+                org.bukkit.Particle.END_ROD, p.getLocation().add(0, 1, 0), 6, .55, .72, .55, .005);
+  }
+
+  void ranks(Player p) {
+    permit(p, "rank.admin");
+    w.panel.choose(
+        p,
+        "Player ranks",
+        keys("names").stream().sorted().toList(),
+        Material.PLAYER_HEAD,
+        0,
+        n -> assignMenu(p, n),
+        () -> {
+          if (Panel.trusted(p)) w.panel.adminHome(p);
+          else p.closeInventory();
+        });
+  }
+
+  void assignMenu(Player p, String name) {
+    permit(p, "rank.admin");
+    String u = find(name);
+    Screen m = new Screen("Rank · " + d.getString(u + "name"), 3);
+    int slot = 11;
+    for (String n : List.of("scout", "champion", "patron", "remove", "reset")) {
+      m.button(
+          slot++,
+          switch (n) {
+            case "remove" -> Material.BARRIER;
+            case "reset" -> Material.COMPARATOR;
+            case "patron" -> Material.GOLD_INGOT;
+            case "champion" -> Material.DIAMOND_CHESTPLATE;
+            default -> Material.IRON_CHESTPLATE;
+          },
+          Panel.pretty(n),
+          () ->
+              w.panel.confirm(
+                  p,
+                  "Confirm " + n + "?",
+                  () -> {
+                    assign(p, name, n);
+                    assignMenu(p, name);
+                  },
+                  () -> assignMenu(p, name)),
+          "&7Current • "
+              + d.getString(u + "rank", "None")
+              + (d.getBoolean(u + "patron") ? " + Patron" : ""),
+          n.equals("reset")
+              ? "&7Return control to permissions and /buy"
+              : n.equals("patron")
+                  ? "&7Toggle Patron badge"
+                  : n.equals("remove")
+                      ? "&7Remove ranks and lock selection"
+                      : "&7Assign this rank");
+    }
+    m.back(() -> ranks(p));
+    m.show(p);
+  }
+
+  void assign(CommandSender by, String name, String action) {
+    permit(by, "rank.admin");
+    String u = find(name);
+    check(
+        List.of("scout", "champion", "patron", "remove", "reset").contains(action),
+        "/rank <player> scout|champion|patron|remove|reset");
+    if (action.equals("patron")) flip(u + "patron");
+    else {
+      d.set(u + "assigned", !action.equals("reset"));
+      d.set(u + "rank", action.equals("remove") || action.equals("reset") ? null : action);
+      if (action.equals("remove")) d.set(u + "patron", null);
+    }
+    d.set(u + "off.badge", false);
+    Player target = org.bukkit.Bukkit.getPlayerExact(d.getString(u + "name"));
+    if (target != null) {
+      target.closeInventory();
+      say(
+          target,
+          "Your rank was updated. "
+              + (entitled(target) ? rawBadge(target) + " &7• /perks" : "&7Member"));
+    }
+    w.save();
+    say(by, "Rank updated for " + name + " • " + action);
+  }
+
   @Override
   boolean command(CommandSender s, String c, String[] a) {
     switch (c) {
+      case "perks" -> perks(player(s));
+      case "rank" -> {
+        permit(s, "rank.admin");
+        if (a.length == 0) ranks(player(s));
+        else if (a.length == 1) assignMenu(player(s), a[0]);
+        else assign(s, a[0], low(a[1]));
+      }
       case "daily" -> daily(player(s));
       case "buy" -> menu(player(s));
       default -> {

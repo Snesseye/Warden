@@ -1,8 +1,8 @@
 # Warden
 
-A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay described by the supplied Lazarus 0.4.2 resources. It has 72 top-level commands, seven kits per mode, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
+A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay described by the supplied Lazarus 0.4.2 resources. It has 76 top-level commands, seven kits per mode, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
 
-[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.1.0-beta.3) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
+[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.4) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
 
 [Map and store setup](FRONTIER.md) · [Vapor comparison](VAPOR.md)
 
@@ -10,7 +10,7 @@ A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay de
 
 1. Stop the server and back up your worlds and plugins. Use a staging server first. Tests used Java 21 for Paper 1.21.x and Java 25 for Paper 26.x.
 2. Place **Warden.jar** in `plugins/`. Keep other faction, sidebar, pearl, trade and chest managers off the test server. Vault and EssentialsX are optional. Warden uses Vault's existing economy provider if one is registered when it starts.
-3. Allow extra startup time for terrain generation. Warden creates `warden_frontier` and `warden_gardens` and records its regions in `plugins/Warden/`. A new player arrives in the safe citadel. Existing players can use the compass in `/warden` to return there. Read the [map guide](FRONTIER.md) before upgrading an existing server.
+3. Allow extra startup time for terrain generation. Warden creates `warden_crown` and `warden_reach` and records its regions in `plugins/Warden/`. A new player arrives in the safe citadel. Existing players can use the compass in `/warden` to return there. Read the [map guide](FRONTIER.md) before upgrading an existing server.
 4. Check `/warden status`. Open `/warden admin` to select combat, game mode, color, regional tools and rewards. Configure your footer under Sidebar. Use All settings or search for individual settings. Some install-time values require a restart.
 5. The store starts free. Test ranks and keys with `/buy`, then use `/daily`. Read the [store guide](FRONTIER.md#store) before setting up Tebex. Keep gameplay rewards free.
 
@@ -20,7 +20,18 @@ A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay de
 - `/combatstyle legacy` enables rapid attacks, adjusts old tool and weapon damage, Sharpness, Strength, armor reduction, food healing and knockback, and disables sweeping and shields. Right-clicking a sword gives a short guard. Native hurt immunity remains. Modern clients have different animations, movement, collision and hit processing, so this is a server-side approximation of 1.7.
 - `/combatstyle modern` removes the Warden attack speed modifier and restores native attack cooldowns. Both modes retain the separate HCF rules for timers, abilities and PvP protection.
 
-In **/warden admin → Legacy knockback**, the default COMBO profile applies 0.36 horizontal push and 0.35 lift to a stationary grounded target. A fresh sprint adds 0.22 forward and 0.02 up. Reset sprint between hits to earn that bonus again. Airborne lift is capped at 0.32 and reduced further high above the attacker. The CLASSIC setting restores the prior legacy calculation. Modern combat leaves knockback to the server.
+Staff can tune both styles from **/warden admin → PvP knockback**. Grounded melee against a stationary target starts at 0.48 horizontal velocity and 0.395 lift. A fresh sprint adds 0.23 forward and 0.025 up. Reset sprint for another sprint bonus. Airborne lift is capped at 0.345 and reduced further high above the attacker. The two toggles independently restore the previous legacy calculation or the server's modern knockback. No external knockback plugin is needed.
+
+In legacy mode, rod hits release the player immediately and use the same faction, immunity and combat rules as melee. `LEGACY.ROD_DAMAGE` defaults to one HP before mitigation. Fishing and modern hooking retain their regular behavior.
+
+## The Crown
+
+- `/spawn` uses an eight-second countdown with a gold spiral. `/warden spawn` works if EssentialsSpawn owns the short command. `/f home` has a green spiral. Movement, damage or combat interrupts travel.
+- `/shop` sells four armor sets and buys minerals and blocks. Left-click a resource to sell one, right-click to sell all. Price lists are in **All settings → Config → Faction shop**.
+- `/perks` lets ranked players pick Lightning, Soul, Hearts, Frost, Phoenix, Void or Blossom and toggle kill effects, chat prefix and the spawn aura. `/lff [skills]` shows the player's visible badge and optional skills.
+- **Player ranks** in `/warden admin` and `/rank` open the assignment menu. Select a known player or run `/rank <player> scout|champion|patron|remove|reset`. Scout and Champion assign a tier. Patron toggles the badge. Remove clears local ranks and locks self-selection. Reset releases the tier override to permissions and the store. A downgrade hides extra chest rows without deleting their contents. Set `STORE.FREE_RANK_SELECTION` to false for staff-controlled ranks across the server.
+- Regular PvP deaths drop a skull by default. Broadcasts include the killer's remaining HP, the weapon when available, kill counts and underlined teammates. Faction members receive their updated DTR. Practice duels retain their own rules.
+- The sidebar centers its address using estimated Minecraft font widths. The tab list and sidebar use small-cap Unicode characters. Resource packs, language and client settings can change their appearance. Change the IP in Sidebar. Unmodified older tab templates upgrade automatically.
 
 ## Kits and healing
 
@@ -61,13 +72,13 @@ Select two corners with `/wand` before setting an event area. Event regions incl
 | Dragon | `/dragon setspawn` in the End, `/dragon sethealth 600`, `/dragon start`, `/dragon tp` |
 | Mountains | `/mountain create ore` or `/mountain create glowstone`, then `/mountain time` or `/mountain respawn ore`. Each name identifies one snapshot. Select up to 32,768 blocks. Regeneration fills air. |
 | Schedules | `/schedule create Hill daily 18:30`, `/schedule next`, `/schedule delete <id>`. Set TIMEZONE in config.yml. |
-| Map timers | `/sotw start 2h`, `/sotw enable`, `/sotw hideplayers`. Create an EOTW KoTH first, then use `/eotw start 10m`. EOTW disables ordinary safe zones and retains the negative DTR rule. Frontier spawn stays protected. `/eotw stop` ends it. |
+| Map timers | `/sotw start 2h`, `/sotw enable`, `/sotw hideplayers`. Create an EOTW KoTH first, then use `/eotw start 10m`. EOTW disables ordinary safe zones and retains the negative DTR rule. The Crown and the original Frontier spawn stay protected. `/eotw stop` ends it. |
 
 ## New tools
 
 - **Mines** — Select a box with `/wand`, run `/mine create <name>` and confirm. Use `/mine edit <name>` to set the palette and timer.
-- **Crates** — Look at an empty chest, then use `/crate bind basic` or `/crate bind rare`. Issue keys with `/crate key <player> <type> <amount>`. Open one with `/crate open <type>`.
-- **Envoys** — Look at a solid floor block and use `/envoy add` or `/envoy remove`. Staff can start or stop an event manually. The default map includes six points on the protected PvP road.
+- **Crates** — Look at an empty chest, then use `/crate bind basic` or `/crate bind rare`. Issue keys with `/crate key <player> <type> <amount>`. Open one with `/crate open <type>`. Left-click a crate to open or right-click for a 27-slot preview. Toggle floating labels and particles in Crates. Envoy pickups and crate wins give both a title and a chat receipt.
+- **Envoys** — Look at a solid floor block and use `/envoy add` or `/envoy remove`. Staff can start or stop an event manually. The default map includes eight points on the protected PvP road.
 - **Markets** — Staff can create unlimited-stock merchants via Shopkeepers in the settings menu. Player stock is finite. A listing represents one whole stack. See [the map guide](FRONTIER.md) for buying, selling and trading.
 
 ## Permissions
@@ -77,6 +88,7 @@ Select two corners with `/wand` before setting an event area. Event regions incl
 | `warden.admin` | All plugin administration, including configuration reload and server controls |
 | `warden.configure` | Trusted settings editor, including executable reward commands. Some world actions need the corresponding additional permission. |
 | `warden.mine.admin`, `warden.crate.admin`, `warden.envoy.admin` | Manage individual resource systems |
+| `warden.rank.admin` | Assign or revoke local ranks, including for previously joined offline players |
 | `warden.rank.scout`, `warden.rank.champion` | External rank assignments |
 | `warden.storage.5`, `warden.storage.6`, `warden.death.lightning` | Additional rows or permission-based kill effect |
 | `warden.staff` | Staff mode, freeze, inventory inspection, staff chat, chat moderation, notes and staff-mode visibility |
