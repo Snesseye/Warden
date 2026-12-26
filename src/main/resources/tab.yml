@@ -1,0 +1,7 @@
+TAB_ENABLED: true
+HEADER:
+- '&3&lWARDEN &8• &f<online> online'
+- '&b<faction> &7| DTR &f<dtr>'
+FOOTER:
+- '&7Kills &f<kills> &8• &7Deaths &f<deaths> &8• &7Lives &f<lives>'
+- '&7<location> &8• &b<territory>'

@@ -1,0 +1,9 @@
+Warden includes the MongoDB Java driver 5.5.1 (mongodb-driver-sync,
+mongodb-driver-core, bson and bson-record-codec) by MongoDB, Inc. and
+contributors. These components are packaged under relocated namespaces.
+Apache License 2.0. See LICENSE-Apache-2.0.txt.
+https://github.com/mongodb/mongo-java-driver
+
+Gameplay defaults, kit slot data and legacy aliases were adapted from the
+operator-supplied Lazarus 0.4.2 configuration, credited to qIooIp.
+No Lazarus classes or license keys are part of Warden.

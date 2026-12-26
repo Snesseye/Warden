@@ -1,0 +1,123 @@
+ENCHANTMENT_LIMITER:
+  power: 4
+  flame: 0
+  infinity: -1
+  punch: 1
+  sharpness: 1
+  bane_of_arthropods: -1
+  smite: -1
+  efficiency: -1
+  unbreaking: -1
+  fire_aspect: 0
+  knockback: 1
+  fortune: -1
+  looting: -1
+  luck_of_the_sea: -1
+  lure: -1
+  respiration: -1
+  protection: 2
+  blast_protection: -1
+  feather_falling: -1
+  fire_protection: -1
+  projectile_protection: -1
+  silk_touch: -1
+  thorns: 0
+  aqua_affinity: -1
+POTION_LIMITER:
+  SPEED:
+    LEVEL: -1
+    EXTENDED: true
+  SLOW:
+    LEVEL: 1
+    EXTENDED: false
+  FAST_DIGGING:
+    LEVEL: -1
+    EXTENDED: true
+  SLOW_DIGGING:
+    LEVEL: -1
+    EXTENDED: true
+  INCREASE_DAMAGE:
+    LEVEL: 0
+    EXTENDED: true
+  HEAL:
+    LEVEL: -1
+    EXTENDED: true
+  HARM:
+    LEVEL: 0
+    EXTENDED: true
+  JUMP:
+    LEVEL: -1
+    EXTENDED: true
+  CONFUSION:
+    LEVEL: -1
+    EXTENDED: true
+  REGENERATION:
+    LEVEL: 0
+    EXTENDED: true
+  DAMAGE_RESISTANCE:
+    LEVEL: -1
+    EXTENDED: true
+  FIRE_RESISTANCE:
+    LEVEL: -1
+    EXTENDED: true
+  WATER_BREATHING:
+    LEVEL: -1
+    EXTENDED: true
+  INVISIBILITY:
+    LEVEL: -1
+    EXTENDED: true
+  BLINDNESS:
+    LEVEL: -1
+    EXTENDED: true
+  NIGHT_VISION:
+    LEVEL: -1
+    EXTENDED: true
+  HUNGER:
+    LEVEL: 0
+    EXTENDED: true
+  WEAKNESS:
+    LEVEL: 0
+    EXTENDED: true
+  POISON:
+    LEVEL: 1
+    EXTENDED: false
+  WITHER:
+    LEVEL: -1
+    EXTENDED: true
+  HEALTH_BOOST:
+    LEVEL: -1
+    EXTENDED: true
+  ABSORPTION:
+    LEVEL: -1
+    EXTENDED: true
+  SATURATION:
+    LEVEL: -1
+    EXTENDED: true
+ENTITY_LIMITER:
+  BAT: true
+  BLAZE: true
+  CAVE_SPIDER: true
+  CHICKEN: true
+  COW: true
+  CREEPER: true
+  ENDER_DRAGON: true
+  ENDERMAN: true
+  GHAST: true
+  GIANT: true
+  HORSE: true
+  IRON_GOLEM: true
+  MAGMA_CUBE: true
+  MOOSHROOM: true
+  PIG: true
+  ZOMBIFIED_PIGLIN: true
+  SHEEP: true
+  SKELETON: true
+  SLIME: true
+  SNOW_GOLEM: true
+  SPIDER: true
+  SQUID: true
+  VILLAGER: true
+  WITCH: true
+  WITHER: true
+  WOLF: true
+  ZOMBIE: true

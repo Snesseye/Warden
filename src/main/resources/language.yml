@@ -1,0 +1,9 @@
+PREFIX: '&8[&3&lWarden&8] &7'
+NO_PERMISSION: You lack permission for this action.
+PROTECTED: This territory is protected.
+COMBAT: Wait until your combat tag expires.
+FROZEN: You are frozen. Please contact staff.
+DEATHBAN: Deathbanned for <time>.
+JOIN_LIFE: Reconnect within 30 seconds to spend one life.
+TELEPORT: Stand still for <time> to teleport.
+CANCELLED: Movement or damage cancelled your countdown.

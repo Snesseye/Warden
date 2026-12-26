@@ -1,0 +1,1015 @@
+archer:
+  type: KITMAP
+  delay: 5
+  slots:
+    '0':
+      material: DIAMOND_SWORD
+      amount: 1
+      enchants:
+        sharpness: 1
+        unbreaking: 3
+    '1':
+      material: ENDER_PEARL
+      amount: 16
+    '2':
+      material: BOW
+      amount: 1
+      enchants:
+        power: 4
+        unbreaking: 3
+        flame: 1
+        infinity: 1
+    '3':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '4':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '5':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '6':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '7':
+      material: SUGAR
+      amount: 32
+    '8':
+      material: COOKED_BEEF
+      amount: 64
+    '9':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '10':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '11':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '12':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '13':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '14':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '15':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '16':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '17':
+      material: FEATHER
+      amount: 32
+    '18':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '19':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '20':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '21':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '22':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '23':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '24':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '25':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '26':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '27':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '28':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '29':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '30':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '31':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '32':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '33':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '34':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '35':
+      material: ARROW
+      amount: 64
+    '36':
+      material: LEATHER_BOOTS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+        feather_falling: 4
+    '37':
+      material: LEATHER_LEGGINGS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '38':
+      material: LEATHER_CHESTPLATE
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '39':
+      material: LEATHER_HELMET
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+bard:
+  type: KITMAP
+  delay: 5
+  slots:
+    '0':
+      material: DIAMOND_SWORD
+      amount: 1
+      enchants:
+        sharpness: 1
+        unbreaking: 3
+    '1':
+      material: ENDER_PEARL
+      amount: 16
+    '2':
+      material: BLAZE_POWDER
+      amount: 32
+    '3':
+      material: SUGAR
+      amount: 32
+    '4':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '5':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '6':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '7':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '8':
+      material: COOKED_BEEF
+      amount: 64
+    '9':
+      material: IRON_INGOT
+      amount: 32
+    '10':
+      material: MAGMA_CREAM
+      amount: 32
+    '11':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '12':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '13':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '14':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '15':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '16':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '17':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '18':
+      material: FEATHER
+      amount: 32
+    '19':
+      material: SPIDER_EYE
+      amount: 32
+    '20':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '21':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '22':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '23':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '24':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '25':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '26':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '27':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '28':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '29':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '30':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '31':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '32':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '33':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '34':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '35':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '36':
+      material: GOLDEN_BOOTS
+      amount: 1
+      enchants:
+        protection: 1
+        feather_falling: 4
+        unbreaking: 3
+    '37':
+      material: GOLDEN_LEGGINGS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '38':
+      material: GOLDEN_CHESTPLATE
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '39':
+      material: GOLDEN_HELMET
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+diamond:
+  type: KITMAP
+  delay: 5
+  slots:
+    '0':
+      material: DIAMOND_SWORD
+      amount: 1
+      enchants:
+        sharpness: 1
+        unbreaking: 3
+    '1':
+      material: ENDER_PEARL
+      amount: 16
+    '2':
+      material: POTION
+      amount: 1
+      potion: STRONG_SWIFTNESS
+    '3':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '4':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '5':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '6':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '7':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '8':
+      material: COOKED_BEEF
+      amount: 64
+    '9':
+      material: POTION
+      amount: 1
+      potion: STRONG_SWIFTNESS
+    '10':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '11':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '12':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '13':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '14':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '15':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '16':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '17':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '18':
+      material: POTION
+      amount: 1
+      potion: STRONG_SWIFTNESS
+    '19':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '20':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '21':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '22':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '23':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '24':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '25':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '26':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '27':
+      material: POTION
+      amount: 1
+      potion: STRONG_SWIFTNESS
+    '28':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '29':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '30':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '31':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '32':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '33':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '34':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '35':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '36':
+      material: DIAMOND_BOOTS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+        feather_falling: 4
+    '37':
+      material: DIAMOND_LEGGINGS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '38':
+      material: DIAMOND_CHESTPLATE
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '39':
+      material: DIAMOND_HELMET
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+builder:
+  type: KITMAP
+  delay: 5
+  slots:
+    '0':
+      material: DIAMOND_SWORD
+      amount: 1
+      enchants:
+        sharpness: 1
+        unbreaking: 3
+    '1':
+      material: ENDER_PEARL
+      amount: 16
+    '2':
+      material: DIAMOND_PICKAXE
+      amount: 1
+      enchants:
+        efficiency: 5
+        silk_touch: 1
+        unbreaking: 3
+    '3':
+      material: DIAMOND_SHOVEL
+      amount: 1
+      enchants:
+        efficiency: 5
+        silk_touch: 1
+        unbreaking: 3
+    '4':
+      material: DIAMOND_AXE
+      amount: 1
+      enchants:
+        efficiency: 5
+        silk_touch: 1
+        unbreaking: 3
+    '5':
+      material: WATER_BUCKET
+      amount: 1
+    '6':
+      material: REPEATER
+      amount: 64
+    '7':
+      material: REDSTONE_BLOCK
+      amount: 64
+    '8':
+      material: COOKED_BEEF
+      amount: 64
+    '9':
+      material: STONE_BRICKS
+      amount: 64
+    '10':
+      material: STONE
+      amount: 64
+    '11':
+      material: STONE
+      amount: 64
+    '12':
+      material: QUARTZ_BLOCK
+      amount: 64
+    '13':
+      material: QUARTZ_SLAB
+      amount: 64
+    '14':
+      material: STONE_BUTTON
+      amount: 64
+    '15':
+      material: STRING
+      amount: 64
+    '16':
+      material: STICKY_PISTON
+      amount: 64
+    '17':
+      material: OAK_LOG
+      amount: 64
+    '18':
+      material: MOSSY_STONE_BRICKS
+      amount: 64
+    '19':
+      material: STONE
+      amount: 64
+    '20':
+      material: STONE
+      amount: 64
+    '21':
+      material: QUARTZ_BLOCK
+      amount: 64
+    '22':
+      material: LEVER
+      amount: 64
+    '23':
+      material: STRING
+      amount: 64
+    '24':
+      material: COBBLESTONE_WALL
+      amount: 64
+    '25':
+      material: PISTON
+      amount: 64
+    '26':
+      material: OAK_LOG
+      amount: 64
+    '27':
+      material: SMOOTH_STONE_SLAB
+      amount: 64
+    '28':
+      material: STONE
+      amount: 64
+    '29':
+      material: STONE
+      amount: 64
+    '30':
+      material: QUARTZ_STAIRS
+      amount: 64
+    '31':
+      material: TRIPWIRE_HOOK
+      amount: 64
+    '32':
+      material: WATER_BUCKET
+      amount: 1
+    '33':
+      material: GLASS
+      amount: 64
+    '34':
+      material: OAK_SLAB
+      amount: 64
+    '35':
+      material: OAK_SLAB
+      amount: 64
+    '36':
+      material: IRON_BOOTS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '37':
+      material: IRON_LEGGINGS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '38':
+      material: IRON_CHESTPLATE
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '39':
+      material: IRON_HELMET
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+rogue:
+  type: KITMAP
+  delay: 5
+  slots:
+    '0':
+      material: DIAMOND_SWORD
+      amount: 1
+      enchants:
+        sharpness: 1
+        unbreaking: 3
+    '1':
+      material: ENDER_PEARL
+      amount: 16
+    '2':
+      material: GOLDEN_SWORD
+      amount: 1
+    '3':
+      material: GOLDEN_SWORD
+      amount: 1
+    '4':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '5':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '6':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '7':
+      material: SUGAR
+      amount: 32
+    '8':
+      material: COOKED_BEEF
+      amount: 64
+    '9':
+      material: GOLDEN_SWORD
+      amount: 1
+    '10':
+      material: GOLDEN_SWORD
+      amount: 1
+    '11':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '12':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '13':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '14':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '15':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '16':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '17':
+      material: FEATHER
+      amount: 32
+    '18':
+      material: GOLDEN_SWORD
+      amount: 1
+    '19':
+      material: GOLDEN_SWORD
+      amount: 1
+    '20':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '21':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '22':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '23':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '24':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '25':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '26':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '27':
+      material: GOLDEN_SWORD
+      amount: 1
+    '28':
+      material: GOLDEN_SWORD
+      amount: 1
+    '29':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '30':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '31':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '32':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '33':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '34':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '35':
+      material: SPLASH_POTION
+      amount: 1
+      potion: STRONG_HEALING
+    '36':
+      material: CHAINMAIL_BOOTS
+      amount: 1
+      enchants:
+        protection: 1
+        feather_falling: 4
+        unbreaking: 3
+    '37':
+      material: CHAINMAIL_LEGGINGS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '38':
+      material: CHAINMAIL_CHESTPLATE
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '39':
+      material: CHAINMAIL_HELMET
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+king:
+  type: SPECIAL
+  delay: 5
+  slots:
+    '0':
+      material: DIAMOND_SWORD
+      amount: 1
+      name: '&8[&d&lKing Sword&8]'
+      enchants:
+        sharpness: 10
+        unbreaking: 10
+    '1':
+      material: ENDER_PEARL
+      amount: 64
+    '2':
+      material: STICK
+      amount: 1
+      name: '&8[&d&lKing Stick&8]'
+      enchants:
+        knockback: 10
+    '3':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '4':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '5':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '6':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '7':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '8':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '9':
+      material: ENDER_PEARL
+      amount: 64
+    '10':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '11':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '12':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '13':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '14':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '15':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '16':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '17':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '18':
+      material: ENDER_PEARL
+      amount: 64
+    '19':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '20':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '21':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '22':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '23':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '24':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '25':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '26':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '27':
+      material: ENDER_PEARL
+      amount: 64
+    '28':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '29':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '30':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '31':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '32':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '33':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '34':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '35':
+      material: SPLASH_POTION
+      amount: 64
+      potion: STRONG_HEALING
+    '36':
+      material: DIAMOND_BOOTS
+      amount: 1
+      name: '&8[&d&lKing Boots&8]'
+      enchants:
+        protection: 10
+        unbreaking: 10
+    '37':
+      material: DIAMOND_LEGGINGS
+      amount: 1
+      name: '&8[&d&lKing Leggings&8]'
+      enchants:
+        protection: 10
+        unbreaking: 10
+    '38':
+      material: DIAMOND_CHESTPLATE
+      amount: 1
+      name: '&8[&d&lKing Chestplate&8]'
+      enchants:
+        protection: 10
+        unbreaking: 10
+    '39':
+      material: DIAMOND_HELMET
+      amount: 1
+      name: '&8[&d&lKing Helmet&8]'
+      enchants:
+        protection: 10
+        unbreaking: 10
+starter:
+  type: NORMAL
+  delay: -1
+  slots:
+    '0':
+      material: COOKED_BEEF
+      amount: 32
+    '1':
+      material: FISHING_ROD
+      amount: 1

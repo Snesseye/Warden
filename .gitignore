@@ -1,0 +1,8 @@
+target/
+.idea/
+*.iml
+.vscode/
+*.log
+Warden.jar
+Warden.jar.sha256
+__pycache__/

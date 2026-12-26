@@ -1,0 +1,642 @@
+# JSON, YAML or MONGO. Restart after changing storage.
+# MONGO reads the WARDEN_MONGODB_URI environment variable.
+DATASTORE: JSON
+# Enable for ultra-hardcore style limited healing. Potions and golden apples still work.
+UHCF:
+  DISABLE_NATURAL_REGEN: false
+MONGO_DATABASE: warden
+MONGO_SERVER_ID: hcf
+TIMEZONE: Europe/Zagreb
+DATE_FORMAT: dd.MM HH:mm:ss
+COMMANDS_COOLDOWN: 2
+MOB_LIMIT_PER_CHUNK: 20
+DISABLE_EXPLOSIONS_BLOCK_DAMAGE: true
+DISABLE_BED_BOMBING: true
+DISABLE_CREEPER_PLAYER_TARGETING: true
+SPAWN_MOBS_IN_WARZONE: false
+LIGHTNING_EFFECT_ON_DEATH: true
+REMOVE_EMPTY_BOTTLE_ON_POTION_USE: false
+ENDERPEARL_GLITCH_FIX_ENABLED: true
+DENY_SPAWNER_BREAK:
+  IN_END: true
+  IN_NETHER: true
+DENY_SPAWNER_PLACE:
+  IN_END: true
+  IN_NETHER: true
+CHAT_FORMAT:
+  ENABLED: true
+  FORMAT: '&6[&c*&6] <displayName>&7: '
+  FORMAT_WITH_FACTION: '&6[<faction>&6] <displayName>&7: '
+CLAIM_WAND:
+  MATERIAL: GOLDEN_HOE
+  NAME: '&cClaim Wand'
+  LORE:
+  - '&7Left or right click a block to set the'
+  - '&afirst &7and &asecond &7position of your claim'
+  - ''
+  - '&7Shift and left click the air or a block to'
+  - '&apurchase &7your current claim selection'
+  - ''
+  - '&7Right click the air to &aclear'
+  - '&7your current claim selection'
+SELECTION_WAND:
+  MATERIAL: GOLDEN_HOE
+  NAME: '&cSelection Wand'
+  LORE:
+  - '&7Left click to set &afirst &7position'
+  - '&7Right click to set &asecond &7position'
+FACTIONS_AUTO_SAVE: 30
+SHOW_FACTION_INFO_ON_JOIN: true
+FACTION_DTR:
+  DTR_PER_PLAYER: 0.9
+  MAX_DTR: 6.5
+  MIN_DTR: -6.5
+  REGEN_PER_MINUTE: 0.1
+  SOLO_FACTION_DTR: 1.1
+  FREEZE_DURATION: 45
+  DTR_DEATH_LOSS:
+    OVERWORLD: 1
+    NETHER: 0.5
+    END: 1
+FACTION_PLAYER:
+  FACTION_LIMIT: 15
+  JOIN_WHILE_FROZEN: false
+  LEAVE_WHILE_FROZEN: true
+  DISBAND_WHILE_FROZEN: false
+  UNCLAIM_WHILE_FROZEN: false
+  LEAVE_WHILE_IN_OWN_CLAIM: false
+  ALLY_FRIENDLY_FIRE: false
+  WARZONE_BREAK_AFTER:
+    OVERWORLD: 300
+    NETHER: 200
+FACTION_PVP_CLASS_LIMIT:
+  ARCHER: 3
+  BARD: 2
+  MINER: -1
+  ROGUE: 2
+FACTION_MAX_ALLIES: 0
+FACTION_MAP_RADIUS: 32
+FACTION_CLAIM:
+  MUST_BE_CONNECTED: true
+  MAX_CLAIMS: 6
+  CLAIMS_PER_PLAYER: 1
+  MIN_CLAIM_SIZE: 5
+  MAX_CLAIM_SIZE: 40
+  CLAIM_BUFFER: 2
+  CLAIM_BUFFER_IGNORE_ROADS: true
+  CLAIM_PRICE_PER_BLOCK: 0.5
+  UNCLAIM_PRICE_MULTIPLIER: 0.5
+  LIQUID_FLOW_FROM_WILDERNESS_TO_CLAIMS: false
+WARZONE_RADIUS:
+  OVERWORLD: 1000
+  NETHER: 500
+  END: 500
+FACTION_TOP:
+  KILL: 5
+  DEATH: -5
+  KOTH_CAP: 20
+  CONQUEST_CAP: 100
+HOME_WARMUP:
+  OVERWORLD: 10
+  NETHER: 30
+  END: 30
+STUCK_WARMUP: 60
+FACTION_CREATE_COOLDOWN: 30
+FACTION_RENAME_COOLDOWN: 30
+SYSTEM_FACTION_NAMES:
+  WILDERNESS: '&2Wilderness'
+  WARZONE: '&4Warzone'
+FACTION_NAME:
+  MINIMUM_LENGTH: 3
+  MAXIMUM_LENGTH: 15
+  DISALLOWED_NAMES:
+  - Staff
+  - Admin
+  - Dick
+  - Test
+RELATION_COLORS:
+  TEAMMATE_COLOR: '&a'
+  ALLY_COLOR: '&d'
+  ENEMY_COLOR: '&c'
+  ARCHER_TAGGED_COLOR: '&4'
+  FOCUSED_COLOR: '&b&l'
+  SOTW_COLOR: '&6'
+  STAFF_MODE_COLOR: '&8[&bS&8] &b'
+CONQUEST:
+  CAP_TIME: 30
+  POINTS_PER_CAP: 1
+  DEATH_PENALTY: 20
+  POINTS_TO_WIN: 300
+CONQUEST_CAPPED_SIGN:
+  ENABLED: true
+  NAME: '&6Conquest Cap Sign'
+  LORE:
+  - '&5Conquest'
+  - '&dcapped by'
+  - '&5<faction>'
+  - <date>
+DTC:
+  CORE_BREAKS: 300
+  BREAK_MESSAGE_INTERVAL: 50
+KOTH:
+  DEFAULT_CAP_TIME: 900
+  CAPPING_MESSAGE_INTERVAL: 30
+  NOBODY_CAPPING_MESSAGE_INTERVAL: 60
+  ANTI_SPAM_MESSAGE_DELAY: 3
+KOTH_CAPPED_SIGN:
+  ENABLED: true
+  NAME: '&6KoTH Cap Sign'
+  LORE:
+  - '&3<koth>'
+  - '&ecapped by'
+  - '&3<capper>'
+  - <date>
+KILL_THE_KING:
+  DENY_ITEM_DROP: true
+  AUTO_REWARD_ENABLED: true
+  REWARD:
+  - give <player> cookie 1
+MOUNTAIN_RESPAWN_INTERVAL: 1800
+ENDER_DRAGON:
+  NAME: '&5&lEnder dragon'
+  HEALTH: 600
+LOOT:
+  DEFAULT_REWARD_AMOUNT: 1
+  RANDOMIZE_REWARDS: false
+  INVENTORY_NAME: '&3&l<event>''s &4&lloot'
+  INVENTORY_SIZE: 9
+BORDER_SIZE:
+  OVERWORLD: 3000
+  NETHER: 1000
+  END: 300
+MAX_BALANCE: 1000000
+DEFAULT_BALANCE:
+  PLAYER: 200
+  FACTION: 0
+BUY_SIGN:
+  LINES:
+  - '&a[Buy]'
+  - <material>
+  - <amount>
+  - $<price>
+SELL_SIGN:
+  LINES:
+  - '&c[Sell]'
+  - <material>
+  - <amount>
+  - $<price>
+KITMAP_MODE:
+  ENABLED: false
+  DISABLE_DEATHBAN: true
+  DISABLE_ITEM_DROP_IN_SAFEZONE: true
+  SPAWN_TELEPORT_DELAY: 10
+KITMAP_CLEAR_ITEMS:
+  ENABLED: false
+  INTERVAL: 30
+KITMAP_KILL_REWARD:
+  ENABLED: true
+  COMMANDS:
+  - econ give <player> 150
+KITMAP_KILLSTREAK:
+  ENABLED: true
+  KILLS:
+    '3':
+    - econ give <player> 250
+    - give <player> golden_apple 3
+    '5':
+    - econ give <player> 500
+    - minecraft:give <player> splash_potion[potion_contents={potion:"minecraft:poison"}]
+    - minecraft:give <player> splash_potion[potion_contents={potion:"minecraft:slowness"}]
+    '10':
+    - econ give <player> 750
+    - minecraft:effect give <player> invisibility 300 0
+    '15':
+    - econ give <player> 1000
+    - give <player> enchanted_golden_apple 1
+    '20':
+    - econ give <player> 2000
+    - minecraft:effect give <player> regeneration 300 0
+    '25':
+    - econ give <player> 3000
+    - minecraft:effect give <player> speed infinite 1
+KITS:
+  FIRST_JOIN_KIT_ENABLED: true
+  FIRST_JOIN_KIT: Starter
+  ARCHER_SIGN_COLOR: '&5&l'
+  BARD_SIGN_COLOR: '&6&l'
+  BUILDER_SIGN_COLOR: '&7&l'
+  DIAMOND_SIGN_COLOR: '&b&l'
+  ROGUE_SIGN_COLOR: '&c&l'
+DEATHBAN:
+  ENABLED: true
+  DEFAULT_BAN_TIME: 180
+  INVENTORY_RESTORE: true
+  INVENTORY_RESTORE_FILE_CACHE: 48
+  BAN_TIMES:
+    '30': warden.deathban.30
+    '45': warden.deathban.45
+    '60': warden.deathban.60
+    '75': warden.deathban.75
+    '90': warden.deathban.90
+DEFAULT_LIVES: 0
+PLAYER_SETTINGS:
+  INVENTORY_NAME: '&4&lYour settings'
+  INVENTORY_SIZE: 45
+  SETTINGS:
+    ITEM_1:
+      NAME: '&3&lToggle messages'
+      MATERIAL: WRITABLE_BOOK
+      SLOT: 11
+      SETTING: <messages>
+      COMMAND: /togglemessages
+      TOGGLED_ON_LORE:
+      - ''
+      - '&6● &aShow private messages'
+      - '&7Hide private messages'
+      TOGGLED_OFF_LORE:
+      - ''
+      - '&7Show private messages'
+      - '&6● &cHide private messages'
+    ITEM_2:
+      NAME: '&3&lToggle message sounds'
+      MATERIAL: NOTE_BLOCK
+      SLOT: 13
+      SETTING: <sounds>
+      COMMAND: /togglesounds
+      TOGGLED_ON_LORE:
+      - ''
+      - '&6● &aMessage sounds enabled'
+      - '&7Message sounds disabled'
+      TOGGLED_OFF_LORE:
+      - ''
+      - '&7Message sounds enabled'
+      - '&6● &cMessage sounds disabled'
+    ITEM_3:
+      NAME: '&3&lToggle public chat'
+      MATERIAL: PAPER
+      SLOT: 15
+      SETTING: <publicchat>
+      COMMAND: /togglechat
+      TOGGLED_ON_LORE:
+      - ''
+      - '&6● &aShow public chat'
+      - '&7Hide public chat'
+      TOGGLED_OFF_LORE:
+      - ''
+      - '&7Show public chat'
+      - '&6● &cHide public chat'
+    ITEM_4:
+      NAME: '&3&lToggle found ore'
+      MATERIAL: DIAMOND_ORE
+      SLOT: 17
+      SETTING: <foundore>
+      COMMAND: /togglefoundore
+      TOGGLED_ON_LORE:
+      - ''
+      - '&6● &aFound ore enabled'
+      - '&7Found ore disabled'
+      TOGGLED_OFF_LORE:
+      - ''
+      - '&7Found ore enabled'
+      - '&6● &cFound ore disabled'
+    ITEM_5:
+      NAME: '&3&lToggle death messages'
+      MATERIAL: RED_DYE
+      SLOT: 29
+      SETTING: <deathmessages>
+      COMMAND: /toggledeathmessages
+      TOGGLED_ON_LORE:
+      - ''
+      - '&6● &aDeath messages enabled'
+      - '&7Death messages disabled'
+      TOGGLED_OFF_LORE:
+      - ''
+      - '&7Death messages enabled'
+      - '&6● &cDeath messages disabled'
+    ITEM_6:
+      NAME: '&3&lToggle cobble pickup'
+      MATERIAL: COBBLESTONE
+      SLOT: 31
+      SETTING: <cobble>
+      COMMAND: /togglecobble
+      TOGGLED_ON_LORE:
+      - ''
+      - '&6● &aCobble pickup enabled'
+      - '&7Cobble pickup disabled'
+      TOGGLED_OFF_LORE:
+      - ''
+      - '&7Cobble pickup enabled'
+      - '&6● &cCobble pickup disabled'
+    ITEM_7:
+      NAME: '&3&lToggle death lightning'
+      MATERIAL: BLAZE_ROD
+      SLOT: 33
+      SETTING: <lightning>
+      COMMAND: /togglelightning
+      TOGGLED_ON_LORE:
+      - ''
+      - '&6● &aDeath lightning enabled'
+      - '&7Death lightning disabled'
+      TOGGLED_OFF_LORE:
+      - ''
+      - '&7Death lightning enabled'
+      - '&6● &cDeath lightning disabled'
+    ITEM_8:
+      NAME: '&3&lToggle scoreboard'
+      MATERIAL: NETHER_STAR
+      SLOT: 35
+      SETTING: <scoreboard>
+      COMMAND: /togglescoreboard
+      TOGGLED_ON_LORE:
+      - ''
+      - '&6● &aScoreboard enabled'
+      - '&7Scoreboard disabled'
+      TOGGLED_OFF_LORE:
+      - ''
+      - '&7Scoreboard enabled'
+      - '&6● &cScoreboard disabled'
+BLOCKED_COMMANDS:
+  DISABLE_COLON: true
+  COMMANDS:
+  - /op
+  - /reload
+  - /rl
+  - /restart
+  - /plugins
+  - /pl
+  - /icanhasbukkit
+BOTTLE:
+  DROP_ON_DEATH: true
+  NAME: '&6&lExp Bottle'
+  LORE:
+  - '&bContains: &7<exp> exp levels.'
+  - '&bRight click to receive exp.'
+BREWING_SPEED_MULTIPLIER: 3
+COMBAT_LOGGER:
+  NAME_FORMAT: '&7(CombatLogger) &c<player>'
+  TIME: 15
+COMBAT_TAG:
+  DURATION: 30
+  DISABLE_END_ENTRY: false
+  PLACE_BLOCKS: true
+  BREAK_BLOCKS: true
+  DISABLED_COMMANDS:
+  - /spawn
+CROWBAR:
+  MATERIAL: GOLDEN_HOE
+  NAME: '&3&lCrowbar'
+  LORE:
+  - '&5Spawners: &a{&c<scount>&a}'
+  - '&5Portals: &a{&c<pcount>&a}'
+  SPAWNER_USES: 1
+  PORTAL_USES: 6
+  SPAWNER_NAME_COLOR: '&a&l'
+  DISABLE_IN_WARZONE: false
+DEATH_SIGN:
+  ENABLED: true
+  NAME: '&6DeathSign'
+  LORE:
+  - '&a<killer>'
+  - killed
+  - '&c<victim>'
+  - <date>
+ENDER_PEARL:
+  COOLDOWN_ENABLED: true
+  COOLDOWN_TIME: 15
+EOTW_TIMER:
+  CLEAR_DEATHBANS_ON_START: true
+EXPERIENCE_AMPLIFIER:
+  LOOTING: 3
+  FORTUNE: 3
+FOUND_ORE:
+  ENABLED: true
+FREEZE:
+  MESSAGE_INTERVAL: 10
+  DISABLED_COMMANDS:
+  - /f home
+  - /fhome
+  - /f stuck
+  - /fstuck
+  - /logout
+FURNACE_SPEED_MULTIPLIER: 3
+GLISTERING_MELON:
+  EASY_CRAFTING: true
+GOLDEN_APPLE:
+  NORMAL:
+    ON_SCOREBOARD: true
+    COOLDOWN: 120
+  ENCHANTED:
+    ON_SCOREBOARD: true
+    COOLDOWN: 7200
+HEAD_DROP:
+  ENABLED: true
+  SKULL_NAME_FORMAT: '&b<player>''s head'
+LFF_COMMAND:
+  COOLDOWN: 300
+LIST_COMMAND:
+  NO_STAFF_ONLINE: No staff
+  SHOW_VANISHED_STAFF: false
+LOGOUT_DELAY: 30
+MAPKIT:
+  INVENTORY_NAME: '&4&lMapKit'
+  INVENTORY_SIZE: 54
+MINECART_ELEVATOR:
+  ENABLED: true
+  DISABLED_IN_COMBAT: true
+  OWN_CLAIM_ONLY: false
+MOB_STACK:
+  ENABLED: true
+  COLOR: RED
+  RADIUS: 15
+  ENTITIES:
+  - ZOMBIE
+  - SKELETON
+  - SPIDER
+  - CAVE_SPIDER
+  - COW
+  MAX_AMOUNT: 200
+PVP_PROTECTION:
+  DURATION: 3600
+  DISABLE_END_ENTRY: false
+  DISABLED_ITEMS:
+  - SAND
+  - GRAVEL
+  - COBWEB
+  - TNT
+  - ANVIL
+  - FLINT_AND_STEEL
+  - LAVA_BUCKET
+  PICKUP_DENY_ITEMS:
+  - BOW
+  - DIAMOND_SWORD
+  - DIAMOND_HELMET
+  - DIAMOND_CHESTPLATE
+  - DIAMOND_LEGGINGS
+  - DIAMOND_BOOTS
+RANK_REVIVE_COMMAND:
+  '1':
+    PERMISSION: warden.rankrevive.ruby
+    COOLDOWN: 30
+  '2':
+    PERMISSION: warden.rankrevive.supreme
+    COOLDOWN: 60
+RECLAIM_COMMAND:
+  '1':
+    PERMISSION: warden.reclaim.supreme
+    COMMANDS:
+    - give <player> diamond_block 4
+    - lives add <player> 4
+  '2':
+    PERMISSION: warden.reclaim.ruby
+    COMMANDS:
+    - give <player> diamond_block 2
+    - lives add <player> 2
+REPORT_COMMAND:
+  ENABLED: true
+  COOLDOWN: 60
+REQUEST_COMMAND:
+  ENABLED: true
+  COOLDOWN: 60
+SIGN_ELEVATOR:
+  ENABLED: true
+  DISABLED_IN_COMBAT: true
+  OWN_CLAIM_ONLY: false
+  ELEVATOR_UP:
+  - '[&bElevator&r]'
+  - Up
+  - ''
+  - ''
+  ELEVATOR_DOWN:
+  - '[&bElevator&r]'
+  - Down
+  - ''
+  - ''
+SOTW_TIMER:
+  DEFAULT_TIME: 120
+  SPAWN_MOBS_FROM_SPAWNERS_ONLY: true
+  HIDE_PLAYERS: true
+STAFF_MODE_ITEMS:
+  ITEM_1:
+    NAME: '&5Teleporter'
+    MATERIAL: COMPASS
+    SLOT: 1
+    ACTION: ''
+    LORE:
+    - '&bEasier teleporting'
+  ITEM_2:
+    NAME: '&6Inventory Inspect'
+    MATERIAL: BOOK
+    SLOT: 2
+    ACTION: INVINSPECT
+    LORE:
+    - '&bInspect player''s inventory'
+  ITEM_3:
+    NAME: '&eWorldEdit Wand'
+    MATERIAL: WOODEN_AXE
+    SLOT: 3
+    ACTION: ''
+    LORE:
+    - '&bWorldEdit wand editor'
+  ITEM_4:
+    NAME: '&bBetter View'
+    MATERIAL: LIGHT_BLUE_CARPET
+    SLOT: 5
+    ACTION: ''
+    LORE:
+    - '&bStaff visibility tool'
+  ITEM_5:
+    NAME: '&aVanish'
+    MATERIAL: FEATHER
+    SLOT: 7
+    ACTION: VANISH
+    LORE:
+    - '&bVanish yourself'
+  ITEM_6:
+    NAME: '&3Freeze'
+    MATERIAL: ICE
+    SLOT: 8
+    ACTION: FREEZE
+    LORE:
+    - '&bFreeze player'
+  ITEM_7:
+    NAME: '&cRandom Teleport'
+    MATERIAL: MUSIC_DISC_WAIT
+    SLOT: 9
+    ACTION: RANDOMTELEPORT
+    LORE:
+    - '&bRandomly teleport to a player'
+STATS_COMMAND:
+  INVENTORY_NAME: '&cStats &7- &6<player>'
+  INVENTORY_SIZE: 45
+  INVENTORY_ITEMS:
+    ITEM_1:
+      NAME: '&aKills: &7'
+      REPLACE: <kills>
+      MATERIAL: DIAMOND
+      SLOT: 13
+    ITEM_2:
+      NAME: '&cDeaths: &7'
+      REPLACE: <deaths>
+      MATERIAL: RED_DYE
+      SLOT: 14
+    ITEM_3:
+      NAME: '&6Balance: &7$'
+      REPLACE: <balance>
+      MATERIAL: PAPER
+      SLOT: 15
+    ITEM_4:
+      NAME: '&bDiamonds: &c'
+      REPLACE: <diamonds>
+      MATERIAL: DIAMOND_ORE
+      SLOT: 29
+    ITEM_5:
+      NAME: '&2Emeralds: &c'
+      REPLACE: <emeralds>
+      MATERIAL: EMERALD_ORE
+      SLOT: 30
+    ITEM_6:
+      NAME: '&6Gold: &c'
+      REPLACE: <gold>
+      MATERIAL: GOLD_ORE
+      SLOT: 31
+    ITEM_7:
+      NAME: '&7Iron: &c'
+      REPLACE: <iron>
+      MATERIAL: IRON_ORE
+      SLOT: 32
+    ITEM_8:
+      NAME: '&9Lapis: &c'
+      REPLACE: <lapis>
+      MATERIAL: LAPIS_ORE
+      SLOT: 33
+    ITEM_9:
+      NAME: '&4Redstone: &c'
+      REPLACE: <redstone>
+      MATERIAL: REDSTONE_ORE
+      SLOT: 34
+    ITEM_10:
+      NAME: '&8Coal: &c'
+      REPLACE: <coal>
+      MATERIAL: COAL_ORE
+      SLOT: 35
+STAT_TRAK:
+  ENABLED: true
+  KILLS_FORMAT: '&6&lKills&7: &b<kills>'
+  KILL_STRING: '&e<player> &fwas slain by &e<killer> &6<date>'
+  TRACKING_ITEMS:
+  - DIAMOND_SWORD
+  - IRON_SWORD
+  - STONE_SWORD
+  - GOLDEN_SWORD
+  - WOODEN_SWORD
+STRENGTH_NERF:
+  ENABLED: true
+  STRENGTH_1_NERF_PERCENTAGE: 40
+  STRENGTH_2_NERF_PERCENTAGE: 50
+  REMOVE_STRENGTH_ON_END_ENTER: true
+SUBCLAIMS:
+  SIGN_TITLE: '[&3Subclaim&r]'
+  LEADER_ONLY: '&cLeader'
+  CO_LEADERS_ONLY: '&cCoLeaders'
+  CAPTAINS_ONLY: '&aCaptains'
+UNREPAIRABLE_ITEM_LORE: '&cUnrepairable'

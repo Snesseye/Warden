@@ -1,0 +1,406 @@
+name: Warden
+main: io.github.snesseye.warden.Warden
+version: 1.0.0-beta.1
+api-version: '1.21'
+author: Snesseye
+softdepend: [Vault]
+commands:
+  endportal:
+    description: Create an End portal from the current selection
+  warden:
+    description: Show server status or reload Warden configuration
+    aliases:
+    - hcf
+  f:
+    description: Manage factions, membership, claims, DTR and faction banks
+    aliases:
+    - faction
+    - factions
+    - fac
+  fhome:
+    description: Warden fhome
+    aliases: []
+  fstuck:
+    description: Warden fstuck
+    aliases: []
+  balance:
+    description: Warden balance
+    aliases:
+    - bal
+    - money
+  pay:
+    description: Warden pay
+    aliases: []
+  economy:
+    description: Warden economy
+    aliases:
+    - econ
+    - eco
+  lives:
+    description: Warden lives
+    aliases: []
+  deathban:
+    description: Warden deathban
+    aliases:
+    - db
+  revive:
+    description: Warden revive
+    aliases: []
+  rankrevive:
+    description: Warden rankrevive
+    aliases: []
+  reclaim:
+    description: Warden reclaim
+    aliases: []
+  setreclaim:
+    description: Warden setreclaim
+    aliases: []
+  kit:
+    description: Warden kit
+    aliases:
+    - kits
+  mapkit:
+    description: Warden mapkit
+    aliases: []
+  settings:
+    description: Warden settings
+    aliases:
+    - options
+  stats:
+    description: Warden stats
+    aliases:
+    - statistics
+  lastdeaths:
+    description: Warden lastdeaths
+    aliases: []
+  pvp:
+    description: Warden pvp
+    aliases: []
+  sotw:
+    description: Warden sotw
+    aliases: []
+  eotw:
+    description: Warden eotw
+    aliases: []
+  timer:
+    description: Warden timer
+    aliases: []
+  sale:
+    description: Warden sale
+    aliases: []
+  reboot:
+    description: Warden reboot
+    aliases:
+    - restartserver
+  koth:
+    description: Warden koth
+    aliases: []
+  conquest:
+    description: Warden conquest
+    aliases: []
+  dtc:
+    description: Warden dtc
+    aliases: []
+  killtheking:
+    description: Warden killtheking
+    aliases:
+    - ktk
+    - king
+  mountain:
+    description: Warden mountain
+    aliases: []
+  enderdragon:
+    description: Warden enderdragon
+    aliases:
+    - dragon
+  loot:
+    description: Warden loot
+    aliases: []
+  schedule:
+    description: Warden schedule
+    aliases: []
+  wand:
+    description: Warden wand
+    aliases:
+    - selection
+  logout:
+    description: Warden logout
+    aliases: []
+  spawn:
+    description: Warden spawn
+    aliases: []
+  setspawn:
+    description: Warden setspawn
+    aliases: []
+  exit:
+    description: Warden exit
+    aliases: []
+  setexit:
+    description: Warden setexit
+    aliases: []
+  warp:
+    description: Warden warp
+    aliases: []
+  setwarp:
+    description: Warden setwarp
+    aliases: []
+  delwarp:
+    description: Warden delwarp
+    aliases: []
+  back:
+    description: Warden back
+    aliases: []
+  world:
+    description: Warden world
+    aliases: []
+  top:
+    description: Warden top
+    aliases: []
+  coords:
+    description: Warden coords
+    aliases: []
+  telllocation:
+    description: Warden telllocation
+    aliases:
+    - tl
+  broadcast:
+    description: Warden broadcast
+    aliases:
+    - bc
+  chat:
+    description: Warden chat
+    aliases: []
+  staffchat:
+    description: Warden staffchat
+    aliases:
+    - sc
+  staffmode:
+    description: Warden staffmode
+    aliases:
+    - staff
+    - mod
+  vanish:
+    description: Warden vanish
+    aliases:
+    - v
+  hidestaff:
+    description: Warden hidestaff
+    aliases: []
+  freeze:
+    description: Warden freeze
+    aliases:
+    - ss
+  invsee:
+    description: Warden invsee
+    aliases:
+    - inv
+  notes:
+    description: Warden notes
+    aliases: []
+  report:
+    description: Warden report
+    aliases: []
+  request:
+    description: Warden request
+    aliases:
+    - helpop
+  message:
+    description: Warden message
+    aliases:
+    - msg
+    - tell
+    - whisper
+  reply:
+    description: Warden reply
+    aliases:
+    - r
+  ignore:
+    description: Warden ignore
+    aliases: []
+  socialspy:
+    description: Warden socialspy
+    aliases:
+    - spy
+  lff:
+    description: Warden lff
+    aliases: []
+  list:
+    description: Warden list
+    aliases:
+    - online
+  ping:
+    description: Warden ping
+    aliases: []
+  playtime:
+    description: Warden playtime
+    aliases: []
+  seen:
+    description: Warden seen
+    aliases: []
+  focus:
+    description: Warden focus
+    aliases: []
+  unfocus:
+    description: Warden unfocus
+    aliases: []
+  togglemessages:
+    description: Warden togglemessages
+    aliases:
+    - togglemsg
+  togglesounds:
+    description: Warden togglesounds
+    aliases: []
+  togglescoreboard:
+    description: Warden togglescoreboard
+    aliases:
+    - sb
+  toggledeathmessages:
+    description: Warden toggledeathmessages
+    aliases: []
+  togglefoundore:
+    description: Warden togglefoundore
+    aliases: []
+  togglechat:
+    description: Warden togglechat
+    aliases: []
+  togglecobble:
+    description: Warden togglecobble
+    aliases: []
+  togglelightning:
+    description: Warden togglelightning
+    aliases: []
+  staffscoreboard:
+    description: Warden staffscoreboard
+    aliases: []
+  teleport:
+    description: Warden teleport
+    aliases:
+    - tp
+  teleportall:
+    description: Warden teleportall
+    aliases:
+    - tpall
+  teleporthere:
+    description: Warden teleporthere
+    aliases:
+    - tphere
+  teleportposition:
+    description: Warden teleportposition
+    aliases:
+    - tppos
+  gamemode:
+    description: Warden gamemode
+    aliases:
+    - gm
+  gmc:
+    description: Warden gmc
+    aliases: []
+  gms:
+    description: Warden gms
+    aliases: []
+  gma:
+    description: Warden gma
+    aliases: []
+  gmsp:
+    description: Warden gmsp
+    aliases: []
+  kill:
+    description: Warden kill
+    aliases: []
+  kickall:
+    description: Warden kickall
+    aliases: []
+  killall:
+    description: Warden killall
+    aliases: []
+  speed:
+    description: Warden speed
+    aliases: []
+  fly:
+    description: Warden fly
+    aliases: []
+  heal:
+    description: Warden heal
+    aliases: []
+  feed:
+    description: Warden feed
+    aliases: []
+  god:
+    description: Warden god
+    aliases: []
+  time:
+    description: Warden time
+    aliases: []
+  day:
+    description: Warden day
+    aliases: []
+  night:
+    description: Warden night
+    aliases: []
+  viewdistance:
+    description: Warden viewdistance
+    aliases: []
+  setslots:
+    description: Warden setslots
+    aliases: []
+  lag:
+    description: Warden lag
+    aliases: []
+  give:
+    description: Warden give
+    aliases: []
+  item:
+    description: Warden item
+    aliases:
+    - i
+  repair:
+    description: Warden repair
+    aliases: []
+  rename:
+    description: Warden rename
+    aliases: []
+  more:
+    description: Warden more
+    aliases: []
+  enchant:
+    description: Warden enchant
+    aliases: []
+  experience:
+    description: Warden experience
+    aliases:
+    - exp
+  bottle:
+    description: Warden bottle
+    aliases: []
+  fillbottle:
+    description: Warden fillbottle
+    aliases: []
+  filter:
+    description: Warden filter
+    aliases: []
+  salvage:
+    description: Warden salvage
+    aliases: []
+  spawner:
+    description: Warden spawner
+    aliases: []
+  crowbar:
+    description: Warden crowbar
+    aliases: []
+  clearinventory:
+    description: Warden clearinventory
+    aliases:
+    - ci
+  sounds:
+    description: Warden sounds
+    aliases: []
+  minereffect:
+    description: Warden minereffect
+    aliases: []
+permissions:
+  warden.admin:
+    default: op
+  warden.staff:
+    default: op
+  warden.bypass:
+    default: op
