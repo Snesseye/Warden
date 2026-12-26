@@ -10,8 +10,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
-import java.util.stream.Collectors;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -245,8 +243,9 @@ final class Social extends Base {
                               "CHAT_FORMAT." + (t.isEmpty() ? "FORMAT" : "FORMAT_WITH_FACTION"))
                       : "<displayName> &7› ";
               String msg =
-                  color(
-                          fmt.replace("<displayName>", p.getDisplayName())
+                  color(stamp())
+                      + color(
+                          fmt.replace("<displayName>", w.store.badge(p) + p.getDisplayName())
                               .replace("<faction>", w.teams.display(t)))
                       + text;
               for (Player q : recipients)
@@ -276,8 +275,91 @@ final class Social extends Base {
     }
   }
 
-  void line(List<String> l, String key, Object value) {
-    l.add(w.file("scoreboard").getString(key + "_PLACEHOLDER", key + " ") + value);
+  static String countdown(long ms) {
+    long tenth = Math.max(0, (ms + 99) / 100);
+    if (tenth >= 6000) return fmt((ms + 999) / 1000);
+    return (tenth / 10) + "." + (tenth % 10) + "s";
+  }
+
+  void timerLine(List<String> rows, String key, long ms) {
+    if (ms <= 0) return;
+    String label = w.file("scoreboard").getString("LABELS." + key, "&b&l" + key);
+    rows.add(
+        "  "
+            + label
+            + "&r"
+            + label.substring(0, label.startsWith("&") && label.length() > 1 ? 2 : 0)
+            + ": &f"
+            + countdown(ms));
+  }
+
+  List<String> lines(Player p, org.bukkit.configuration.file.YamlConfiguration cfg) {
+    String u = user(p), t = party(p);
+    List<String> body = new ArrayList<>(), timers = new ArrayList<>(), events = new ArrayList<>();
+    if (w.duels.playing(p)) {
+      body.add("&c&lDuel &8» &f" + w.duels.other(p).getName());
+      body.add("&7HP &f" + Math.ceil(w.duels.other(p).getHealth()));
+    } else if (modding(p) || staff(p) && d.getBoolean(u + "staffscoreboard")) {
+      body.add("&7» &c&lStaff");
+      body.add("  &cVisibility: &f" + (d.getBoolean(u + "vanish") ? "Hidden" : "Visible"));
+      body.add("  &cOnline: &f" + Bukkit.getOnlinePlayers().size());
+    }
+    for (String name : List.of("combat", "pearl", "pvp", "archer", "apple", "gapple", "warm")) {
+      if (name.equals("apple") && !on("GOLDEN_APPLE.NORMAL.ON_SCOREBOARD")
+          || name.equals("gapple") && !on("GOLDEN_APPLE.ENCHANTED.ON_SCOREBOARD")) continue;
+      timerLine(timers, name, millis(u + name));
+    }
+    Combat.Pending wait = w.combat.waiting.get(id(p));
+    if (wait != null) timerLine(timers, wait.type(), wait.until() - System.currentTimeMillis());
+    for (String field : List.of("sotw", "eotw", "reboot", "sale", "keysale"))
+      timerLine(timers, field, millis(field));
+    timerLine(events, "envoy", millis("airdrop.until"));
+    if (d.getBoolean("endgame")) events.add("  &4&lEOTW");
+    if (d.contains("king.id")) events.add("  &dKing: &f" + d.getString("king.name"));
+    if (d.getBoolean("dtc.running")) events.add("  &bDTC: &f" + d.getInt("dtc.left"));
+    if (d.getBoolean("conquest.running"))
+      events.add("  &bConquest: &f" + d.getInt("conquest.scores." + t));
+    for (String n : keys("koths"))
+      if (d.getBoolean("koths." + n + ".running")) {
+        long ms = millis("koths." + n + ".cap.until");
+        events.add("  &b&l" + n + "&b: &a" + (ms > 0 ? countdown(ms) : "Open"));
+      }
+    group(body, cfg.getString("HEADERS.EVENTS"), events);
+    group(body, cfg.getString("HEADERS.TIMERS"), timers);
+    String role = w.items.role(p);
+    if (!role.isEmpty()) {
+      List<String> buffs = new ArrayList<>();
+      if (role.equals("BARD")) buffs.add("  &bEnergy: &f" + w.items.energy.getOrDefault(id(p), 0));
+      if (role.equals("MINER")) buffs.add("  &bDiamonds: &f" + d.getInt(u + "diamonds"));
+      timerLine(buffs, "ability", millis(u + "ability"));
+      if (buffs.isEmpty()) buffs.add("  &aReady");
+      group(
+          body,
+          cfg.getString("HEADERS.CLASS")
+              .replace("<class>", role.charAt(0) + low(role.substring(1))),
+          buffs);
+    }
+    if (body.isEmpty()) {
+      body.add("&cFaction: &a" + w.teams.display(t));
+      body.add("");
+      body.add("&cBalance: &f$" + w.wallet.display(p));
+      body.add("&cKills: &f" + d.getInt(u + "kills"));
+      body.add("&cDeaths: &f" + d.getInt(u + "deaths"));
+    }
+    List<String> result = new ArrayList<>();
+    result.add(cfg.getString("RULE"));
+    result.addAll(body.subList(0, Math.min(12, body.size())));
+    result.add(cfg.getString("RULE"));
+    if (cfg.getBoolean("SCOREBOARD_FOOTER.ENABLED"))
+      result.add(cfg.getString("SCOREBOARD_FOOTER.PLACEHOLDER"));
+    return result;
+  }
+
+  static void group(List<String> body, String header, List<String> rows) {
+    if (rows.isEmpty()) return;
+    if (!body.isEmpty()) body.add("");
+    body.add(header);
+    body.addAll(rows);
   }
 
   String render(Player p, String text) {
@@ -293,11 +375,11 @@ final class Social extends Base {
             .replace("<territory>", w.teams.territory(p.getLocation())));
   }
 
-  void board(Player p) {
+  void board(Player p, boolean full) {
     String u = user(p);
     var cfg = w.file("scoreboard");
     var tab = w.file("tab");
-    if (tab.getBoolean("TAB_ENABLED"))
+    if (full && tab.getBoolean("TAB_ENABLED"))
       p.setPlayerListHeaderFooter(
           render(p, String.join("\n", tab.getStringList("HEADER"))),
           render(p, String.join("\n", tab.getStringList("FOOTER"))));
@@ -319,63 +401,17 @@ final class Social extends Base {
               return board;
             });
     Objective o = b.getObjective("warden");
-    List<String> l = new ArrayList<>();
-    if (modding(p) || d.getBoolean(u + "staffscoreboard") && staff(p)) {
-      line(l, "STAFFMODE", "");
-      line(l, "VISIBILITY", d.getBoolean(u + "vanish") ? "Hidden" : "Visible");
-      line(l, "CHATMODE", d.getBoolean(u + "staffchat") ? "Staff" : "Public");
-      line(l, "ONLINE", Bukkit.getOnlinePlayers().size());
-    }
-    l.add("&7Land &f" + w.teams.territory(p.getLocation()));
-    if (!party(p).isBlank()) l.add(render(p, "&b<faction> &7• &f<dtr> DTR"));
-    if (on("KITMAP_MODE.ENABLED"))
-      for (String field : List.of("kills", "deaths", "balance", "streak"))
-        line(
-            l,
-            "KITMAP_" + (field.equals("streak") ? "KILLSTREAK" : upper(field)),
-            d.getInt(u + field));
-    String role = w.items.role(p);
-    if (!role.isEmpty()) line(l, "PVPCLASS_ACTIVE", role);
-    if (role.equals("BARD")) line(l, "BARD_ENERGY", w.items.energy.getOrDefault(id(p), 0));
-    if (role.equals("MINER")) line(l, "MINER_DIAMOND_COUNT", d.getInt(u + "diamonds"));
-    for (String pair :
-        List.of(
-            "combat COMBAT_TAG",
-            "pvp PVP_PROTECTION",
-            "pearl ENDERPEARL",
-            "archer ARCHER_TAG",
-            "ability COOLDOWN",
-            "apple NORMAL_GOLDEN_APPLE",
-            "gapple ENCHANTED_GOLDEN_APPLE",
-            "warm PVPCLASS_WARMUP")) {
-      String[] a = pair.split(" ");
-      if (a[0].equals("apple") && !on("GOLDEN_APPLE.NORMAL.ON_SCOREBOARD")
-          || a[0].equals("gapple") && !on("GOLDEN_APPLE.ENCHANTED.ON_SCOREBOARD")) continue;
-      if (left(u + a[0]) > 0) line(l, a[1], fmt(left(u + a[0])));
-    }
-    Combat.Pending wait = w.combat.waiting.get(id(p));
-    if (wait != null)
-      line(
-          l,
-          wait.type().equals("spawn") ? "TELEPORT" : upper(wait.type()),
-          fmt(wait.until() - now()));
-    for (String field : List.of("sotw", "eotw", "reboot", "sale", "keysale"))
-      if (left(field) > 0)
-        line(l, field.equals("eotw") ? "EOTW_START" : upper(field), fmt(left(field)));
-    if (d.getBoolean("endgame")) l.add("&4&lEOTW");
-    if (d.contains("king.id")) l.add("&dKing &f" + d.getString("king.name"));
-    if (d.getBoolean("dtc.running")) line(l, "DTC", d.getInt("dtc.left"));
-    if (d.getBoolean("conquest.running"))
-      line(l, "CONQUEST", " " + d.getInt("conquest.scores." + party(p)));
-    for (String n : keys("koths"))
-      if (d.getBoolean("koths." + n + ".running"))
-        l.add("&b" + n + " &f" + fmt(left("koths." + n + ".cap.until")));
-    if (cfg.getBoolean("SCOREBOARD_FOOTER.ENABLED"))
-      l.add(cfg.getString("SCOREBOARD_FOOTER.PLACEHOLDER"));
+    String title =
+        color(
+            cfg.getString("SCOREBOARD_TITLE")
+                .replace("<mode>", w.uhcf() ? "UHCF" : "HCF")
+                .replace("<map>", cfg.getString("MAP")));
+    if (!o.getDisplayName().equals(title)) o.setDisplayName(title);
+    List<String> l = lines(p, cfg);
     for (int i = 0; i < 15; i++) {
       String entry = ChatColor.values()[i].toString();
       if (i >= l.size()) {
-        if (b.getEntries().contains(entry)) b.resetScores(entry);
+        if (o.getScore(entry).isScoreSet()) b.resetScores(entry);
         continue;
       }
       Team team = b.getTeam("l" + i);
@@ -386,8 +422,11 @@ final class Social extends Base {
       String line = color(l.get(i));
       if (!team.getPrefix().equals(line))
         team.setPrefix(line.substring(0, Math.min(64, line.length())));
-      o.getScore(entry).setScore(15 - i);
+      int score = l.size() - 1 - i;
+      if (!o.getScore(entry).isScoreSet() || o.getScore(entry).getScore() != score)
+        o.getScore(entry).setScore(score);
     }
+    if (!full) return;
     for (Player q : Bukkit.getOnlinePlayers()) {
       String key =
           d.getBoolean(user(q) + "vanish")
@@ -415,7 +454,7 @@ final class Social extends Base {
   void tick() {
     if (now() % 3 == 0) visibility();
     for (Player p : Bukkit.getOnlinePlayers()) {
-      board(p);
+      board(p, true);
       if (d.getBoolean(user(p) + "frozen")
           && now() % Math.max(1, cfg("FREEZE.MESSAGE_INTERVAL")) == 0) say(p, lang("FROZEN"));
     }
@@ -429,29 +468,23 @@ final class Social extends Base {
       say(s, c.substring(6) + (flip(u + "off." + c.substring(6)) ? " off" : " on"));
       return true;
     }
-    if (Set.of(
-            "staffmode",
-            "staffchat",
-            "vanish",
-            "staffscoreboard",
-            "socialspy",
-            "freeze",
-            "invsee",
-            "notes",
-            "chat")
-        .contains(c)) check(staff(s), lang("NO_PERMISSION"));
+    if (Set.of("staffmode", "staffchat", "staffscoreboard", "freeze", "notes", "chat").contains(c))
+      check(staff(s), lang("NO_PERMISSION"));
     switch (c) {
       case "staffmode" -> mod(player(s));
       case "staffchat" -> {
         if (a.length > 0) staffMsg("&b[Staff] " + s.getName() + " &f" + join(a, 0));
         else say(s, "Staff chat " + flip(user(player(s)) + c));
       }
-      case "vanish", "hidestaff", "staffscoreboard", "socialspy" -> {
-        say(s, c + " " + flip(user(player(s)) + c));
+      case "hidestaff", "staffscoreboard" -> {
+        say(
+            s,
+            (c.equals("hidestaff") ? "Hide staff" : "Staff scoreboard")
+                + (flip(user(player(s)) + c) ? " &aon" : " &coff"));
         visibility();
       }
       case "freeze" -> freeze(online(x));
-      case "invsee" -> player(s).openInventory(online(x).getInventory());
+
       case "notes" -> {
         String k = find(y) + "notes";
         var notes = d.getStringList(k);
@@ -459,10 +492,6 @@ final class Social extends Base {
         if (x.equals("remove")) notes.remove(num(arg(a, 2), 1, notes.size()) - 1);
         d.set(k, notes);
         say(s, notes.toString());
-      }
-      case "broadcast" -> {
-        permit(s, c);
-        all(join(a, 0));
       }
       case "chat" -> {
         switch (low(x)) {
@@ -473,7 +502,7 @@ final class Social extends Base {
           default -> throw new Denied("Use mute, clear, delay or toggle foundore.");
         }
       }
-      case "report", "request", "lff" -> {
+      case "report", "lff" -> {
         player(s);
         ready(u + c);
         String path = upper(c) + "_COMMAND.";
@@ -485,65 +514,10 @@ final class Social extends Base {
         }
         timer(u + c, cfg(path + "COOLDOWN"));
       }
-      case "list" -> {
-        Player viewer = s instanceof Player p ? p : null;
-        say(
-            s,
-            "Online • "
-                + Bukkit.getOnlinePlayers().stream()
-                    .filter(p -> viewer == null || viewer.canSee(p))
-                    .map(Player::getName)
-                    .collect(Collectors.joining(", ")));
-      }
-      case "ignore" -> {
-        Player p = player(s);
-        String target = uid(find(x));
-        boolean yes = !d.getStringList(u + "ignore").contains(target);
-        list(u + "ignore", target, yes);
-        say(p, "Ignoring " + x + " • " + yes);
-      }
       case "focus", "unfocus" -> {
         player(s);
         d.set(u + "focus", c.equals("focus") ? id(online(x)) : null);
         say(s, "Focus updated.");
-      }
-      case "ping" -> {
-        Player q = x.isEmpty() ? player(s) : online(x);
-        say(s, q.getName() + " • " + q.getPing() + " ms");
-      }
-      case "playtime", "seen" -> {
-        String q = x.isEmpty() ? user(player(s)) : find(x);
-        say(
-            s,
-            c
-                + " • "
-                + fmt(
-                    c.equals("playtime")
-                        ? d.getInt(q + "playtime")
-                        : Bukkit.getPlayer(UUID.fromString(uid(q))) != null
-                            ? 0
-                            : now() - d.getLong(q + "seen")));
-      }
-      case "message", "reply" -> {
-        Player p = player(s);
-        boolean reply = c.equals("reply");
-        Player q = reply ? online(d.getString(u + "reply", "")) : online(x);
-        String other = user(q);
-        check(
-            p.canSee(q)
-                && !d.getBoolean(other + "off.messages")
-                && !d.getStringList(other + "ignore").contains(id(p)),
-            "Unavailable.");
-        String msg = "§b" + p.getName() + " → " + q.getName() + " §7" + join(a, reply ? 0 : 1);
-        p.sendMessage(msg);
-        q.sendMessage(msg);
-        if (!d.getBoolean(other + "off.sounds"))
-          q.playSound(q.getLocation(), "block.note_block.pling", 1, 1);
-        d.set(u + "reply", q.getName());
-        d.set(other + "reply", p.getName());
-        for (Player v : Bukkit.getOnlinePlayers())
-          if (v != p && v != q && staff(v) && d.getBoolean(user(v) + "socialspy"))
-            v.sendMessage(msg);
       }
       default -> {
         return false;

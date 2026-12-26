@@ -1,5 +1,8 @@
 package io.github.snesseye.warden;
 
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -38,18 +41,38 @@ abstract class Base implements Listener {
     if (!ok) throw new Denied(msg);
   }
 
+  static volatile String accent = "c";
+
   static String color(String s) {
-    return ChatColor.translateAlternateColorCodes('&', s);
+    return ChatColor.translateAlternateColorCodes(
+        '&',
+        accent.equals("c")
+            ? s
+            : s.replace("&c", "&" + accent)
+                .replace("&4", "&" + accent)
+                .replace("&3", "&" + accent));
   }
 
-  static String prefix = "&8[&3&lWarden&8] &7";
+  static String prefix;
+  static ZoneId zone = ZoneId.of("UTC");
+  static boolean stamps = true;
+
+  static String stamp() {
+    return stamps
+        ? "&7&o[" + LocalTime.now(zone).format(DateTimeFormatter.ofPattern("H:mm")) + "]&r "
+        : "";
+  }
+
+  static void direct(CommandSender p, String msg) {
+    p.sendMessage(color((p instanceof Player ? stamp() : "") + msg));
+  }
 
   static void say(CommandSender p, String s) {
-    p.sendMessage(color(prefix + s));
+    direct(p, prefix + s);
   }
 
   static void all(String s) {
-    Bukkit.broadcastMessage(color(prefix + s));
+    Bukkit.broadcastMessage(color(stamp() + prefix + s));
   }
 
   String lang(String k) {
@@ -116,11 +139,17 @@ abstract class Base implements Listener {
   }
 
   long left(String path) {
-    return Math.max(0, d.getLong(path) - now());
+    return (millis(path) + 999) / 1000;
+  }
+
+  long millis(String path) {
+    long until = d.getLong(path);
+    if (until < 100000000000L) until *= 1000;
+    return Math.max(0, until - System.currentTimeMillis());
   }
 
   void timer(String path, long seconds) {
-    d.set(path, seconds <= 0 ? null : now() + seconds);
+    d.set(path, seconds <= 0 ? null : System.currentTimeMillis() + seconds * 1000L);
   }
 
   void ready(String path) {
@@ -303,9 +332,15 @@ abstract class Base implements Listener {
         || left("sotw") > 0 && d.getLong(user(p) + "optOut") != d.getLong("sotw");
   }
 
-  static void run(List<String> commands, Player p) {
-    for (String command : commands)
+  void run(List<String> commands, Player p) {
+    for (String command : commands) {
+      if (command.startsWith("econ give <player> ")) {
+        w.wallet.adjust(p, amount(command.substring(19)));
+        continue;
+      }
+      if (command.startsWith("give <player> ")) command = "minecraft:" + command;
       Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command.replace("<player>", p.getName()));
+    }
   }
 
   abstract boolean command(CommandSender s, String cmd, String[] a);

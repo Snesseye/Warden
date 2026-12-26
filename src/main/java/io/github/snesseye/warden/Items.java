@@ -151,7 +151,7 @@ final class Items extends Base {
 
   void equip(Player p, String n, boolean force) {
     Kit k = kits.get(n);
-    check(k != null, "Unknown kit. Use /kit list.");
+    check(k != null, "Unknown kit. Use /warden kits.");
     if (!force) {
       check(!tagged(p) && !w.social.locked(p), "Unavailable right now.");
       if (!k.type.equals("KITMAP") || !on("KITMAP_MODE.ENABLED")) permit(p, "kit." + n);
@@ -306,7 +306,12 @@ final class Items extends Base {
         && role(a).equals("ARCHER")
         && (!role(p).equals("ARCHER") || c.getBoolean(ar + "CAN_TAG_OTHER_ARCHERS"))) {
       timer(user(p) + "archer", c.getInt(ar + "DURATION"));
-      say(a, "Tagged " + p.getName());
+      say(
+          a,
+          "Tagged "
+              + (p.hasPotionEffect(effect("INVISIBILITY")) || p.isInvisible()
+                  ? "&kUnknown&r"
+                  : p.getName()));
     }
     var item = a.getInventory().getItemInMainHand();
     if (e.getDamager() == a
@@ -329,7 +334,7 @@ final class Items extends Base {
                   c.getInt(back + "EFFECTS." + n + ".LEVEL") - 1));
     }
     PotionEffect strength = a.getPotionEffect(effect("INCREASE_DAMAGE"));
-    if (strength != null && on("STRENGTH_NERF.ENABLED") && e.getDamager() == a)
+    if (!w.legacy() && strength != null && on("STRENGTH_NERF.ENABLED") && e.getDamager() == a)
       e.setDamage(
           Math.max(
               0,
@@ -472,7 +477,7 @@ final class Items extends Base {
   boolean command(CommandSender s, String c, String[] a) {
     String x = low(arg(a, 0)), y = low(arg(a, 1)), z = arg(a, 2);
     switch (c) {
-      case "kit" -> {
+      case "loadout" -> {
         if (x.equals("list") || x.isBlank()) {
           say(s, "Kits • " + String.join(", ", kits.keySet()));
           return true;
@@ -527,18 +532,22 @@ final class Items extends Base {
                   + " "
                   + keys(w.file("classes"), k + "." + n + ".EFFECTS"));
       }
-      case "lastdeaths" ->
-          say(
-              s,
-              "Deaths • "
-                  + String.join(
-                      "\n",
-                      d.getStringList((x.isEmpty() ? user(player(s)) : find(x)) + "deathsLog")));
+      case "lastdeaths" -> {
+        var history = d.getStringList((x.isEmpty() ? user(player(s)) : find(x)) + "deathsLog");
+        say(
+            s,
+            history.isEmpty()
+                ? "No deaths recorded."
+                : "Recent deaths • " + String.join("\n", history));
+      }
       case "bottle" -> {
         Player p = player(s);
+        check(p.getLevel() > 0, "Earn at least one experience level before bottling.");
+        check(!x.isBlank(), "Use /bottle <levels>. You have " + p.getLevel() + " levels.");
         int n = num(x, 1, p.getLevel());
         p.giveExpLevels(-n);
         give(p, bottle(n));
+        say(p, "Bottled " + n + " experience levels.");
       }
       case "filter" -> {
         String u = user(player(s));

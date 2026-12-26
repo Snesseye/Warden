@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="624" viewBox="0 0 1040 624" role="img" aria-labelledby="title desc">
+<title id="title">Warden · Frontier spawn guide</title>
+<desc id="desc">The market is northwest, End portal northeast, quarry southwest and duel cage southeast. The protected PvP road extends south from spawn.</desc>
+<defs>
+<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#799787" opacity=".14"/></pattern>
+<g id="tower"><path fill="#283439" stroke="#a9b5b5" stroke-width="2" d="M-17 -9L-9 -17H9L17 -9V9L9 17H-9L-17 9Z"/><rect x="-7" y="-7" width="14" height="14" fill="#627573"/></g>
+<g id="tree"><path d="M0 -12L-7 0H-4L-10 9H10L4 0H7Z" fill="#487763"/><path d="M0 -12V9H10L4 0H7Z" fill="#325e50"/></g>
+</defs>
+<rect width="1040" height="624" rx="18" fill="#10171b"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f3f5ef">
+<rect x="16" y="16" width="560" height="592" fill="#1c312c" rx="12"/>
+<rect x="16" y="16" width="560" height="592" fill="url(#grid)" rx="12"/>
+<use href="#tree" x="40" y="108"/><use href="#tree" x="542" y="115"/><use href="#tree" x="52" y="180"/><use href="#tree" x="532" y="184"/><use href="#tree" x="40" y="252"/><use href="#tree" x="542" y="253"/><use href="#tree" x="52" y="324"/><use href="#tree" x="532" y="322"/><use href="#tree" x="40" y="396"/><use href="#tree" x="542" y="391"/><use href="#tree" x="52" y="468"/><use href="#tree" x="532" y="460"/><use href="#tree" x="40" y="540"/><use href="#tree" x="542" y="529"/>
+<path d="M270 525H322V608H270Z" fill="#6b3f3d"/><path d="M296 530V608" stroke="#e09782" stroke-width="2" stroke-dasharray="6 7"/>
+<rect x="82" y="82" width="428" height="428" rx="8" fill="#233d36" stroke="#84c89c" stroke-dasharray="7 5" stroke-width="2"/>
+<path stroke="#647672" stroke-width="41" d="M82 296H510M296 82V510"/>
+<circle cx="296" cy="296" r="68" fill="#4a5957" stroke="#737f74" stroke-width="5"/>
+<circle cx="296" cy="296" r="48" fill="#263537" stroke="#c3a871" stroke-width="2"/>
+<g fill="none" stroke="#a6afaa" stroke-width="9"><path transform="rotate(0 296 296)" d="M96 266V96H266 M326 96H496V266"/><path transform="rotate(90 296 296)" d="M96 266V96H266 M326 96H496V266"/><path transform="rotate(180 296 296)" d="M96 266V96H266 M326 96H496V266"/><path transform="rotate(270 296 296)" d="M96 266V96H266 M326 96H496V266"/></g>
+<use href="#tower" x="109" y="109"/><use href="#tower" x="109" y="483"/><use href="#tower" x="483" y="109"/><use href="#tower" x="483" y="483"/>
+<g text-anchor="middle" font-weight="600">
+<text x="296" y="59" font-size="13" letter-spacing="3" fill="#bcd4cc">NORTH</text>
+<text x="296" y="306" font-size="14">SPAWN</text>
+<circle cx="296" cy="275" r="7" fill="#ffffff"/>
+<g fill="#e9b869" stroke="#412815" stroke-width="2"><rect x="251" y="258" width="12" height="12"/><rect x="329" y="258" width="12" height="12"/></g>
+<text x="296" y="332" fill="#f8cb7c" font-size="12">Crates</text>
+<g transform="translate(186 202.5)"><rect x="-35" y="-46" width="70" height="58" rx="4" fill="#ffb764" opacity=".18"/><rect x="-25" y="-38" width="50" height="43" rx="3" stroke="#ffb764" fill="#19252a"/><text y="-10" fill="#ffb764" font-size="19">01</text><text y="35" font-size="16">Market</text></g><g transform="translate(406 202.5)"><rect x="-35" y="-46" width="70" height="58" rx="4" fill="#c6a9f9" opacity=".18"/><rect x="-25" y="-38" width="50" height="43" rx="3" stroke="#c6a9f9" fill="#19252a"/><text y="-10" fill="#c6a9f9" font-size="19">02</text><text y="35" font-size="16">End portal</text></g><g transform="translate(186 389.5)"><rect x="-35" y="-46" width="70" height="58" rx="4" fill="#80d8f6" opacity=".18"/><rect x="-25" y="-38" width="50" height="43" rx="3" stroke="#80d8f6" fill="#19252a"/><text y="-10" fill="#80d8f6" font-size="19">03</text><text y="35" font-size="16">Quarry</text></g><g transform="translate(406 389.5)"><rect x="-35" y="-46" width="70" height="58" rx="4" fill="#ff8578" opacity=".18"/><rect x="-25" y="-38" width="50" height="43" rx="3" stroke="#ff8578" fill="#19252a"/><text y="-10" fill="#ff8578" font-size="19">04</text><text y="35" font-size="16">Duel cage</text></g>
+<text x="168" y="567" fill="#90beab" font-size="14">Wilderness</text><text x="417" y="567" fill="#90beab" font-size="14">Wilderness</text><path d="M289 579L296 587L303 579" stroke="#ffb797" stroke-width="3" fill="none"/>
+</g>
+<text x="624" y="59" fill="#ff8578" font-size="14" font-weight="700" letter-spacing="3">WARDEN  /  MAP 01</text>
+<text x="622" y="112" font-size="41" font-weight="700">The Frontier</text>
+<text x="624" y="145" font-size="16" fill="#b6c8c9">Citadel at Y 77  ·  Coordinates in X, Z</text>
+<g transform="translate(624 201)"><text y="0" fill="#ffb764" font-weight="700" font-size="17">01</text><text x="43" font-weight="600" font-size="19">Market</text><text x="366" text-anchor="end" fill="#ffb764" font-size="16">−20, −17</text><text x="43" y="25" fill="#b6c8c9" font-size="15">Shopkeepers and Ender Chest</text></g><g transform="translate(624 276)"><text y="0" fill="#c6a9f9" font-weight="700" font-size="17">02</text><text x="43" font-weight="600" font-size="19">End portal</text><text x="366" text-anchor="end" fill="#c6a9f9" font-size="16">20, −17</text><text x="43" y="25" fill="#b6c8c9" font-size="15">Four fields and a portal home</text></g><g transform="translate(624 351)"><text y="0" fill="#80d8f6" font-weight="700" font-size="17">03</text><text x="43" font-weight="600" font-size="19">Quarry</text><text x="366" text-anchor="end" fill="#80d8f6" font-size="16">−20, 17</text><text x="43" y="25" fill="#b6c8c9" font-size="15">81 ores, five-second reset</text></g><g transform="translate(624 426)"><text y="0" fill="#ff8578" font-weight="700" font-size="17">04</text><text x="43" font-weight="600" font-size="19">Duel cage</text><text x="366" text-anchor="end" fill="#ff8578" font-size="16">20, 17</text><text x="43" y="25" fill="#b6c8c9" font-size="15">Choose an opponent at the chest</text></g>
+<path d="M624 487H990" stroke="#3b484c"/>
+<text x="624" y="527" fill="#ff958b" font-size="19" font-weight="700">South Road  ·  PvP enabled</text>
+<text x="624" y="555" font-size="15" fill="#b6c8c9">Protected from building until Z 224.</text><text x="624" y="580" font-size="15" fill="#b6c8c9">Claim wilderness on either side.</text></g></svg>

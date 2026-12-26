@@ -1,0 +1,482 @@
+package io.github.snesseye.warden;
+
+import static io.github.snesseye.warden.Base.*;
+
+import io.github.snesseye.warden.Panel.Screen;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.block.Barrel;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.Container;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+
+final class Rewards extends Base {
+  record Prize(ItemStack item, int weight) {}
+
+  final NamespacedKey dropKey;
+
+  Rewards(Warden w) {
+    super(w);
+    dropKey = new NamespacedKey(w, "envoy");
+    if (!d.contains("airdrop.next")) schedule();
+  }
+
+  static List<Prize> pool(List<?> entries) {
+    check(!entries.isEmpty() && entries.size() <= 45, "Provide 1–45 rewards.");
+    List<Prize> out = new ArrayList<>();
+    for (Object line : entries) {
+      String[] s = line.toString().trim().split(" +");
+      check(s.length == 3, "Use ITEM quantity weight.");
+      Material type = mat(s[0]);
+      out.add(
+          new Prize(
+              new ItemStack(type, num(s[1], 1, type.getMaxStackSize())), num(s[2], 1, 100000)));
+    }
+    return out;
+  }
+
+  Set<String> types() {
+    return keys(w.getConfig(), "CRATES.TYPES");
+  }
+
+  String crate(String n) {
+    check(types().contains(n), "Unknown crate.");
+    return "CRATES.TYPES." + n + ".";
+  }
+
+  List<Prize> prizes(String n) {
+    return pool(w.getConfig().getStringList(crate(n) + "REWARDS"));
+  }
+
+  ItemStack roll(String n) {
+    List<Prize> pool = prizes(n);
+    int roll = ThreadLocalRandom.current().nextInt(pool.stream().mapToInt(Prize::weight).sum());
+    for (Prize r : pool) if ((roll -= r.weight) < 0) return r.item.clone();
+    throw new IllegalStateException();
+  }
+
+  String title(String n) {
+    return w.getConfig().getString(crate(n) + "NAME", n);
+  }
+
+  ItemStack key(String n, int count) {
+    ItemStack key =
+        mark(
+            named(
+                Material.TRIPWIRE_HOOK,
+                title(n) + " &fKey",
+                "&7Use in /crate or at a matching crate."),
+            "key:" + n);
+    key.setAmount(count);
+    return key;
+  }
+
+  void distribute(Player p, String n, int number) {
+    give(p, key(n, number));
+    say(p, "Received " + number + " × " + title(n) + " &7key.");
+  }
+
+  void open(Player p, String n) {
+    check(on("CRATES.ENABLED") && !w.social.locked(p) && !tagged(p), "Crates unavailable.");
+    ItemStack reward = roll(n);
+    var inv = p.getInventory();
+    for (int i = 0; i < 36; i++) {
+      ItemStack k = inv.getItem(i);
+      if (!tag(k).equals("key:" + n)) continue;
+      check(inv.firstEmpty() >= 0 || k.getAmount() == 1, "Free one slot first.");
+      if (k.getAmount() == 1) inv.setItem(i, null);
+      else k.setAmount(k.getAmount() - 1);
+      give(p, reward);
+      if (!d.getBoolean(user(p) + "off.sounds"))
+        p.playSound(p.getLocation(), "entity.player.levelup", .6f, 1.3f);
+      say(p, "&aWon " + reward.getAmount() + " × " + Panel.pretty(reward.getType().name()));
+      return;
+    }
+    throw new Denied("You need a " + n + " key.");
+  }
+
+  void preview(Player p, String n) {
+    Screen m = new Screen(title(n), 6);
+    List<Prize> pool = prizes(n);
+    int total = pool.stream().mapToInt(Prize::weight).sum(), i = 0;
+    for (var prize : pool) {
+      var item = prize.item;
+      var meta = item.getItemMeta();
+      meta.setLore(
+          List.of(
+              color(String.format(Locale.ROOT, "&7Chance &f%.2f%%", 100d * prize.weight / total))));
+      item.setItemMeta(meta);
+      m.inv.setItem(i++, item);
+    }
+    m.button(
+        49,
+        Material.TRIPWIRE_HOOK,
+        "Use one key",
+        () -> {
+          open(p, n);
+          p.closeInventory();
+        });
+    m.back(() -> menu(p, false));
+    m.show(p);
+  }
+
+  void menu(Player p, boolean manage) {
+    if (manage) permit(p, "configure");
+    Screen m = new Screen("Crates & envoys", 4);
+    m.button(
+        10,
+        Material.CHEST,
+        "Preview & open",
+        () ->
+            w.panel.choose(
+                p,
+                "Choose a crate",
+                new ArrayList<>(types()),
+                Material.CHEST,
+                0,
+                n -> preview(p, n),
+                () -> menu(p, manage)));
+    m.button(
+        12,
+        Material.COMPASS,
+        "Envoy locations",
+        () -> info(p),
+        "&7"
+            + (left("airdrop.until") > 0
+                ? "Active • " + fmt(left("airdrop.until"))
+                : "Next • " + fmt(left("airdrop.next"))));
+    if (manage) {
+      m.button(
+          14,
+          Material.TRIPWIRE_HOOK,
+          "Give keys",
+          () ->
+              w.panel.prompt(
+                  p,
+                  "Player, crate type and amount • Alex basic 1",
+                  s -> w.panel.command(p, "crate", "key " + s),
+                  () -> menu(p, true)));
+      m.button(
+          16,
+          Material.BARREL,
+          "Bind targeted chest",
+          () ->
+              w.panel.choose(
+                  p,
+                  "Crate type",
+                  new ArrayList<>(types()),
+                  Material.CHEST,
+                  0,
+                  n -> w.panel.command(p, "crate", "bind " + n),
+                  () -> menu(p, true)),
+          "&7Right-click to unlink instead.");
+      m.action(
+          16,
+          m.inv.getItem(16),
+          click -> {
+            if (click.isRightClick()) w.panel.command(p, "crate", "unbind");
+            else
+              w.panel.choose(
+                  p,
+                  "Crate type",
+                  new ArrayList<>(types()),
+                  Material.CHEST,
+                  0,
+                  n -> w.panel.command(p, "crate", "bind " + n),
+                  () -> menu(p, true));
+          });
+      m.button(
+          19,
+          Material.BOOK,
+          "Edit reward pools",
+          () -> w.panel.browse(p, "config", "CRATES", 0, () -> menu(p, true)));
+      m.action(
+          21,
+          named(
+              Material.BEACON,
+              "&fEnvoy point",
+              "&7Look at a solid floor block.",
+              "&aLeft to add &8• &cRight to remove"),
+          click -> w.panel.command(p, "envoy", click.isRightClick() ? "remove" : "add"));
+      m.button(
+          23,
+          Material.REDSTONE_TORCH,
+          left("airdrop.until") > 0 ? "Stop envoy" : "Start envoy",
+          () -> w.panel.command(p, "envoy", left("airdrop.until") > 0 ? "stop" : "start"));
+      m.button(
+          25,
+          Material.COMPARATOR,
+          "Envoy settings",
+          () -> w.panel.browse(p, "config", "ENVOY", 0, () -> menu(p, true)));
+    }
+    m.back(
+        () -> {
+          if (manage) w.panel.adminHome(p);
+          else w.panel.home(p);
+        });
+    m.show(p);
+  }
+
+  void info(CommandSender s) {
+    if (s instanceof Player p) p.closeInventory();
+    String active =
+        left("airdrop.until") > 0
+            ? "Active for " + fmt(left("airdrop.until"))
+            : "Next in " + fmt(left("airdrop.next"));
+    say(s, "&bEnvoy &7• " + active + " • " + keys("airdrop.live").size() + " left");
+    for (String key : keys("airdrop.live")) say(s, xyz(d.getLocation("airdrop.live." + key)));
+  }
+
+  void schedule() {
+    timer("airdrop.next", Math.max(30, cfg("ENVOY.INTERVAL")));
+  }
+
+  String tier() {
+    List<String> entries = w.getConfig().getStringList("ENVOY.TIERS");
+    int total = 0;
+    Map<String, Integer> weights = new LinkedHashMap<>();
+    for (String line : entries) {
+      String[] a = line.trim().split(" +");
+      check(a.length == 2, "Use crate name and weight.");
+      prizes(a[0]);
+      int n = num(a[1], 1, 10000);
+      weights.merge(a[0], n, Integer::sum);
+      total += n;
+    }
+    check(total > 0, "No envoy tiers.");
+    int draw = ThreadLocalRandom.current().nextInt(total);
+    for (var e : weights.entrySet()) if ((draw -= e.getValue()) < 0) return e.getKey();
+    throw new Denied("Invalid tier settings.");
+  }
+
+  String drop(Block b) {
+    if (b.getType() != Material.BARREL || !(b.getState() instanceof Barrel barrel)) return "";
+    return barrel.getPersistentDataContainer().getOrDefault(dropKey, PersistentDataType.STRING, "");
+  }
+
+  void remove(String key) {
+    String path = "airdrop.live." + key;
+    Location l = d.getLocation(path);
+    if (l != null && !drop(l.getBlock()).isEmpty()) l.getBlock().setType(Material.AIR, false);
+    d.set(path, null);
+  }
+
+  void finish() {
+    for (String key : keys("airdrop.live")) remove(key);
+    d.set("airdrop.until", null);
+    schedule();
+    all("&bEnvoy &7has ended.");
+  }
+
+  void start() {
+    check(
+        on("ENVOY.ENABLED") && !d.contains("airdrop.until"), "Envoy disabled or already running.");
+    var points = new ArrayList<>(keys("airdrop.points"));
+    Collections.shuffle(points);
+    int count = 0;
+    for (String key : points) {
+      if (count >= cfg("ENVOY.MAX_CRATES")) break;
+      Location l = d.getLocation("airdrop.points." + key);
+      if (l == null
+          || !l.getBlock().isEmpty()
+          || !l.clone().subtract(0, 1, 0).getBlock().getType().isSolid()) continue;
+      String tier = tier();
+      Block b = l.getBlock();
+      b.setType(Material.BARREL, false);
+      Barrel barrel = (Barrel) b.getState();
+      barrel.getPersistentDataContainer().set(dropKey, PersistentDataType.STRING, tier);
+      barrel.setCustomName(color(title(tier)));
+      barrel.update();
+      d.set("airdrop.live." + key, l);
+      count++;
+    }
+    check(count > 0, "Add a clear drop point with /envoy add.");
+    timer("airdrop.until", Math.max(10, cfg("ENVOY.DURATION")));
+    w.save();
+    all("&b&lEnvoy &8» &f" + count + " supply drops landed. &b/envoy");
+  }
+
+  @Override
+  void tick() {
+    if (d.contains("airdrop.until")) {
+      if (left("airdrop.until") == 0) {
+        finish();
+        return;
+      }
+      if (now() % 3 == 0)
+        for (String key : keys("airdrop.live")) {
+          Location l = d.getLocation("airdrop.live." + key);
+          if (l != null && l.getWorld().isChunkLoaded(l.getBlockX() >> 4, l.getBlockZ() >> 4))
+            l.getWorld()
+                .spawnParticle(Particle.END_ROD, l.clone().add(.5, 1.2, .5), 12, .3, .55, .3, .03);
+        }
+    } else if (on("ENVOY.ENABLED")
+        && cfg("ENVOY.INTERVAL") > 0
+        && left("airdrop.next") == 0
+        && Bukkit.getOnlinePlayers().size() >= cfg("ENVOY.MIN_PLAYERS")
+        && !keys("airdrop.points").isEmpty()) {
+      try {
+        start();
+      } catch (Denied e) {
+        timer("airdrop.next", 60);
+        w.getLogger().warning(e.getMessage());
+      }
+    }
+  }
+
+  String bound(Block b) {
+    if (b.getType() != Material.CHEST
+        && b.getType() != Material.BARREL
+        && b.getType() != Material.ENDER_CHEST) return "";
+    return d.getString("crateBlocks." + w.rules.blockId(b), "");
+  }
+
+  @EventHandler(priority = EventPriority.LOWEST)
+  void use(PlayerInteractEvent e) {
+    Player p = e.getPlayer();
+    if (!e.getAction().name().startsWith("RIGHT")) return;
+    Block b = e.getClickedBlock();
+    boolean flare = tag(e.getItem()).equals("flare");
+    if (!flare && (b == null || bound(b).isEmpty() && drop(b).isEmpty())) return;
+    e.setCancelled(true);
+    if (e.getHand() != EquipmentSlot.HAND) return;
+    w.panel.guard(
+        p,
+        () -> {
+          check(!w.social.locked(p), "Unavailable.");
+          if (flare) {
+            start();
+            e.getItem().setAmount(e.getItem().getAmount() - 1);
+            return;
+          }
+          String n = drop(b);
+          if (n.isEmpty()) {
+            if (p.isSneaking()) preview(p, bound(b));
+            else open(p, bound(b));
+            return;
+          }
+          String key = w.rules.blockId(b);
+          check(d.contains("airdrop.live." + key) && left("airdrop.until") > 0, "Envoy expired.");
+          ready(user(p) + "envoy");
+          check(p.getInventory().firstEmpty() >= 0, "Free one inventory slot.");
+          ItemStack reward = roll(n);
+          remove(key);
+          give(p, reward);
+          timer(user(p) + "envoy", cfg("ENVOY.PICKUP_DELAY"));
+          all("&bEnvoy &8» &f" + p.getName() + " &7claimed a " + n + " drop.");
+          if (keys("airdrop.live").isEmpty()) finish();
+        });
+  }
+
+  boolean protect(Block b) {
+    return !bound(b).isEmpty() || !drop(b).isEmpty();
+  }
+
+  @EventHandler
+  void breakBlock(BlockBreakEvent e) {
+    if (protect(e.getBlock())) e.setCancelled(true);
+  }
+
+  @EventHandler
+  void explode(EntityExplodeEvent e) {
+    e.blockList().removeIf(this::protect);
+  }
+
+  @EventHandler
+  void explode(BlockExplodeEvent e) {
+    e.blockList().removeIf(this::protect);
+  }
+
+  @EventHandler
+  void hopper(InventoryMoveItemEvent e) {
+    for (Inventory inv : List.of(e.getSource(), e.getDestination()))
+      if (inv.getHolder() instanceof Barrel b
+          && b.getPersistentDataContainer().has(dropKey, PersistentDataType.STRING))
+        e.setCancelled(true);
+  }
+
+  @Override
+  boolean command(CommandSender s, String c, String[] a) {
+    if (!Set.of("crate", "envoy").contains(c)) return false;
+    String op = low(arg(a, 0)), n = low(arg(a, 1));
+    boolean crate = c.equals("crate");
+    if (crate && (op.isEmpty() || op.equals("list"))) {
+      menu(player(s), Panel.trusted(player(s)));
+      return true;
+    }
+    if (!crate && (op.isEmpty() || op.equals("info"))) {
+      info(s);
+      return true;
+    }
+    if (crate && (op.equals("preview") || op.equals("open"))) {
+      if (op.equals("open")) open(player(s), n);
+      else preview(player(s), n);
+      return true;
+    }
+    if (!s.hasPermission("warden.configure")) permit(s, c + ".admin");
+    if (crate)
+      switch (op) {
+        case "key" -> distribute(online(n), name(arg(a, 2)), num(arg(a, 3), 1, 64));
+        case "bind", "unbind" -> {
+          Block b = player(s).getTargetBlockExact(6);
+          check(
+              b != null
+                  && Set.of(Material.CHEST, Material.BARREL, Material.ENDER_CHEST)
+                      .contains(b.getType())
+                  && drop(b).isEmpty(),
+              "Look at a chest or barrel.");
+          if (op.equals("bind")) {
+            crate(n);
+            if (b.getState() instanceof Container container)
+              check(container.getInventory().isEmpty(), "Empty the container first.");
+          }
+          d.set("crateBlocks." + w.rules.blockId(b), op.equals("bind") ? n : null);
+        }
+        default ->
+            throw new Denied(
+                "/crate preview|open|bind <type> or /crate key <player> <type> <amount>");
+      }
+    else
+      switch (op) {
+        case "add", "remove" -> {
+          Block floor = player(s).getTargetBlockExact(8);
+          check(floor != null && floor.getType().isSolid(), "Look at the ground.");
+          Block b = floor.getRelative(BlockFace.UP);
+          d.set("airdrop.points." + w.rules.blockId(b), op.equals("add") ? b.getLocation() : null);
+        }
+        case "start" -> start();
+        case "stop" -> finish();
+        case "flare" ->
+            give(
+                n.isEmpty() ? player(s) : online(n),
+                mark(named(Material.REDSTONE_TORCH, "&bEnvoy flare"), "flare"));
+        default -> throw new Denied("/envoy add|remove|start|stop|flare|info");
+      }
+    say(s, "Updated " + c + ".");
+    return true;
+  }
+}

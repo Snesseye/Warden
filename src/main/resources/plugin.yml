@@ -1,16 +1,16 @@
 name: Warden
 main: io.github.snesseye.warden.Warden
-version: 1.0.0-beta.1
+version: 1.1.0-beta.2
 api-version: '1.21'
 author: Snesseye
-softdepend: [Vault]
+softdepend:
+- Vault
+- Essentials
 commands:
   endportal:
     description: Create an End portal from the current selection
   warden:
-    description: Show server status or reload Warden configuration
-    aliases:
-    - hcf
+    description: Open personal tools or server administration
   f:
     description: Manage factions, membership, claims, DTR and faction banks
     aliases:
@@ -18,389 +18,180 @@ commands:
     - factions
     - fac
   fhome:
-    description: Warden fhome
-    aliases: []
+    description: Warm up a teleport to your faction home
   fstuck:
-    description: Warden fstuck
-    aliases: []
-  balance:
-    description: Warden balance
-    aliases:
-    - bal
-    - money
-  pay:
-    description: Warden pay
-    aliases: []
-  economy:
-    description: Warden economy
-    aliases:
-    - econ
-    - eco
+    description: Escape a hostile claim after a delay
   lives:
-    description: Warden lives
-    aliases: []
+    description: Check, send or spend a life
   deathban:
-    description: Warden deathban
+    description: Check, revive or restore a player
     aliases:
     - db
   revive:
-    description: Warden revive
-    aliases: []
+    description: Remove an active deathban
   rankrevive:
-    description: Warden rankrevive
-    aliases: []
+    description: Use a rank revive on a player
   reclaim:
-    description: Warden reclaim
-    aliases: []
+    description: Claim your one-time rank reward
   setreclaim:
-    description: Warden setreclaim
-    aliases: []
-  kit:
-    description: Warden kit
-    aliases:
-    - kits
+    description: Set whether a player has reclaimed
   mapkit:
-    description: Warden mapkit
-    aliases: []
+    description: Inspect the current map kit
   settings:
-    description: Warden settings
+    description: Toggle your personal preferences
     aliases:
     - options
   stats:
-    description: Warden stats
+    description: View statistics for yourself or another player
     aliases:
     - statistics
   lastdeaths:
-    description: Warden lastdeaths
-    aliases: []
+    description: Review recent deaths
   pvp:
-    description: Warden pvp
-    aliases: []
+    description: Check or end personal PvP protection
   sotw:
-    description: Warden sotw
-    aliases: []
+    description: Manage start-of-map protection
   eotw:
-    description: Warden eotw
-    aliases: []
+    description: Run the end-of-map event
   timer:
-    description: Warden timer
-    aliases: []
+    description: Adjust a player timer
   sale:
-    description: Warden sale
-    aliases: []
+    description: Manage a sale countdown
   reboot:
-    description: Warden reboot
+    description: Schedule or cancel a server shutdown
     aliases:
     - restartserver
   koth:
-    description: Warden koth
-    aliases: []
+    description: List or manage King of the Hill events
   conquest:
-    description: Warden conquest
-    aliases: []
+    description: Manage Conquest zones and scoring
   dtc:
-    description: Warden dtc
-    aliases: []
+    description: Manage Destroy the Core
   killtheking:
-    description: Warden killtheking
+    description: Select the King and control the hunt
     aliases:
     - ktk
     - king
   mountain:
-    description: Warden mountain
-    aliases: []
+    description: View and reset ore or glowstone mountains
   enderdragon:
-    description: Warden enderdragon
+    description: Manage a dragon event
     aliases:
     - dragon
   loot:
-    description: Warden loot
-    aliases: []
+    description: View or edit event reward pools
   schedule:
-    description: Warden schedule
-    aliases: []
+    description: View upcoming events or schedule a capture
   wand:
-    description: Warden wand
+    description: Select two opposite block corners
     aliases:
     - selection
   logout:
-    description: Warden logout
-    aliases: []
-  spawn:
-    description: Warden spawn
-    aliases: []
-  setspawn:
-    description: Warden setspawn
-    aliases: []
+    description: Start a safe logout countdown
   exit:
-    description: Warden exit
-    aliases: []
+    description: Travel to a configured dimension exit
   setexit:
-    description: Warden setexit
-    aliases: []
-  warp:
-    description: Warden warp
-    aliases: []
-  setwarp:
-    description: Warden setwarp
-    aliases: []
-  delwarp:
-    description: Warden delwarp
-    aliases: []
-  back:
-    description: Warden back
-    aliases: []
-  world:
-    description: Warden world
-    aliases: []
-  top:
-    description: Warden top
-    aliases: []
-  coords:
-    description: Warden coords
-    aliases: []
+    description: Record a dimension exit
   telllocation:
-    description: Warden telllocation
+    description: Share your coordinates with your faction
     aliases:
     - tl
-  broadcast:
-    description: Warden broadcast
-    aliases:
-    - bc
   chat:
-    description: Warden chat
-    aliases: []
+    description: Manage public chat and delays
   staffchat:
-    description: Warden staffchat
+    description: Send or toggle staff messages
     aliases:
     - sc
   staffmode:
-    description: Warden staffmode
+    description: Enter or leave moderation mode
     aliases:
     - staff
     - mod
-  vanish:
-    description: Warden vanish
-    aliases:
-    - v
   hidestaff:
-    description: Warden hidestaff
-    aliases: []
+    description: Toggle visibility of staff
   freeze:
-    description: Warden freeze
+    description: Freeze or release a player
     aliases:
     - ss
-  invsee:
-    description: Warden invsee
-    aliases:
-    - inv
   notes:
-    description: Warden notes
-    aliases: []
+    description: Read or manage staff notes
   report:
-    description: Warden report
-    aliases: []
-  request:
-    description: Warden request
-    aliases:
-    - helpop
-  message:
-    description: Warden message
-    aliases:
-    - msg
-    - tell
-    - whisper
-  reply:
-    description: Warden reply
-    aliases:
-    - r
-  ignore:
-    description: Warden ignore
-    aliases: []
-  socialspy:
-    description: Warden socialspy
-    aliases:
-    - spy
+    description: Send a report to online staff
   lff:
-    description: Warden lff
-    aliases: []
-  list:
-    description: Warden list
-    aliases:
-    - online
-  ping:
-    description: Warden ping
-    aliases: []
-  playtime:
-    description: Warden playtime
-    aliases: []
-  seen:
-    description: Warden seen
-    aliases: []
+    description: Tell everyone you need a faction
   focus:
-    description: Warden focus
-    aliases: []
+    description: Highlight a target
   unfocus:
-    description: Warden unfocus
-    aliases: []
-  togglemessages:
-    description: Warden togglemessages
-    aliases:
-    - togglemsg
+    description: Clear the highlighted target
   togglesounds:
-    description: Warden togglesounds
-    aliases: []
+    description: Toggle sounds for yourself
   togglescoreboard:
-    description: Warden togglescoreboard
+    description: Toggle scoreboard for yourself
     aliases:
     - sb
   toggledeathmessages:
-    description: Warden toggledeathmessages
-    aliases: []
+    description: Toggle deathmessages for yourself
   togglefoundore:
-    description: Warden togglefoundore
-    aliases: []
+    description: Toggle foundore for yourself
   togglechat:
-    description: Warden togglechat
-    aliases: []
+    description: Toggle chat for yourself
   togglecobble:
-    description: Warden togglecobble
-    aliases: []
+    description: Toggle cobble for yourself
   togglelightning:
-    description: Warden togglelightning
-    aliases: []
+    description: Toggle lightning for yourself
   staffscoreboard:
-    description: Warden staffscoreboard
-    aliases: []
-  teleport:
-    description: Warden teleport
-    aliases:
-    - tp
-  teleportall:
-    description: Warden teleportall
-    aliases:
-    - tpall
-  teleporthere:
-    description: Warden teleporthere
-    aliases:
-    - tphere
-  teleportposition:
-    description: Warden teleportposition
-    aliases:
-    - tppos
-  gamemode:
-    description: Warden gamemode
-    aliases:
-    - gm
-  gmc:
-    description: Warden gmc
-    aliases: []
-  gms:
-    description: Warden gms
-    aliases: []
-  gma:
-    description: Warden gma
-    aliases: []
-  gmsp:
-    description: Warden gmsp
-    aliases: []
-  kill:
-    description: Warden kill
-    aliases: []
-  kickall:
-    description: Warden kickall
-    aliases: []
-  killall:
-    description: Warden killall
-    aliases: []
-  speed:
-    description: Warden speed
-    aliases: []
-  fly:
-    description: Warden fly
-    aliases: []
-  heal:
-    description: Warden heal
-    aliases: []
-  feed:
-    description: Warden feed
-    aliases: []
-  god:
-    description: Warden god
-    aliases: []
-  time:
-    description: Warden time
-    aliases: []
-  day:
-    description: Warden day
-    aliases: []
-  night:
-    description: Warden night
-    aliases: []
+    description: Toggle the staff sidebar
   viewdistance:
-    description: Warden viewdistance
-    aliases: []
+    description: Set world view distances
   setslots:
-    description: Warden setslots
-    aliases: []
-  lag:
-    description: Warden lag
-    aliases: []
-  give:
-    description: Warden give
-    aliases: []
-  item:
-    description: Warden item
-    aliases:
-    - i
-  repair:
-    description: Warden repair
-    aliases: []
-  rename:
-    description: Warden rename
-    aliases: []
-  more:
-    description: Warden more
-    aliases: []
-  enchant:
-    description: Warden enchant
-    aliases: []
-  experience:
-    description: Warden experience
-    aliases:
-    - exp
+    description: Change the server player limit
   bottle:
-    description: Warden bottle
-    aliases: []
+    description: Store experience levels in a bottle
   fillbottle:
-    description: Warden fillbottle
-    aliases: []
+    description: Fill a chest with water bottles
   filter:
-    description: Warden filter
-    aliases: []
+    description: Edit your pickup filter
   salvage:
-    description: Warden salvage
-    aliases: []
-  spawner:
-    description: Warden spawner
-    aliases: []
+    description: Recover materials from the held item
   crowbar:
-    description: Warden crowbar
-    aliases: []
-  clearinventory:
-    description: Warden clearinventory
-    aliases:
-    - ci
+    description: Issue a limited-use crowbar
   sounds:
-    description: Warden sounds
-    aliases: []
+    description: Toggle Warden sounds
   minereffect:
-    description: Warden minereffect
-    aliases: []
+    description: List miner rewards and milestones
+  mine:
+    description: Create and manage resettable mines
+  envoy:
+    description: Track or manage supply drops
+  crate:
+    description: Open and configure reward crates
+  trade:
+    description: Offer a nearby player a secure trade
+  shopkeeper:
+    description: Create or browse villager shops
+    aliases:
+    - shopkeepers
+  storage:
+    description: Open your custom Ender Chest
+  combatstyle:
+    description: Select legacy or modern melee combat
+  servermode:
+    description: Select HCF or UHCF rules
+  buy:
+    description: Browse ranks and keys
+  daily:
+    description: Claim daily kit and keys
+  duel:
+    description: Challenge a player at spawn
 permissions:
   warden.admin:
     default: op
   warden.staff:
     default: op
   warden.bypass:
+    default: op
+  warden.configure:
+    default: op
+    description: Trusted administrator. Can edit reward commands and all plugin files.
+  warden.death.lightning:
     default: op

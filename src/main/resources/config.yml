@@ -1,14 +1,10 @@
-# JSON, YAML or MONGO. Restart after changing storage.
-# MONGO reads the WARDEN_MONGODB_URI environment variable.
 DATASTORE: JSON
-# Enable for ultra-hardcore style limited healing. Potions and golden apples still work.
 UHCF:
-  DISABLE_NATURAL_REGEN: false
+  DISABLE_NATURAL_REGEN: true
 MONGO_DATABASE: warden
 MONGO_SERVER_ID: hcf
 TIMEZONE: Europe/Zagreb
 DATE_FORMAT: dd.MM HH:mm:ss
-COMMANDS_COOLDOWN: 2
 MOB_LIMIT_PER_CHUNK: 20
 DISABLE_EXPLOSIONS_BLOCK_DAMAGE: true
 DISABLE_BED_BOMBING: true
@@ -25,8 +21,9 @@ DENY_SPAWNER_PLACE:
   IN_NETHER: true
 CHAT_FORMAT:
   ENABLED: true
-  FORMAT: '&6[&c*&6] <displayName>&7: '
-  FORMAT_WITH_FACTION: '&6[<faction>&6] <displayName>&7: '
+  FORMAT: '&f<displayName> &7» &f'
+  FORMAT_WITH_FACTION: '&a<faction> &f<displayName> &7» &f'
+  TIMESTAMPS: true
 CLAIM_WAND:
   MATERIAL: GOLDEN_HOE
   NAME: '&cClaim Wand'
@@ -243,38 +240,10 @@ PLAYER_SETTINGS:
   INVENTORY_NAME: '&4&lYour settings'
   INVENTORY_SIZE: 45
   SETTINGS:
-    ITEM_1:
-      NAME: '&3&lToggle messages'
-      MATERIAL: WRITABLE_BOOK
-      SLOT: 11
-      SETTING: <messages>
-      COMMAND: /togglemessages
-      TOGGLED_ON_LORE:
-      - ''
-      - '&6● &aShow private messages'
-      - '&7Hide private messages'
-      TOGGLED_OFF_LORE:
-      - ''
-      - '&7Show private messages'
-      - '&6● &cHide private messages'
-    ITEM_2:
-      NAME: '&3&lToggle message sounds'
-      MATERIAL: NOTE_BLOCK
-      SLOT: 13
-      SETTING: <sounds>
-      COMMAND: /togglesounds
-      TOGGLED_ON_LORE:
-      - ''
-      - '&6● &aMessage sounds enabled'
-      - '&7Message sounds disabled'
-      TOGGLED_OFF_LORE:
-      - ''
-      - '&7Message sounds enabled'
-      - '&6● &cMessage sounds disabled'
     ITEM_3:
       NAME: '&3&lToggle public chat'
       MATERIAL: PAPER
-      SLOT: 15
+      SLOT: 12
       SETTING: <publicchat>
       COMMAND: /togglechat
       TOGGLED_ON_LORE:
@@ -288,7 +257,7 @@ PLAYER_SETTINGS:
     ITEM_4:
       NAME: '&3&lToggle found ore'
       MATERIAL: DIAMOND_ORE
-      SLOT: 17
+      SLOT: 14
       SETTING: <foundore>
       COMMAND: /togglefoundore
       TOGGLED_ON_LORE:
@@ -302,7 +271,7 @@ PLAYER_SETTINGS:
     ITEM_5:
       NAME: '&3&lToggle death messages'
       MATERIAL: RED_DYE
-      SLOT: 29
+      SLOT: 16
       SETTING: <deathmessages>
       COMMAND: /toggledeathmessages
       TOGGLED_ON_LORE:
@@ -316,7 +285,7 @@ PLAYER_SETTINGS:
     ITEM_6:
       NAME: '&3&lToggle cobble pickup'
       MATERIAL: COBBLESTONE
-      SLOT: 31
+      SLOT: 30
       SETTING: <cobble>
       COMMAND: /togglecobble
       TOGGLED_ON_LORE:
@@ -330,7 +299,7 @@ PLAYER_SETTINGS:
     ITEM_7:
       NAME: '&3&lToggle death lightning'
       MATERIAL: BLAZE_ROD
-      SLOT: 33
+      SLOT: 32
       SETTING: <lightning>
       COMMAND: /togglelightning
       TOGGLED_ON_LORE:
@@ -344,7 +313,7 @@ PLAYER_SETTINGS:
     ITEM_8:
       NAME: '&3&lToggle scoreboard'
       MATERIAL: NETHER_STAR
-      SLOT: 35
+      SLOT: 34
       SETTING: <scoreboard>
       COMMAND: /togglescoreboard
       TOGGLED_ON_LORE:
@@ -403,6 +372,10 @@ DEATH_SIGN:
 ENDER_PEARL:
   COOLDOWN_ENABLED: true
   COOLDOWN_TIME: 15
+  RETURN_BLOCKED: true
+  ADJUST_LANDING: true
+  VELOCITY: 1.0
+  BLOCK_PEARLS_IN_SPAWN: false
 EOTW_TIMER:
   CLEAR_DEATHBANS_ON_START: true
 EXPERIENCE_AMPLIFIER:
@@ -433,9 +406,6 @@ HEAD_DROP:
   SKULL_NAME_FORMAT: '&b<player>''s head'
 LFF_COMMAND:
   COOLDOWN: 300
-LIST_COMMAND:
-  NO_STAFF_ONLINE: No staff
-  SHOW_VANISHED_STAFF: false
 LOGOUT_DELAY: 30
 MAPKIT:
   INVENTORY_NAME: '&4&lMapKit'
@@ -640,3 +610,122 @@ SUBCLAIMS:
   CO_LEADERS_ONLY: '&cCoLeaders'
   CAPTAINS_ONLY: '&aCaptains'
 UNREPAIRABLE_ITEM_LORE: '&cUnrepairable'
+SERVER_MODE: HCF
+COMBAT_STYLE: MODERN
+LEGACY:
+  DISABLE_SHIELDS: true
+  CLASSIC_WEAPONS: true
+  FLAT_ARMOR: true
+  CLASSIC_STRENGTH: true
+  CLASSIC_FOOD_HEALING: true
+  CLASSIC_KNOCKBACK: true
+  HORIZONTAL: 0.4
+  VERTICAL: 0.4
+  SWORD_GUARD: true
+CLAIM_PREVIEW:
+  ENABLED: true
+  EDGES: LIGHT_BLUE_STAINED_GLASS
+  CHUNKS: YELLOW_STAINED_GLASS
+  CORNERS: LIME_STAINED_GLASS
+  SECONDS: 90
+KILL_EFFECTS:
+  ENABLED: true
+  PERMISSION: warden.death.lightning
+  EFFECT: LIGHTNING
+  ARROW_HP: true
+MINES:
+  RESET_SECONDS: 600
+  BLOCKS_PER_TICK: 175
+  MAX_BLOCKS: 65536
+  PALETTE:
+  - STONE 80
+  - COAL_ORE 10
+  - IRON_ORE 7
+  - DIAMOND_ORE 3
+STORAGE:
+  ENABLED: true
+  ROWS: 4
+  TITLE: '&8Ender Chest'
+  BLOCK_IN_COMBAT: true
+TRADING:
+  ENABLED: true
+  DISTANCE: 10
+  COUNTDOWN: 5
+  SHIFT_RIGHT_CLICK: true
+  CURRENCY_STEP: 100
+  ALLOW_CREATIVE: false
+  TIMEOUT: 120
+SHOPS:
+  ENABLED: true
+  LIMIT: 3
+  DEFAULT_PRICE: 10
+  PLAYER_SHOPS: true
+ENVOY:
+  ENABLED: true
+  INTERVAL: 3600
+  DURATION: 300
+  MIN_PLAYERS: 1
+  MAX_CRATES: 20
+  PICKUP_DELAY: 15
+  TIERS:
+  - basic 75
+  - rare 25
+CRATES:
+  ENABLED: true
+  TYPES:
+    basic:
+      NAME: '&aSupply crate'
+      REWARDS:
+      - IRON_INGOT 8 55
+      - GOLDEN_APPLE 2 35
+      - DIAMOND 3 10
+    rare:
+      NAME: '&dElite crate'
+      REWARDS:
+      - DIAMOND 5 60
+      - ENDER_PEARL 8 30
+      - NETHERITE_INGOT 1 10
+SYSTEM_COLOR: c
+FRONTIER:
+  ENABLED: true
+  ORE_SECONDS: 5
+  ORE_WEIGHTS:
+  - COAL_ORE 27
+  - IRON_ORE 35
+  - GOLD_ORE 12
+  - REDSTONE_ORE 10
+  - LAPIS_ORE 8
+  - DIAMOND_ORE 6
+  - EMERALD_ORE 2
+  GLASS: RED_STAINED_GLASS
+  HARVEST_SECONDS: 40
+DUELS:
+  ENABLED: true
+  COUNTDOWN: 5
+  MAX_SECONDS: 600
+STORE:
+  MODE: FREE
+  PATRON_URL: ''
+  STYLE_KEY_URL: ''
+  DAILY_SECONDS: 86400
+  PATRON_PREFIX: '&6★ Patron &r'
+RANKS:
+  scout:
+    PREFIX: '&aScout &r'
+    ROWS: 5
+    EFFECT: HEARTS
+    KEY: basic
+    COUNT: 1
+    KIT:
+    - IRON_PICKAXE 1
+    - COOKED_BEEF 16
+  champion:
+    PREFIX: '&c&lChampion &r'
+    ROWS: 6
+    EFFECT: LIGHTNING
+    KEY: rare
+    COUNT: 2
+    KIT:
+    - DIAMOND_PICKAXE 1
+    - GOLDEN_APPLE 3
+    - COOKED_BEEF 32

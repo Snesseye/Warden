@@ -1,4 +1,4 @@
-PREFIX: '&8[&3&lWarden&8] &7'
+PREFIX: '&c&lWarden &8» &7'
 NO_PERMISSION: You lack permission for this action.
 PROTECTED: This territory is protected.
 COMBAT: Wait until your combat tag expires.
@@ -7,3 +7,10 @@ DEATHBAN: Deathbanned for <time>.
 JOIN_LIFE: Reconnect within 30 seconds to spend one life.
 TELEPORT: Stand still for <time> to teleport.
 CANCELLED: Movement or damage cancelled your countdown.
+COMBAT_START: '&c&lCombatTag &8» &cYou are now in combat!'
+COMBAT_END: '&c&lCombatTag &8» &aYou are no longer in combat.'
+FRIENDLY: '&eYou can’t hurt &a<player>&e.'
+LAND: '&eLeaving <from>&e, Entering <to>'
+ARROW: '&c&lArrow &8» &f<target> &7has &c<hp> HP &7left.'
+PEARL_FAIL: '&9&lEnderPearl &8» &cUnsafe landing. Teleport cancelled.'
+LOGOUT: Stand still for <time> to log out safely.

@@ -148,10 +148,13 @@ final class Factions extends Base {
 
   boolean safe(Location l) {
     String t = at(l);
-    return !t.isEmpty() && d.getBoolean(f(t) + "safe") && !d.getBoolean("endgame");
+    return !t.isEmpty()
+        && d.getBoolean(f(t) + "safe")
+        && (!d.getBoolean("endgame") || t.equals("warden_spawn"));
   }
 
   boolean war(Location l) {
+    if (l.getWorld() == w.realm.main) return false;
     int r = cfg("WARZONE_RADIUS." + dim(l.getWorld()));
     return Math.max(Math.abs(l.getBlockX()), Math.abs(l.getBlockZ())) <= r;
   }
@@ -166,6 +169,15 @@ final class Factions extends Base {
     return t.isEmpty()
         ? w.getConfig().getString("SYSTEM_FACTION_NAMES." + (war(l) ? "WARZONE" : "WILDERNESS"))
         : d.getString(f(t) + "color", "&e") + display(t);
+  }
+
+  String land(Player p, Location l) {
+    String t = at(l);
+    if (t.isEmpty()) return territory(l);
+    return (t.equals(party(p))
+            ? "&a"
+            : allied(t, party(p)) ? "&d" : system(t) ? d.getString(f(t) + "color", "&c") : "&c")
+        + display(t);
   }
 
   String display(String t) {
@@ -328,6 +340,10 @@ final class Factions extends Base {
 
   void wand(Player p, String t) {
     String k = t.isEmpty() ? "SELECTION_WAND" : "CLAIM_WAND";
+    say(
+        p,
+        "&fLeft-click &7the first corner, &fright-click &7the second."
+            + (t.isEmpty() ? "" : " &a/f claim confirm &7to buy."));
     give(
         p,
         mark(
@@ -353,13 +369,19 @@ final class Factions extends Base {
       }
       if (!e.hasBlock()) {
         if (!left) {
-          selections.remove(id(p));
+          w.preview.discard(p);
           say(p, "Selection cleared.");
         }
         return;
       }
       var sel = selections.computeIfAbsent(id(p), k -> new Location[2]);
       sel[left ? 0 : 1] = e.getClickedBlock().getLocation();
+      Bukkit.getScheduler()
+          .runTask(
+              w,
+              () -> {
+                if (p.isOnline() && selections.get(id(p)) == sel) w.preview.show(p, sel);
+              });
       say(
           p,
           "Corner "
@@ -398,6 +420,7 @@ final class Factions extends Base {
       connected |= own && b.adjacent(e.getKey());
     }
     if (!sys) {
+      for (var area : w.mines.areas.values()) check(!area.overlaps(b, 0), "Public mine.");
       check(!raid(t), "Cannot claim while raidable.");
       int min = cfg(opt + "MIN_CLAIM_SIZE"), max = cfg(opt + "MAX_CLAIM_SIZE");
       check(
@@ -405,7 +428,8 @@ final class Factions extends Base {
           "Sides must be " + min + "–" + max + " blocks.");
       int r = cfg("WARZONE_RADIUS." + dim(b.center().getWorld()));
       check(
-          !b.overlaps(new Box(b.world, -r, 0, -r, r, 0, r), 0)
+          (b.center().getWorld() == w.realm.main
+                  || !b.overlaps(new Box(b.world, -r, 0, -r, r, 0, r), 0))
               && !border(selections.get(id(p))[0])
               && !border(selections.get(id(p))[1]),
           "Outside wilderness.");
@@ -421,7 +445,7 @@ final class Factions extends Base {
     }
     list(k + "claims", b.encode(), true);
     index();
-    selections.remove(id(p));
+    w.preview.discard(p);
     say(p, "Claim purchased for " + display(t) + ".");
   }
 
@@ -631,7 +655,8 @@ final class Factions extends Base {
       }
       case "stuck" -> {
         Location l = p.getLocation();
-        check(!at(l).isEmpty() && !at(l).equals(t), "Use inside enemy territory.");
+        check(
+            !at(l).isEmpty() && !system(at(l)) && !at(l).equals(t), "Use inside enemy territory.");
         for (int i = 1; i <= 128; i++)
           for (int[] v : new int[][] {{i, 0}, {-i, 0}, {0, i}, {0, -i}}) {
             Location b = l.clone().add(v[0], 0, v[1]);
@@ -674,12 +699,14 @@ final class Factions extends Base {
         check(put || r >= 3, "Co-leader required.");
         String field = op.startsWith("lives") ? "lives" : "balance";
         String from = (put ? u : k) + field;
-        change(
-            d,
-            from,
-            (put ? k : u) + field,
-            x.equalsIgnoreCase("all") ? d.getInt(from) : amount(x),
-            cfg("MAX_BALANCE"));
+        if (field.equals("balance")) w.wallet.faction(p, k, put, x);
+        else
+          change(
+              d,
+              from,
+              (put ? k : u) + field,
+              x.equalsIgnoreCase("all") ? d.getInt(from) : amount(x),
+              cfg("MAX_BALANCE"));
         say(p, "Faction " + field + " " + d.getInt(k + field));
       }
       default -> {
@@ -759,7 +786,8 @@ final class Factions extends Base {
         }
       }
     }
-    say(p, "Faction action completed.");
+    if (!Set.of("deposit", "withdraw", "claim", "show", "map", "create", "help", "list", "top")
+        .contains(op)) say(p, "&a" + Panel.pretty(op) + " &7completed.");
     return true;
   }
 

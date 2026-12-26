@@ -1,18 +1,24 @@
 # Warden
 
-A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay described by the supplied Lazarus 0.4.2 resources. It has 117 top-level commands, seven converted kits, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
+A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay described by the supplied Lazarus 0.4.2 resources. It has 72 top-level commands, seven converted kits, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
 
-[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.0.0-beta.1) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
+[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.1.0-beta.2) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
+
+[Map and store setup](FRONTIER.md) · [Vapor comparison](VAPOR.md)
 
 ## First boot
 
-1. Start with a separate Paper server and a backup of your map. Use the Java runtime required by that server. Tests used Java 21 for 1.21.x and Java 25 for 26.x.
-2. With the server stopped, put **Warden.jar** in `plugins/`. Keep legacy Lazarus and other faction cores off this test server. Review overlapping commands from Essentials, chat, economy, region and scoreboard plugins.
-3. Start the server and run `/warden status`. Warden writes its own files in `plugins/Warden/`. Vault is optional.
-4. As an operator, stand at the intended spawn and use `/setspawn world`. Create a protected spawn with `/f systemcreate Spawn`, then `/f claimfor Spawn`.
-5. Left-click and right-click blocks with the wand to select opposite corners. Sneak and left-click to confirm. On this new region, run `/f safezone Spawn` and `/f deathban Spawn` once each. These commands toggle flags. A system region starts with deathbans enabled.
+1. Stop the server and back up your worlds and plugins. Use a staging server first. Tests used Java 21 for Paper 1.21.x and Java 25 for Paper 26.x.
+2. Place **Warden.jar** in `plugins/`. Keep other faction, sidebar, pearl, trade and chest managers off the test server. Vault and EssentialsX are optional. Warden uses Vault's existing economy provider if one is registered when it starts.
+3. Allow extra startup time for terrain generation. Warden creates `warden_frontier` and `warden_gardens` and records its regions in `plugins/Warden/`. A new player arrives in the safe citadel. Existing players can use the compass in `/warden` to return there. Read the [map guide](FRONTIER.md) before upgrading an existing server.
+4. Check `/warden status`. Open `/warden admin` to select combat, game mode, color, regional tools and rewards. Configure your footer under Sidebar. Use All settings or search for individual settings. Some install-time values require a restart.
+5. The store starts free. Test ranks and keys with `/buy`, then use `/daily`. Read the [store guide](FRONTIER.md#store) before setting up Tebex. Keep gameplay rewards free.
 
-Claims span the full world height. The default Overworld warzone extends 1,000 blocks from the origin. Ordinary claims belong outside it, within the 3,000-block border. Adjust both settings to match your map. The warzone alone does not grant safe-zone protection.
+## Mode switches
+
+- `/servermode hcf` uses normal food healing. `/servermode uhcf` disables natural regeneration when `UHCF.DISABLE_NATURAL_REGEN` is enabled. Both share the faction and event systems. KitMap is a separate setting.
+- `/combatstyle legacy` enables rapid attacks, adjusts old tool and weapon damage, Sharpness, Strength, armor reduction, food healing and knockback, and disables sweeping and shields. Right-clicking a sword gives a short guard. Native hurt immunity remains. Modern clients have different animations, movement, collision and hit processing, so this is a server-side approximation of 1.7.
+- `/combatstyle modern` removes the Warden attack speed modifier and restores native attack cooldowns. Both modes retain the separate HCF rules for timers, abilities and PvP protection.
 
 ## Play
 
@@ -20,8 +26,8 @@ Claims span the full world height. The default Overworld warzone extends 1,000 b
 - **Death and DTR** — A solo faction starts with 1.1 deaths till raidable. At zero DTR the claim opens to enemies. The default freeze lasts 45 minutes. Standard deathbans last 180 minutes. A banned player with a life can reconnect twice within 30 seconds to spend one. Staff can use `/deathban check|revive|rollback <player>`. A rollback needs an empty inventory and an unexpired snapshot. Check for dropped items first.
 - **Combat** — New players receive PvP protection. Use `/pvp time` or `/pvp enable`. Damage cancels warmups. A combat disconnect leaves a temporary zombie wearing the player's armor. Use `/logout` outside combat.
 - **Classes** — Equip full leather for Archer, golden armor for Bard, iron for Miner or chainmail for Rogue. Class warmups, limits, passive effects, Bard energy costs, clickable items and Miner rewards are configurable. Use `/minereffect` to see thresholds.
-- **Kits** — Archer, Bard, Builder, Diamond, Rogue, King and Starter are defined in [kits.yml](src/main/resources/kits.yml). Slots 0–35 are storage, 36–39 run from boots to helmet, and 40 is offhand. `/kit create <name> <seconds>` and `/kit edit <name>` copy the administrator's current inventory. A negative delay is treated as a long one-time cooldown. In-game kit overrides take precedence over the file.
-- **Player tools** — Try `/settings`, `/stats`, `/filter`, `/balance`, `/pay`, `/bottle`, `/lives`, `/f chat`, `/tl`, `/focus`, `/message`, `/ignore`, `/report` and `/request`.
+- **Kits** — Archer, Bard, Builder, Diamond, Rogue, King and Starter are defined in [kits.yml](src/main/resources/kits.yml). Slots 0–35 are storage, 36–39 run from boots to helmet, and 40 is offhand. `/warden kits create <name> <seconds>` and `/warden kits edit <name>` copy the administrator's current inventory. A negative delay is treated as a long one-time cooldown. In-game kit overrides take precedence over the file.
+- **Player tools** — Try `/settings`, `/stats`, `/filter`, `/trade`, `/storage`, `/bottle`, `/lives`, `/f chat`, `/tl`, `/focus`, `/report`, `/shopkeeper`, `/duel`, `/crate` and `/envoy`.
 - **Signs** — On separate lines write `[Buy]` or `[Sell]`, a modern material, quantity and dollar price. For kit signs use `[Kit]` and the kit name. Use `[Elevator]` with `up` or `down`. Attach a wall sign marked `[Subclaim]` to a chest and list names or a role such as `captains`, `coleaders` or `leader`. The faction leader always has access.
 
 ## Events
@@ -37,33 +43,42 @@ Select two corners with `/wand` before setting an event area. Event regions incl
 | Dragon | `/dragon setspawn` in the End, `/dragon sethealth 600`, `/dragon start`, `/dragon tp` |
 | Mountains | `/mountain create ore` or `/mountain create glowstone`, then `/mountain time` or `/mountain respawn ore`. Each name identifies one snapshot. Select up to 32,768 blocks. Regeneration fills air. |
 | Schedules | `/schedule create Hill daily 18:30`, `/schedule next`, `/schedule delete <id>`. Set TIMEZONE in config.yml. |
-| Map timers | `/sotw start 2h`, `/sotw enable`, `/sotw hideplayers`. Create an EOTW KoTH first, then use `/eotw start 10m`. EOTW makes player factions raidable and disables safe zones. `/eotw stop` ends it. |
+| Map timers | `/sotw start 2h`, `/sotw enable`, `/sotw hideplayers`. Create an EOTW KoTH first, then use `/eotw start 10m`. EOTW makes player factions raidable and disables ordinary safe zones. Frontier spawn stays protected. `/eotw stop` ends it. |
 
-## Permissions and modes
+## New tools
+
+- **Mines** — Select a box with `/wand`, run `/mine create <name>` and confirm. Use `/mine edit <name>` to set the palette and timer.
+- **Crates** — Look at an empty chest, then use `/crate bind basic` or `/crate bind rare`. Issue keys with `/crate key <player> <type> <amount>`. Open one with `/crate open <type>`.
+- **Envoys** — Look at a solid floor block and use `/envoy add` or `/envoy remove`. Staff can start or stop an event manually. The default map includes six points on the protected PvP road.
+- **Markets** — Staff can create unlimited-stock merchants via Shopkeepers in the settings menu. Player stock is finite. A listing represents one whole stack. See [the map guide](FRONTIER.md) for buying, selling and trading.
+
+## Permissions
 
 | Permission | Grants |
 | --- | --- |
 | `warden.admin` | All plugin administration, including configuration reload and server controls |
-| `warden.staff` | Staff mode, freeze, inventory inspection, staff chat, chat moderation, notes, spy and vanish |
+| `warden.configure` | Trusted settings editor, including executable reward commands. Some world actions need the corresponding additional permission. |
+| `warden.mine.admin`, `warden.crate.admin`, `warden.envoy.admin` | Manage individual resource systems |
+| `warden.rank.scout`, `warden.rank.champion` | External rank assignments |
+| `warden.storage.5`, `warden.storage.6`, `warden.death.lightning` | Additional rows or permission-based kill effect |
+| `warden.staff` | Staff mode, freeze, inventory inspection, staff chat, chat moderation, notes and staff-mode visibility |
 | `warden.bypass` | Exemption from region and command restrictions |
 | `warden.f.admin` | System factions, claim overrides, forced membership and faction value edits |
 | `warden.events` or `warden.<event command>.admin` | All event management or one event command |
 | `warden.kit.admin`, `warden.kit.<name>` | Kit management and individual kit access |
 | `warden.sign`, `warden.mapkit.edit` | Shop and kit sign creation, map kit editing |
-| `warden.deathban`, `warden.lives.admin`, `warden.economy` | Deathban administration, lives administration, economy administration |
+| `warden.deathban`, `warden.lives.admin` | Deathban administration, lives administration |
 | `warden.deathban.30`, `warden.deathban.bypass`, `warden.logout.bypass` | Shorter deathban, exemption from deathban login checks, exemption from logout NPCs |
-| `warden.<command>` | Restricted utility commands such as `warden.fly`, `warden.setspawn`, `warden.give` and `warden.reboot` |
+| `warden.<command>` | Restricted utility commands such as `warden.viewdistance`, `warden.setslots` and `warden.setexit` |
 
 Keep privileged permissions limited to trusted operators. Staff mode stores the player's inventory and restores it on exit. The `/reboot` countdown requests a server shutdown. Automatic startup requires a server supervisor.
-
-HCF is the default. For the UHCF-style healing rule enable `UHCF.DISABLE_NATURAL_REGEN`. Enable `KITMAP_MODE.ENABLED` for KitMap access and kill rewards. Review reward commands before enabling them. Automatic item clearing defaults to off, and the King reward omits the legacy permissions-group change.
 
 ## Configuration and persistence
 
 - `/warden reload` rereads the configuration and kit definitions. Restart for storage, recipe or save-period changes.
 - The default JSON snapshot, or optional YAML snapshot, holds UUIDs, player records, faction data, areas, event state and inventory snapshots. The save interval defaults to 30 seconds. Warden keeps the previous file as a local `.bak`. Back up the entire plugin directory and world together while stopped. Avoid downgrading saved Minecraft items across versions.
 - MongoDB mode uses `DATASTORE: MONGO`, `MONGO_DATABASE`, a unique `MONGO_SERVER_ID` and the environment variable `WARDEN_MONGODB_URI`. One server owns each snapshot. A single MongoDB document holds the JSON payload and must fit the document size limit. A local JSON copy is also written. An existing remote record takes precedence at startup. Check for stale files before switching storage.
-- The optional Vault bridge exposes whole-dollar accounts for players who have joined. Use the server thread for transactions. Faction banks use the faction commands.
+- When Vault has no provider, the optional bridge exposes whole-dollar accounts for players who have joined. Use the server thread for transactions. Faction banks use the faction commands.
 
 ## Scope of this beta
 

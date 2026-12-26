@@ -329,6 +329,7 @@ final class Events extends Base {
       return true;
     }
     if (c.equals("mountain") && op.equals("time")) {
+      if (keys("mountains").isEmpty()) say(s, "No mountains configured.");
       for (String key : keys("mountains"))
         say(s, key + " • " + fmt(left("mountains." + key + ".next")));
       return true;
@@ -366,7 +367,20 @@ final class Events extends Base {
             case "mountain" -> keys("mountains").toString();
             default -> fmt(left(c));
           };
-      say(s, c + " • " + msg);
+      String label =
+          switch (c) {
+            case "killtheking" -> "Kill the King";
+            case "enderdragon" -> "Ender Dragon";
+            case "sotw", "eotw", "dtc" -> upper(c);
+            case "koth" -> "KoTH";
+            default -> Panel.pretty(c);
+          };
+      say(
+          s,
+          "&c&l"
+              + label
+              + " &8» &f"
+              + (msg.isBlank() || msg.equals("[]") ? "No entries yet." : msg));
       return true;
     }
     if (c.equals("reboot")) permit(s, "reboot");

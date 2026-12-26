@@ -1,0 +1,784 @@
+package io.github.snesseye.warden;
+
+import static io.github.snesseye.warden.Base.*;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.Material;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.AsyncPlayerChatEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+
+/** Holder identity, rather than a translated title, determines menu ownership. */
+final class Panel extends Base {
+  static final class Screen implements InventoryHolder {
+    final Inventory inv;
+    final Map<Integer, Consumer<ClickType>> clicks = new HashMap<>();
+    Runnable closed;
+    BiConsumer<Integer, ClickType> bottom;
+
+    Screen(String title, int rows) {
+      inv = Bukkit.createInventory(this, rows * 9, color("&8" + title));
+    }
+
+    @Override
+    public Inventory getInventory() {
+      return inv;
+    }
+
+    void action(int slot, ItemStack icon, Consumer<ClickType> click) {
+      inv.setItem(slot, icon);
+      clicks.put(slot, click);
+    }
+
+    void button(int slot, Material icon, String text, Runnable run, String... lore) {
+      action(slot, named(icon, "&f" + text, lore), click -> run.run());
+    }
+
+    void back(Runnable run) {
+      button(inv.getSize() - 9, Material.ARROW, "&7Back", run);
+    }
+
+    void show(Player p) {
+      p.openInventory(inv);
+    }
+  }
+
+  record Input(Consumer<String> send, Runnable cancel, long expires) {}
+
+  final Map<UUID, Input> prompts = new ConcurrentHashMap<>();
+
+  Panel(Warden w) {
+    super(w);
+  }
+
+  static boolean trusted(Player p) {
+    return admin(p) || p.hasPermission("warden.configure");
+  }
+
+  void guard(Player p, Runnable action) {
+    try {
+      if (p.isOnline()) action.run();
+    } catch (Denied | IllegalArgumentException ex) {
+      say(p, "&c" + ex.getMessage());
+    } catch (Exception ex) {
+      w.getLogger().log(java.util.logging.Level.SEVERE, "Panel error", ex);
+      say(p, "&cAction failed. Check the console.");
+    }
+  }
+
+  @EventHandler(priority = EventPriority.HIGHEST)
+  void click(InventoryClickEvent e) {
+    if (!(e.getInventory().getHolder() instanceof Screen menu)) return;
+    e.setCancelled(true);
+    if (!(e.getWhoClicked() instanceof Player p) || d.getBoolean(user(p) + "frozen")) return;
+    ClickType type = e.getClick();
+    if (!type.isLeftClick() && !type.isRightClick()) return;
+    int slot = e.getRawSlot(), index = e.getSlot();
+    if (slot < 0) return;
+    Bukkit.getScheduler()
+        .runTask(
+            w,
+            () ->
+                guard(
+                    p,
+                    () -> {
+                      if (p.getOpenInventory().getTopInventory().getHolder() != menu) return;
+                      if (slot >= menu.inv.getSize()) {
+                        if (menu.bottom != null && index >= 0 && index < 36)
+                          menu.bottom.accept(index, type);
+                      } else if (menu.clicks.containsKey(slot)) menu.clicks.get(slot).accept(type);
+                    }));
+  }
+
+  @EventHandler
+  void drag(InventoryDragEvent e) {
+    if (e.getInventory().getHolder() instanceof Screen) e.setCancelled(true);
+  }
+
+  @EventHandler
+  void close(InventoryCloseEvent e) {
+    if (e.getInventory().getHolder() instanceof Screen m && m.closed != null) m.closed.run();
+  }
+
+  @EventHandler
+  void quit(PlayerQuitEvent e) {
+    prompts.remove(e.getPlayer().getUniqueId());
+  }
+
+  @EventHandler(priority = EventPriority.LOWEST)
+  void input(AsyncPlayerChatEvent e) {
+    Player p = e.getPlayer();
+    Input in = prompts.remove(p.getUniqueId());
+    if (in == null) return;
+    e.setCancelled(true);
+    String value = e.getMessage().trim();
+    Bukkit.getScheduler()
+        .runTask(
+            w,
+            () ->
+                guard(
+                    p,
+                    () -> {
+                      if (value.equalsIgnoreCase("cancel") || in.expires < now()) in.cancel.run();
+                      else in.send.accept(value);
+                    }));
+  }
+
+  void prompt(Player p, String label, Consumer<String> send, Runnable cancel) {
+    p.closeInventory();
+    Input input = new Input(send, cancel, now() + 60);
+    prompts.put(p.getUniqueId(), input);
+    say(p, "&f" + label + "\n&7Type in chat within 60 seconds or type &fcancel&7.");
+    Bukkit.getScheduler()
+        .runTaskLater(
+            w,
+            () -> {
+              if (prompts.remove(p.getUniqueId(), input) && p.isOnline()) say(p, "Input expired.");
+            },
+            1200);
+  }
+
+  void shutdown() {
+    prompts.clear();
+    for (Player p : Bukkit.getOnlinePlayers())
+      if (p.getOpenInventory().getTopInventory().getHolder() instanceof Screen) p.closeInventory();
+  }
+
+  void confirm(Player p, String title, Runnable ok, Runnable back) {
+    Screen m = new Screen(title, 3);
+    m.button(
+        11,
+        Material.LIME_CONCRETE,
+        "&aConfirm",
+        () -> {
+          p.closeInventory();
+          ok.run();
+        });
+    m.button(15, Material.RED_CONCRETE, "&cCancel", back);
+    m.show(p);
+  }
+
+  static String pretty(String key) {
+    String s = low(key).replace('_', ' ');
+    return s.isBlank() ? "—" : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+  }
+
+  static String shortText(Object value) {
+    String v = String.valueOf(value);
+    return v.length() > 48 ? v.substring(0, 45) + "…" : v;
+  }
+
+  void command(Player p, String cmd, String args) {
+    var pluginCommand = w.getCommand(cmd);
+    check(pluginCommand != null, "Unavailable.");
+    p.closeInventory();
+    pluginCommand.execute(p, cmd, args.isBlank() ? new String[0] : args.trim().split(" +"));
+  }
+
+  void home(Player p) {
+    prompts.remove(p.getUniqueId());
+    Screen m = new Screen("Warden  ·  " + (w.uhcf() ? "UHCF" : "HCF"), 3);
+    m.button(
+        10,
+        Material.SHIELD,
+        "Faction",
+        () -> command(p, "f", party(p).isBlank() ? "help" : "show"),
+        "&7" + w.teams.display(party(p)));
+    m.button(11, Material.DIAMOND_CHESTPLATE, "Class kits", () -> kits(p));
+    m.button(12, Material.ENDER_CHEST, "Ender chest", () -> w.market.chest(p));
+    m.button(13, Material.EMERALD, "Market", () -> w.market.menu(p));
+    m.button(14, Material.TRIPWIRE_HOOK, "Crates & envoys", () -> w.rewards.menu(p, false));
+    m.button(15, Material.PAPER, "Statistics", () -> w.items.gui(p, false, user(p)));
+    m.button(16, Material.COMPARATOR, "My settings", () -> w.items.gui(p, true, user(p)));
+    m.button(
+        18,
+        Material.COMPASS,
+        "Return to spawn",
+        () -> {
+          check(w.market.available(p), "Unavailable.");
+          p.closeInventory();
+          w.combat.wait(p, w.combat.spawn(), 8, "spawn");
+        },
+        "&7Stand still for 8 seconds.");
+    m.button(20, Material.NETHER_STAR, "Ranks & daily rewards", () -> w.store.menu(p));
+    m.button(24, Material.GOLDEN_SWORD, "Duels", () -> w.duels.menu(p));
+    if (trusted(p)) m.button(22, Material.REDSTONE, "&cServer settings", () -> adminHome(p));
+    m.show(p);
+  }
+
+  void kits(Player p) {
+    List<String> names = new ArrayList<>(w.items.kits.keySet());
+    choose(
+        p,
+        "Class kits",
+        names,
+        Material.CHEST,
+        0,
+        n -> {
+          w.items.equip(p, n, false);
+          p.closeInventory();
+        },
+        () -> home(p));
+  }
+
+  void choose(
+      Player p,
+      String title,
+      List<String> options,
+      Material icon,
+      int page,
+      Consumer<String> choose,
+      Runnable back) {
+    Screen m = new Screen(title, 6);
+    int start = page * 45;
+    for (int i = start; i < Math.min(start + 45, options.size()); i++) {
+      String v = options.get(i);
+      m.button(i - start, icon, v, () -> choose.accept(v));
+    }
+    if (options.isEmpty()) m.inv.setItem(22, named(Material.PAPER, "&7Nothing here yet"));
+    m.back(back);
+    if (page > 0)
+      m.button(
+          48,
+          Material.ARROW,
+          "Previous",
+          () -> choose(p, title, options, icon, page - 1, choose, back));
+    if (start + 45 < options.size())
+      m.button(
+          50,
+          Material.ARROW,
+          "Next",
+          () -> choose(p, title, options, icon, page + 1, choose, back));
+    m.show(p);
+  }
+
+  void adminHome(Player p) {
+    permit(p, "configure");
+    prompts.remove(p.getUniqueId());
+    Screen m = new Screen("Warden  ·  Server settings", 4);
+    m.button(
+        10,
+        Material.GRASS_BLOCK,
+        "Mode &a" + (w.uhcf() ? "UHCF" : "HCF"),
+        () -> switchRule(p, "SERVER_MODE", w.uhcf() ? "HCF" : "UHCF"),
+        "&7Click to switch rules for everyone.");
+    m.button(
+        11,
+        Material.IRON_SWORD,
+        "Combat &a" + (w.legacy() ? "1.7" : "1.9+"),
+        () -> switchRule(p, "COMBAT_STYLE", w.legacy() ? "MODERN" : "LEGACY"),
+        "&71.7 rapid attacks or 1.9+ cooldowns");
+    m.button(12, Material.DIAMOND_PICKAXE, "Mines", () -> w.mines.menu(p));
+    m.button(13, Material.TRIPWIRE_HOOK, "Crates & envoys", () -> w.rewards.menu(p, true));
+    m.button(14, Material.EMERALD, "Shopkeepers", () -> w.market.shopAdmin(p));
+    m.button(15, Material.FILLED_MAP, "Claims & events", () -> tools(p));
+    m.button(16, Material.BOOK, "All settings", () -> files(p));
+    m.button(19, Material.PINK_DYE, "&cSystem color", () -> colors(p));
+    m.button(
+        25,
+        Material.NETHER_STAR,
+        "Store",
+        () -> browse(p, "config", "STORE", 0, () -> adminHome(p)));
+    m.button(
+        29,
+        Material.GOLDEN_HELMET,
+        "Ranks",
+        () -> browse(p, "config", "RANKS", 0, () -> adminHome(p)));
+    m.button(
+        33,
+        Material.GRASS_BLOCK,
+        "Frontier",
+        () -> browse(p, "config", "FRONTIER", 0, () -> adminHome(p)));
+    m.button(
+        34, Material.IRON_BARS, "Duels", () -> browse(p, "config", "DUELS", 0, () -> adminHome(p)));
+    m.button(
+        20,
+        Material.ENDER_PEARL,
+        "Pearls",
+        () -> browse(p, "config", "ENDER_PEARL", 0, () -> adminHome(p)));
+    m.button(
+        21,
+        Material.NETHER_STAR,
+        "Kill effects",
+        () -> browse(p, "config", "KILL_EFFECTS", 0, () -> adminHome(p)));
+    m.button(
+        22, Material.OAK_SIGN, "Sidebar", () -> browse(p, "scoreboard", "", 0, () -> adminHome(p)));
+    m.button(
+        23,
+        Material.ENDER_CHEST,
+        "Storage",
+        () -> browse(p, "config", "STORAGE", 0, () -> adminHome(p)));
+    m.button(
+        24,
+        Material.GOLD_INGOT,
+        "Trading",
+        () -> browse(p, "config", "TRADING", 0, () -> adminHome(p)));
+    m.back(() -> home(p));
+    m.button(31, Material.SPYGLASS, "Search settings", () -> search(p));
+    m.show(p);
+  }
+
+  void colors(Player p) {
+    Screen m = new Screen("System color", 3);
+    int slot = 1;
+    for (String dye :
+        List.of(
+            "BLACK",
+            "BLUE",
+            "GREEN",
+            "CYAN",
+            "BROWN",
+            "PURPLE",
+            "ORANGE",
+            "LIGHT_GRAY",
+            "GRAY",
+            "LIGHT_BLUE",
+            "LIME",
+            "CYAN",
+            "RED",
+            "PINK",
+            "YELLOW",
+            "WHITE")) {
+      String code = Integer.toHexString(slot - 1);
+      ChatColor tone = ChatColor.getByChar(code.charAt(0));
+      m.button(
+          slot++,
+          Material.valueOf(dye + "_DYE"),
+          tone + pretty(tone.name()),
+          () -> {
+            permit(p, "configure");
+            write("config", "SYSTEM_COLOR", code);
+            adminHome(p);
+          });
+    }
+    m.back(() -> adminHome(p));
+    m.show(p);
+  }
+
+  void switchRule(Player p, String key, String value) {
+    confirm(
+        p,
+        "Switch to " + value + "?",
+        () -> {
+          permit(p, "configure");
+          write("config", key, value);
+          all(pretty(key) + " &f" + value);
+          adminHome(p);
+        },
+        () -> adminHome(p));
+  }
+
+  void files(Player p) {
+    choose(
+        p,
+        "Configuration",
+        w.files.keySet().stream().sorted().toList(),
+        Material.BOOK,
+        0,
+        n -> browse(p, n, "", 0, () -> files(p)),
+        () -> adminHome(p));
+  }
+
+  void search(Player p) {
+    prompt(
+        p,
+        "Find a setting by name",
+        text -> {
+          List<String> found = new ArrayList<>();
+          for (var entry : w.files.entrySet())
+            for (String key : entry.getValue().getKeys(true))
+              if (low(key).replace('_', ' ').contains(low(text).replace('_', ' '))
+                  && !entry.getValue().isConfigurationSection(key))
+                found.add(entry.getKey() + "/" + key);
+          choose(
+              p,
+              "Search results",
+              found,
+              Material.PAPER,
+              0,
+              s -> {
+                String[] parts = s.split("/", 2);
+                edit(p, parts[0], parts[1], () -> adminHome(p));
+              },
+              () -> adminHome(p));
+        },
+        () -> adminHome(p));
+  }
+
+  void tools(Player p) {
+    permit(p, "configure");
+    Screen m = new Screen("Claims & events", 6);
+    Runnable back = () -> tools(p);
+    m.button(
+        10,
+        Material.GOLDEN_HOE,
+        "Selection wand",
+        () -> command(p, "wand", ""),
+        "&7Left and right click opposite corners.");
+    m.button(
+        11,
+        Material.WHITE_BANNER,
+        "Create system faction",
+        () -> ask(p, "Faction name", "f", "systemcreate ", back));
+    m.button(
+        12,
+        Material.MAP,
+        "Claim for faction",
+        () -> ask(p, "Faction name", "f", "claimfor ", back));
+    m.button(
+        13,
+        Material.BEACON,
+        "Toggle safe zone",
+        () -> ask(p, "System faction", "f", "safezone ", back));
+    m.button(14, Material.CLOCK, "SOTW", () -> ask(p, "Duration, e.g. 2h", "sotw", "start ", back));
+    m.button(
+        15,
+        Material.REDSTONE_BLOCK,
+        "EOTW",
+        () -> ask(p, "Duration, e.g. 10m", "eotw", "start ", back));
+    m.button(
+        16, Material.CHEST, "Edit event loot", () -> ask(p, "Reward name", "loot", "edit ", back));
+    String[] tasks = {
+      "koth create",
+      "koth area",
+      "koth start",
+      "koth stop",
+      "dtc set",
+      "dtc start",
+      "dtc stop",
+      "conquest setcapzone",
+      "conquest start",
+      "conquest stop",
+      "schedule create",
+      "killtheking start",
+      "enderdragon setspawn",
+      "enderdragon start",
+      "sotw stop",
+      "eotw stop",
+      "mapkit edit",
+      "warden kits create",
+      "warden kits edit",
+      "mountain create",
+      "mountain respawn"
+    };
+    for (int i = 0; i < tasks.length; i++) {
+      String task = tasks[i];
+      String[] parts = task.split(" ", 2);
+      boolean input =
+          task.startsWith("koth")
+              || task.startsWith("mountain")
+              || task.startsWith("warden")
+              || task.contains("setcapzone")
+              || task.startsWith("schedule")
+              || task.startsWith("killtheking");
+      m.button(
+          18 + i,
+          Material.PAPER,
+          pretty(task),
+          () -> {
+            if (input)
+              ask(
+                  p,
+                  task.equals("schedule create")
+                      ? "Event day time • Hill daily 17:00"
+                      : task.equals("warden kits create")
+                          ? "Kit name and delay in seconds"
+                          : "Enter name",
+                  parts[0],
+                  parts[1] + " ",
+                  back);
+            else command(p, parts[0], parts[1]);
+          });
+    }
+    m.back(() -> adminHome(p));
+    m.show(p);
+  }
+
+  void ask(Player p, String label, String cmd, String prefix, Runnable back) {
+    prompt(p, label, s -> command(p, cmd, prefix + s), back);
+  }
+
+  void browse(Player p, String file, String root, int page, Runnable back) {
+    permit(p, "configure");
+    var c = w.file(file);
+    var section = root.isEmpty() ? c : c.getConfigurationSection(root);
+    check(section != null, "Section changed. Reopen this menu.");
+    List<String> all = new ArrayList<>(section.getKeys(false));
+    int start = page * 45;
+    Runnable here = () -> browse(p, file, root, page, back);
+    Screen m =
+        new Screen(
+            pretty(file)
+                + "  ·  "
+                + (root.isEmpty() ? "Settings" : pretty(root.substring(root.lastIndexOf('.') + 1))),
+            6);
+    for (int i = start; i < Math.min(start + 45, all.size()); i++) {
+      String n = all.get(i), key = root.isEmpty() ? n : root + "." + n;
+      Object value = c.get(key);
+      if (value instanceof ConfigurationSection child)
+        m.button(
+            i - start,
+            Material.CHEST,
+            pretty(n),
+            () -> browse(p, file, key, 0, here),
+            "&7" + child.getKeys(false).size() + " settings");
+      else
+        m.action(
+            i - start,
+            named(
+                value instanceof Boolean b
+                    ? (b ? Material.LIME_DYE : Material.GRAY_DYE)
+                    : value instanceof List ? Material.WRITABLE_BOOK : Material.PAPER,
+                "&f" + pretty(n),
+                "&7" + shortText(value),
+                "&eClick to edit  &8•  &7Right-click for default"),
+            click -> {
+              if (click.isRightClick()) reset(p, file, key, here);
+              else edit(p, file, key, here);
+            });
+    }
+    m.back(back);
+    if (page > 0)
+      m.button(48, Material.ARROW, "Previous", () -> browse(p, file, root, page - 1, back));
+    m.inv.setItem(
+        49,
+        named(
+            Material.BOOK, "&7Page " + (page + 1) + " of " + Math.max(1, (all.size() + 44) / 45)));
+    if (start + 45 < all.size())
+      m.button(50, Material.ARROW, "Next", () -> browse(p, file, root, page + 1, back));
+    m.show(p);
+  }
+
+  void reset(Player p, String file, String key, Runnable back) {
+    try (var stream = w.getResource(file + ".yml")) {
+      Object value =
+          YamlConfiguration.loadConfiguration(
+                  new InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8))
+              .get(key);
+      check(value != null, "No built-in default.");
+      confirm(
+          p,
+          "Restore default?",
+          () -> {
+            permit(p, "configure");
+            write(file, key, value);
+            back.run();
+          },
+          back);
+    } catch (IOException ex) {
+      throw new Denied("Could not read defaults.");
+    }
+  }
+
+  void edit(Player p, String file, String key, Runnable back) {
+    permit(p, "configure");
+    Object old = w.file(file).get(key);
+    Consumer<Object> update =
+        next -> {
+          permit(p, "configure");
+          check(
+              Objects.equals(old, w.file(file).get(key)),
+              "Changed by another administrator. Reopen the menu.");
+          write(file, key, next);
+          back.run();
+        };
+    if (old instanceof Boolean b) {
+      update.accept(!b);
+      return;
+    }
+    if (old instanceof List<?> list) {
+      listEdit(p, key, list.stream().map(Object::toString).toList(), 0, update, back);
+      return;
+    }
+    List<String> options =
+        switch (key) {
+          case "STORE.MODE" -> List.of("FREE", "TEBEX");
+          case "COMBAT_STYLE" -> List.of("MODERN", "LEGACY");
+          case "SERVER_MODE" -> List.of("HCF", "UHCF");
+          case "KILL_EFFECTS.EFFECT" -> List.of("LIGHTNING", "SOUL", "HEARTS");
+          case "DATASTORE" -> List.of("JSON", "YAML", "MONGO");
+          default -> List.of();
+        };
+    if (!options.isEmpty()) {
+      choose(
+          p,
+          pretty(key),
+          options,
+          Material.LEVER,
+          0,
+          choice -> confirm(p, "Use " + choice + "?", () -> update.accept(choice), back),
+          back);
+      return;
+    }
+    prompt(p, key + " &7• " + shortText(old), s -> update.accept(parse(old, s)), back);
+  }
+
+  void listEdit(
+      Player p, String key, List<String> list, int page, Consumer<Object> update, Runnable back) {
+    Screen m = new Screen("Edit list", 6);
+    int start = page * 45;
+    for (int i = start; i < Math.min(start + 45, list.size()); i++) {
+      int index = i;
+      m.action(
+          i - start,
+          named(
+              Material.PAPER,
+              "&f" + shortText(list.get(i)),
+              "&7Click to change • Right-click to remove"),
+          click -> {
+            List<String> copy = new ArrayList<>(list);
+            if (click.isRightClick())
+              confirm(
+                  p,
+                  "Remove entry?",
+                  () -> {
+                    copy.remove(index);
+                    update.accept(copy);
+                  },
+                  back);
+            else
+              prompt(
+                  p,
+                  list.get(index),
+                  s -> {
+                    copy.set(index, s);
+                    update.accept(copy);
+                  },
+                  back);
+          });
+    }
+    if (page > 0)
+      m.button(
+          48, Material.ARROW, "Previous", () -> listEdit(p, key, list, page - 1, update, back));
+    if (start + 45 < list.size())
+      m.button(50, Material.ARROW, "Next", () -> listEdit(p, key, list, page + 1, update, back));
+    m.button(
+        49,
+        Material.LIME_DYE,
+        "Add entry",
+        () ->
+            prompt(
+                p,
+                "New entry for " + key,
+                s -> {
+                  List<String> copy = new ArrayList<>(list);
+                  copy.add(s);
+                  update.accept(copy);
+                },
+                back));
+    m.back(back);
+    m.show(p);
+  }
+
+  static Object parse(Object old, String input) {
+    if (old instanceof Integer) return num(input, -100000000, 100000000);
+    if (old instanceof Number) {
+      double v = Double.parseDouble(input);
+      check(Double.isFinite(v) && Math.abs(v) <= 100000000, "Invalid number.");
+      return v;
+    }
+    check(!input.isBlank(), "Enter a value.");
+    return input.equals("<empty>") ? "" : input;
+  }
+
+  static void validate(String key, Object value) {
+    if (key.equals("SYSTEM_COLOR"))
+      check(value.toString().matches("[0-9a-f]"), "Use a Minecraft color code.");
+    if (key.equals("FRONTIER.GLASS"))
+      check(mat(value.toString()).name().endsWith("GLASS"), "Use a glass block.");
+    if (key.equals("FRONTIER.ORE_WEIGHTS")) Mines.palette((List<?>) value);
+    if (key.equals("TIMEZONE")) ZoneId.of(value.toString());
+    if (key.endsWith("INVENTORY_SIZE")) {
+      int n = (int) value;
+      check(n > 0 && n <= 54 && n % 9 == 0, "Use 9, 18, 27, 36, 45 or 54.");
+    }
+    if (key.endsWith(".MATERIAL") || key.endsWith(".material")) mat(value.toString());
+    if (key.endsWith(".SLOT")) num(value.toString(), 1, key.startsWith("STAFF") ? 9 : 54);
+    if (key.endsWith(".ROWS")) num(value.toString(), 3, 6);
+    if (key.equals("COMBAT_STYLE"))
+      check(Set.of("LEGACY", "MODERN").contains(value.toString()), "Select a combat style.");
+
+    if (key.equals("MINES.PALETTE")) Mines.palette((List<?>) value);
+    if (key.endsWith(".REWARDS")) Rewards.pool((List<?>) value);
+    if (value instanceof Number n
+        && (key.contains("INTERVAL")
+            || key.endsWith("SECONDS")
+            || key.endsWith("DURATION")
+            || key.endsWith("COUNTDOWN")
+            || key.endsWith("COOLDOWN")
+            || key.endsWith("DISTANCE")
+            || key.endsWith("STEP")
+            || key.endsWith("PRICE"))) check(n.doubleValue() >= 0, "Must be non-negative.");
+  }
+
+  void write(String file, String key, Object value) {
+    var c = w.file(file);
+    Object before = c.get(key);
+    Path target = w.getDataFolder().toPath().resolve(file + ".yml"),
+        tmp = target.resolveSibling(file + ".tmp");
+    try {
+      validate(key, value);
+      c.set(key, value);
+      if (file.equals("config"))
+        for (String category :
+            List.of(
+                "PLAYER_SETTINGS.SETTINGS", "STAFF_MODE_ITEMS", "STATS_COMMAND.INVENTORY_ITEMS")) {
+          int max =
+              category.startsWith("STAFF")
+                  ? 9
+                  : c.getInt(category.split("[.]")[0] + ".INVENTORY_SIZE");
+          for (String name : keys(c, category))
+            num(c.getString(category + "." + name + ".SLOT"), 1, max);
+        }
+      if (file.equals("kits")) w.items.load();
+      c.save(tmp.toFile());
+      Files.copy(
+          target, target.resolveSibling(file + ".yml.bak"), StandardCopyOption.REPLACE_EXISTING);
+      Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+      if (file.equals("config")) w.reloadConfig();
+      Base.accent = w.getConfig().getString("SYSTEM_COLOR", "c");
+      Base.stamps = w.getConfig().getBoolean("CHAT_FORMAT.TIMESTAMPS", true);
+      Base.zone = ZoneId.of(w.getConfig().getString("TIMEZONE"));
+      Base.prefix = w.file("language").getString("PREFIX");
+      if (key.equals("COMBAT_STYLE")) w.fighting.sync();
+    } catch (Exception e) {
+      c.set(key, before);
+      if (file.equals("kits")) w.items.load();
+      throw new Denied("Setting unchanged. " + e.getMessage());
+    }
+  }
+
+  @Override
+  boolean command(CommandSender s, String c, String[] a) {
+    return false;
+  }
+}

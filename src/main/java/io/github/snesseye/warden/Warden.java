@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -25,6 +26,25 @@ public final class Warden extends JavaPlugin {
   Social social;
   Utilities util;
   Rules rules;
+  Panel panel;
+  Fighting fighting;
+  Preview preview;
+  Mines mines;
+  Rewards rewards;
+  Market market;
+  Wallet wallet;
+  Realm realm;
+  Duels duels;
+  Store store;
+
+  boolean legacy() {
+    return getConfig().getString("COMBAT_STYLE", "MODERN").equalsIgnoreCase("LEGACY");
+  }
+
+  boolean uhcf() {
+    return getConfig().getString("SERVER_MODE", "HCF").equalsIgnoreCase("UHCF");
+  }
+
   List<Base> modules = List.of();
   private Storage storage;
   private boolean loaded;
@@ -35,7 +55,7 @@ public final class Warden extends JavaPlugin {
     return files.get(name);
   }
 
-  private void configure() throws Exception {
+  void configure() throws Exception {
     var next = new HashMap<String, YamlConfiguration>();
     for (String n :
         List.of(
@@ -44,12 +64,35 @@ public final class Warden extends JavaPlugin {
       if (!f.exists()) saveResource(f.getName(), false);
       var y = new YamlConfiguration();
       y.load(f);
+      try (var stream = getResource(n + ".yml")) {
+        var defaults =
+            YamlConfiguration.loadConfiguration(
+                new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+        if (n.equals("scoreboard") && !y.contains("HEADERS")) {
+          java.nio.file.Files.copy(
+              f.toPath(),
+              f.toPath().resolveSibling("scoreboard.previous.yml"),
+              java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+          y = defaults;
+          y.save(f);
+        } else {
+          for (String path : defaults.getKeys(true))
+            if (!defaults.isConfigurationSection(path) && !y.contains(path))
+              y.set(path, defaults.get(path));
+        }
+      }
       next.put(n, y);
     }
     ZoneId.of(next.get("config").getString("TIMEZONE", "UTC"));
     reloadConfig();
     files.putAll(next);
-    Base.prefix = file("language").getString("PREFIX", "&3Warden &7");
+    Base.prefix =
+        file("language")
+            .getString("PREFIX", "&3Warden &7")
+            .replace("&8[&3&lWarden&8] &7", "&c&lWarden &8» &7");
+    Base.accent = getConfig().getString("SYSTEM_COLOR", "c");
+    Base.stamps = getConfig().getBoolean("CHAT_FORMAT.TIMESTAMPS", true);
+    Base.zone = ZoneId.of(getConfig().getString("TIMEZONE", "UTC"));
   }
 
   @Override
@@ -58,6 +101,8 @@ public final class Warden extends JavaPlugin {
     try {
       configure();
       storage = new Storage(getDataFolder().toPath(), getConfig());
+      realm = new Realm(this);
+      realm.worlds();
       storage.load(data);
       teams = new Factions(this);
       combat = new Combat(this);
@@ -66,11 +111,33 @@ public final class Warden extends JavaPlugin {
       social = new Social(this);
       util = new Utilities(this);
       rules = new Rules(this);
-      modules = List.of(teams, combat, events, items, social, util, rules);
+      panel = new Panel(this);
+      preview = new Preview(this);
+      fighting = new Fighting(this);
+      mines = new Mines(this);
+      rewards = new Rewards(this);
+      store = new Store(this);
+      duels = new Duels(this);
+      market = new Market(this);
+      wallet = Wallet.open(this);
+      modules =
+          List.of(
+              panel, realm, duels, store, preview, fighting, mines, rewards, market, teams, combat,
+              events, items, social, rules, util);
       for (var module : modules) Bukkit.getPluginManager().registerEvents(module, this);
       items.load();
+      realm.start();
       rules.recipes();
-      if (Bukkit.getPluginManager().isPluginEnabled("Vault")) VaultBridge.register(this);
+      fighting.sync();
+      Bukkit.getScheduler()
+          .runTaskTimer(
+              this,
+              () -> {
+                for (var p : Bukkit.getOnlinePlayers()) social.board(p, false);
+              },
+              2,
+              2);
+      Bukkit.getScheduler().runTaskTimer(this, mines::fill, 1, 1);
       loaded = true;
       Bukkit.getOnlinePlayers().forEach(combat::join);
       Bukkit.getScheduler()
@@ -111,6 +178,10 @@ public final class Warden extends JavaPlugin {
         () -> {
           try {
             storage.write(snapshot);
+            if (realm.main != null) {
+              var marker = getDataFolder().toPath().resolve("frontier.built");
+              if (!java.nio.file.Files.exists(marker)) java.nio.file.Files.createFile(marker);
+            }
           } catch (Exception e) {
             getLogger().log(java.util.logging.Level.SEVERE, "Could not save state", e);
           }
@@ -124,6 +195,14 @@ public final class Warden extends JavaPlugin {
       for (var p : Bukkit.getOnlinePlayers())
         if (p.getOpenInventory().getTopInventory().getHolder() instanceof Items.Menu)
           p.closeInventory();
+      duels.close();
+      realm.close();
+      market.shutdown();
+      panel.shutdown();
+      for (var p : Bukkit.getOnlinePlayers()) {
+        preview.discard(p);
+        fighting.apply(p, false);
+      }
       social.close();
       combat.close();
       rules.close();
@@ -144,10 +223,28 @@ public final class Warden extends JavaPlugin {
     String c = command.getName();
     try {
       if (c.equals("warden")) {
+        if (arg(a, 0).equalsIgnoreCase("fulfill")) {
+          store.fulfill(s, a);
+          return true;
+        }
+        if (a.length == 0 && s instanceof org.bukkit.entity.Player p) {
+          panel.home(p);
+          return true;
+        }
+        if (arg(a, 0).equalsIgnoreCase("admin")) {
+          panel.adminHome(player(s));
+          return true;
+        }
+        if (arg(a, 0).equalsIgnoreCase("kits")) {
+          if (a.length == 1 && s instanceof org.bukkit.entity.Player p) panel.kits(p);
+          else items.command(s, "loadout", Arrays.copyOfRange(a, 1, a.length));
+          return true;
+        }
         if (arg(a, 0).equalsIgnoreCase("reload")) {
           items.permit(s, "admin");
           configure();
           items.load();
+          fighting.sync();
           say(s, "Configuration reloaded.");
         } else
           say(
@@ -160,7 +257,7 @@ public final class Warden extends JavaPlugin {
                   + items.keys("teams").size()
                   + " factions • "
                   + items.keys("players").size()
-                  + " players\n&b/f help &7• &b/settings &7• &b/kit list &7• &b/pvp time");
+                  + " players\n&b/f help &7• &b/settings &7• &b/warden kits &7• &b/pvp time");
         return true;
       }
       for (Base module : modules) if (module.command(s, c, a)) return true;
@@ -178,19 +275,66 @@ public final class Warden extends JavaPlugin {
 
   @Override
   public List<String> onTabComplete(CommandSender s, Command command, String alias, String[] a) {
+    if (a.length == 2) {
+      String k = low(a[0]);
+      Collection<String> options =
+          switch (command.getName()) {
+            case "warden" -> k.equals("kits") ? items.kits.keySet() : List.of();
+            case "mine" -> mines.areas.keySet();
+            case "crate" -> k.equals("key") ? null : rewards.types();
+            case "koth" -> items.keys("koths");
+            case "f" ->
+                Set.of("join", "show", "ally", "unally", "claimfor").contains(k)
+                    ? items.keys("teams")
+                    : null;
+            case "shopkeeper" -> items.keys("shops");
+            default -> null;
+          };
+      if (options != null) return options.stream().filter(x -> x.startsWith(low(a[1]))).toList();
+    }
     if (a.length == 1) {
       Collection<String> choices =
           switch (command.getName()) {
-            case "f" -> Arrays.asList(Factions.HELP.split(" "));
-            case "kit" -> items.kits.keySet();
-            case "warden" -> List.of("reload", "status");
+            case "f" ->
+                Arrays.asList(
+                    ("help "
+                            + Factions.HELP
+                            + ((admin(s) || s.hasPermission("warden.f.admin"))
+                                ? " " + Factions.ADMIN
+                                : ""))
+                        .split(" "));
+            case "pvp" -> List.of("enable", "time");
+            case "lives" -> List.of("check", "send", "revive");
+            case "schedule" -> List.of("next", "create", "delete");
+            case "filter" -> List.of("toggle", "add", "remove", "clear");
+            case "notes" -> List.of("list", "add", "remove");
+            case "deathban" -> List.of("check", "revive", "rollback");
+            case "sotw" -> List.of("enable", "hideplayers", "start", "stop");
+            case "eotw" -> List.of("start", "stop");
+            case "loot" -> List.of("view", "edit", "setamount");
+            case "servermode" -> List.of("hcf", "uhcf");
+            case "combatstyle" -> List.of("legacy", "modern");
+            case "mine" -> List.of("list", "create", "reset", "remove", "tp", "edit");
+            case "envoy" -> List.of("info", "add", "remove", "start", "stop", "flare");
+            case "crate" -> List.of("open", "key", "bind", "unbind", "preview");
+            case "shopkeeper" -> List.of("create", "admin", "list", "remove", "edit");
+            case "duel" -> List.of("accept", "leave", "deny");
+            case "trade" -> List.of("accept", "deny", "cancel");
+            case "warden" -> List.of("reload", "status", "admin", "kits");
             case "koth" ->
                 List.of(
                     "list", "create", "area", "start", "stop", "end", "tp", "loot", "settime",
                     "remove");
             default -> null;
           };
-      if (choices != null) return choices.stream().filter(x -> x.startsWith(low(a[0]))).toList();
+      if (choices != null) {
+        var ret = new java.util.ArrayList<>(choices);
+        if (command.getName().equals("trade") || command.getName().equals("duel"))
+          for (var p : Bukkit.getOnlinePlayers())
+            if (p != s && (!(s instanceof org.bukkit.entity.Player v) || v.canSee(p)))
+              ret.add(p.getName());
+        return ret.stream().filter(x -> low(x).startsWith(low(a[0]))).toList();
+      }
     }
     return null;
   }

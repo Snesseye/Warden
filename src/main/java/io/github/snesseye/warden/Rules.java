@@ -133,7 +133,8 @@ final class Rules extends Base {
   void place(BlockPlaceEvent e) {
     Block b = e.getBlock();
     Player p = e.getPlayer();
-    if (blocked(p, b, true)
+    if (w.mines.area(b.getLocation()) != null
+        || blocked(p, b, true)
         || protectedPvp(p)
             && w.getConfig()
                 .getStringList("PVP_PROTECTION.DISABLED_ITEMS")
@@ -154,6 +155,12 @@ final class Rules extends Base {
   void mine(BlockBreakEvent e) {
     Block b = e.getBlock();
     Player p = e.getPlayer();
+    if (w.realm.harvest(e)) return;
+    String mine = w.mines.area(b.getLocation());
+    if (mine != null) {
+      if (w.social.locked(p) || !w.mines.publicOre(b, mine)) e.setCancelled(true);
+      return;
+    }
     if (w.events.core(e)) return;
     if (blocked(p, b, false)) {
       e.setCancelled(true);
@@ -304,19 +311,19 @@ final class Rules extends Base {
     String k = user(p) + "balance";
     if (a[0].equals("[buy]")) {
       check(
-          d.getInt(k) >= price && p.getInventory().firstEmpty() >= 0,
+          w.wallet.money(p) >= price && p.getInventory().firstEmpty() >= 0,
           "Check balance and inventory space.");
-      add(k, -price);
+      w.wallet.adjust(p, -price);
       give(p, item);
     } else {
       check(
-          d.getInt(k) + price <= cfg("MAX_BALANCE")
+          w.wallet.money(p) + price <= cfg("MAX_BALANCE")
               && p.getInventory().containsAtLeast(item, item.getAmount()),
           "Check balance or items.");
+      w.wallet.adjust(p, price);
       p.getInventory().removeItem(item);
-      add(k, price);
     }
-    say(p, "Balance $" + d.getInt(k));
+    say(p, "Balance $" + w.wallet.display(p));
   }
 
   ItemStack crowbar(int sp, int portal) {
@@ -515,6 +522,11 @@ final class Rules extends Base {
 
   @EventHandler(ignoreCancelled = true)
   void spawn(CreatureSpawnEvent e) {
+    if (e.getEntity() instanceof org.bukkit.entity.Monster
+        && (w.realm.inside(e.getLocation()) || e.getLocation().getWorld() == w.realm.end)) {
+      e.setCancelled(true);
+      return;
+    }
     if (e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.CUSTOM) return;
     String n = e.getEntityType().name();
     boolean spawner = e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.SPAWNER;
@@ -575,7 +587,8 @@ final class Rules extends Base {
 
   @EventHandler(ignoreCancelled = true)
   void regen(EntityRegainHealthEvent e) {
-    if (on("UHCF.DISABLE_NATURAL_REGEN")
+    if (w.uhcf()
+        && on("UHCF.DISABLE_NATURAL_REGEN")
         && e.getEntity() instanceof Player
         && e.getRegainReason() == EntityRegainHealthEvent.RegainReason.SATIATED)
       e.setCancelled(true);
@@ -668,8 +681,12 @@ final class Rules extends Base {
                         .contains(x.getType().getKey().getKey())))
       for (LivingEntity q : e.getAffectedEntities())
         if (q instanceof Player p
-            && (safe(p.getLocation()) || protectedPvp(p) || protectedPvp(a) || team(p, a)))
-          e.setIntensity(p, 0);
+            && !w.duels.playing(p)
+            && (safe(a.getLocation())
+                || safe(p.getLocation())
+                || protectedPvp(p)
+                || protectedPvp(a)
+                || team(p, a))) e.setIntensity(p, 0);
   }
 
   @Override

@@ -19,9 +19,34 @@ final class VaultBridge extends AbstractEconomy {
     plugin = w;
   }
 
-  static void register(Warden w) {
-    Bukkit.getServicesManager()
-        .register(Economy.class, new VaultBridge(w), w, ServicePriority.Normal);
+  static Wallet connect(Warden w) {
+    Economy provider = Bukkit.getServicesManager().load(Economy.class);
+    if (provider == null) {
+      Bukkit.getServicesManager()
+          .register(Economy.class, new VaultBridge(w), w, ServicePriority.Lowest);
+      return new Wallet(w);
+    }
+    w.getLogger().info("Using Vault economy " + provider.getName());
+    return new Wallet(w) {
+      @Override
+      double money(org.bukkit.entity.Player p) {
+        return provider.getBalance(p);
+      }
+
+      @Override
+      void adjust(org.bukkit.entity.Player p, int delta) {
+        check(
+            provider.isEnabled()
+                && money(p) + delta >= 0
+                && (delta <= 0 || money(p) + delta <= cfg("MAX_BALANCE")),
+            "Check your balance or account limit.");
+        EconomyResponse result =
+            delta < 0
+                ? provider.withdrawPlayer(p, -(double) delta)
+                : provider.depositPlayer(p, delta);
+        check(result.transactionSuccess(), "Transaction refused by " + provider.getName());
+      }
+    };
   }
 
   public boolean isEnabled() {

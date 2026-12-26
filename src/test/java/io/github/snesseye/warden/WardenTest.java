@@ -90,7 +90,7 @@ class WardenTest {
         List.of("classes", "config", "kits", "language", "limiters", "plugin", "scoreboard", "tab"))
       assertFalse(file(f).getKeys(false).isEmpty());
     assertEquals("Warden", file("plugin").getString("name"));
-    assertEquals(117, keys(file("plugin"), "commands").size());
+    assertEquals(72, keys(file("plugin"), "commands").size());
   }
 
   @ParameterizedTest
@@ -146,5 +146,88 @@ class WardenTest {
       }
     assertEquals(32, kits.getInt("starter.slots.0.amount"));
     assertEquals("STRONG_HEALING", kits.getString("archer.slots.3.potion"));
+  }
+
+  @Test
+  void timerFormat() {
+    assertEquals("0.1s", Social.countdown(1));
+    assertEquals("14.2s", Social.countdown(14200));
+  }
+
+  @Test
+  void previewChunkEdges() {
+    for (int n : new int[] {-33, -32, -17, -16, -1, 0, 15, 16}) assertTrue(Preview.seam(n));
+    for (int n : new int[] {-31, -2, 1, 14, 17}) assertFalse(Preview.seam(n));
+  }
+
+  @Test
+  void legacyWeaponDamage() {
+    assertEquals(8, Fighting.weapon("DIAMOND_SWORD"));
+    assertEquals(7, Fighting.weapon("IRON_SWORD"));
+    assertEquals(6, Fighting.weapon("STONE_SWORD"));
+    assertEquals(5, Fighting.weapon("GOLDEN_SWORD"));
+    assertEquals(7, Fighting.weapon("DIAMOND_AXE"));
+    assertEquals(1, Fighting.weapon("AIR"));
+  }
+
+  @Test
+  void rulesAndStore() throws Exception {
+    var c = file("config");
+    assertEquals("FREE", c.getString("STORE.MODE"));
+    assertTrue(c.getBoolean("FRONTIER.ENABLED"));
+    assertTrue(c.getBoolean("DUELS.ENABLED"));
+    assertTrue(c.getBoolean("UHCF.DISABLE_NATURAL_REGEN"));
+    assertEquals("MODERN", c.getString("COMBAT_STYLE"));
+    for (String n : keys(c, "RANKS")) {
+      String k = "RANKS." + n + ".";
+      assertTrue(c.getInt(k + "ROWS") > c.getInt("STORAGE.ROWS"));
+      assertTrue(keys(c, "CRATES.TYPES").contains(c.getString(k + "KEY")));
+      assertFalse(c.getStringList(k + "KIT").isEmpty());
+    }
+  }
+
+  @Test
+  void mineVolume() {
+    assertEquals(200, Mines.volume(new Box("world", -5, 5, 0, 4, 6, 9)));
+    assertThrows(Denied.class, () -> Mines.volume(new Box("world", 0, -64, 0, 300, 200, 300)));
+  }
+
+  @Test
+  void commandSurface() throws Exception {
+    var p = file("plugin");
+    var names = new java.util.HashSet<String>();
+    for (String n : keys(p, "commands")) {
+      assertTrue(names.add(n));
+      for (String a : p.getStringList("commands." + n + ".aliases")) assertTrue(names.add(a));
+    }
+    assertTrue(
+        java.util.Collections.disjoint(
+            names,
+            List.of(
+                "spawn",
+                "setspawn",
+                "message",
+                "msg",
+                "ec",
+                "enderchest",
+                "kit",
+                "kits",
+                "balance",
+                "eco",
+                "pay",
+                "feed",
+                "heal",
+                "vanish",
+                "tp",
+                "teleport",
+                "item",
+                "give",
+                "fly",
+                "god",
+                "speed",
+                "repair",
+                "helpop",
+                "broadcast",
+                "workbench")));
   }
 }

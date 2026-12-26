@@ -52,8 +52,9 @@ final class Combat extends Base {
 
   void wait(Player p, Location to, int delay, String type) {
     check(!tagged(p) && !d.getBoolean(user(p) + "frozen"), lang("COMBAT"));
-    waiting.put(id(p), new Pending(p.getLocation(), to, now() + delay, type));
-    say(p, lang("TELEPORT").replace("<time>", fmt(delay)));
+    waiting.put(
+        id(p), new Pending(p.getLocation(), to, System.currentTimeMillis() + delay * 1000L, type));
+    say(p, lang(type.equals("logout") ? "LOGOUT" : "TELEPORT").replace("<time>", fmt(delay)));
   }
 
   void cancel(Player p) {
@@ -106,12 +107,22 @@ final class Combat extends Base {
     d.set(u + "name", p.getName());
     d.set("names." + low(p.getName()), id(p));
     d.set(u + "seen", now());
+    if (w.realm.main != null
+        && (first || d.getBoolean(u + "inArena") || w.duels.arena(p.getLocation())))
+      Bukkit.getScheduler()
+          .runTask(
+              w,
+              () -> {
+                if (p.isOnline() && p.teleport(spawn())) d.set(u + "inArena", null);
+              });
     if (first) {
       d.set(u + "balance", cfg("DEFAULT_BALANCE.PLAYER"));
       d.set(u + "lives", cfg("DEFAULT_LIVES"));
       if (!on("KITMAP_MODE.ENABLED")) timer(u + "pvp", cfg("PVP_PROTECTION.DURATION"));
       if (on("KITS.FIRST_JOIN_KIT_ENABLED"))
         w.items.equip(p, low(w.getConfig().getString("KITS.FIRST_JOIN_KIT")), true);
+      if (w.realm.main != null && !p.getInventory().contains(Material.IRON_PICKAXE))
+        give(p, new ItemStack(Material.IRON_PICKAXE));
     }
     Zombie z = loggers.remove(id(p));
     if (z != null) {
@@ -241,7 +252,12 @@ final class Combat extends Base {
     }
     cancel(p);
     String dest = w.teams.territory(l);
-    if (!dest.equals(w.teams.territory(e.getFrom()))) say(p, "Entering " + dest);
+    if (!dest.equals(w.teams.territory(e.getFrom())))
+      direct(
+          p,
+          lang("LAND")
+              .replace("<from>", w.teams.land(p, e.getFrom()))
+              .replace("<to>", w.teams.land(p, l)));
   }
 
   @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -249,13 +265,10 @@ final class Combat extends Base {
     if (e.getTo() == null) return;
     Player p = e.getPlayer();
     Location l = e.getTo();
-    if (e.getCause() == PlayerTeleportEvent.TeleportCause.ENDER_PEARL
-        && on("ENDERPEARL_GLITCH_FIX_ENABLED")
-        && (!l.getBlock().isPassable() || !l.clone().add(0, 1, 0).getBlock().isPassable())) {
-      e.setCancelled(true);
+    if (e.getCause() == PlayerTeleportEvent.TeleportCause.ENDER_PEARL && !w.fighting.landing(e))
       return;
-    }
-    if (dim(l.getWorld()).equals("END")
+    if (!w.duels.arena(l)
+        && dim(l.getWorld()).equals("END")
         && (tagged(p) && on("COMBAT_TAG.DISABLE_END_ENTRY")
             || protectedPvp(p) && on("PVP_PROTECTION.DISABLE_END_ENTRY"))) {
       e.setCancelled(true);
@@ -267,7 +280,11 @@ final class Combat extends Base {
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   void damage(EntityDamageEvent e) {
     if (!(e.getEntity() instanceof Player p)) return;
-    if (d.getBoolean(user(p) + "god")
+    if (w.duels.playing(p)) {
+      w.duels.damage(e, p);
+      return;
+    }
+    if (p.isInvulnerable()
         || d.getBoolean(user(p) + "frozen")
         || w.social.modding(p)
         || safe(p.getLocation())
@@ -285,7 +302,8 @@ final class Combat extends Base {
                   ? owner
                   : source instanceof TNTPrimed t && t.getSource() instanceof Player a ? a : null;
       if (attacker != null && attacker != p) {
-        if (safe(attacker.getLocation())
+        if (w.duels.playing(attacker)
+            || safe(attacker.getLocation())
             || team(p, attacker)
             || !on("FACTION_PLAYER.ALLY_FRIENDLY_FIRE") && w.teams.allied(party(p), party(attacker))
             || protectedPvp(p)
@@ -293,6 +311,8 @@ final class Combat extends Base {
             || d.getBoolean(user(attacker) + "frozen")
             || w.social.modding(attacker)
             || d.getBoolean(user(attacker) + "vanish")) {
+          if (team(p, attacker) || w.teams.allied(party(p), party(attacker)))
+            direct(attacker, lang("FRIENDLY").replace("<player>", p.getName()));
           e.setCancelled(true);
           return;
         }
@@ -301,6 +321,7 @@ final class Combat extends Base {
           cancel(a);
         }
         w.items.hit(p, attacker, hit);
+        w.fighting.armor(p, hit);
       }
     }
     cancel(p);
@@ -308,14 +329,17 @@ final class Combat extends Base {
 
   @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   void pearl(ProjectileLaunchEvent e) {
-    if (e.getEntity() instanceof EnderPearl pearl
-        && pearl.getShooter() instanceof Player p
-        && on("ENDER_PEARL.COOLDOWN_ENABLED")) {
+    if (e.getEntity() instanceof EnderPearl pearl && pearl.getShooter() instanceof Player p) {
       String k = user(p) + "pearl";
-      if (left(k) > 0 || d.getBoolean(user(p) + "frozen")) {
+      if (w.social.locked(p)
+          || on("ENDER_PEARL.BLOCK_PEARLS_IN_SPAWN") && safe(p.getLocation())
+          || on("ENDER_PEARL.COOLDOWN_ENABLED") && left(k) > 0) {
         e.setCancelled(true);
-        say(p, "Pearl cooldown " + fmt(left(k)));
-      } else timer(k, cfg("ENDER_PEARL.COOLDOWN_TIME"));
+        say(p, left(k) > 0 ? "Pearl cooldown " + fmt(left(k)) : "Pearls are disabled here.");
+        return;
+      }
+      pearl.setVelocity(
+          pearl.getVelocity().multiply(Math.clamp(val("ENDER_PEARL.VELOCITY"), 0.5, 2)));
     }
   }
 
@@ -391,6 +415,7 @@ final class Combat extends Base {
   void death(PlayerDeathEvent e) {
     Player p = e.getEntity(), killer = p.getKiller();
     String u = user(p);
+    if (w.duels.death(e)) return;
     int minutes = cfg("DEATHBAN.DEFAULT_BAN_TIME");
     for (String k : keys(w.getConfig(), "DEATHBAN.BAN_TIMES"))
       if (p.hasPermission(w.getConfig().getString("DEATHBAN.BAN_TIMES." + k)))
@@ -424,8 +449,7 @@ final class Combat extends Base {
       e.setDroppedExp(0);
     }
     if (killer != null) w.items.trophy(p, killer, e.getDrops());
-    if (on("LIGHTNING_EFFECT_ON_DEATH") && !d.getBoolean(u + "off.lightning"))
-      p.getWorld().strikeLightningEffect(p.getLocation());
+    w.fighting.kill(p, killer);
     if (left(u + "ban") > 0 && !p.hasPermission("warden.deathban.bypass"))
       Bukkit.getScheduler()
           .runTask(
@@ -439,6 +463,10 @@ final class Combat extends Base {
   @EventHandler
   void respawn(PlayerRespawnEvent e) {
     e.setRespawnLocation(spawn());
+    if (d.getBoolean(user(e.getPlayer()) + "inArena")) {
+      d.set(user(e.getPlayer()) + "inArena", null);
+      return;
+    }
     if (!on("KITMAP_MODE.ENABLED") && !d.getBoolean("endgame"))
       timer(user(e.getPlayer()) + "pvp", cfg("PVP_PROTECTION.DURATION"));
   }
@@ -453,7 +481,7 @@ final class Combat extends Base {
         d.set(u + "restoreUntil", null);
       }
       Pending t = waiting.get(id(p));
-      if (t == null || t.until > now()) continue;
+      if (t == null || t.until > System.currentTimeMillis()) continue;
       waiting.remove(id(p));
       if (tagged(p) || !same(t.start, p.getLocation())) continue;
       if (t.end == null) {
@@ -472,40 +500,11 @@ final class Combat extends Base {
         z = arg(a, 2),
         u = s instanceof Player p ? user(p) : "";
     switch (c) {
-      case "spawn" -> wait(player(s), spawn(), cfg("KITMAP_MODE.SPAWN_TELEPORT_DELAY"), "spawn");
       case "logout" -> wait(player(s), null, cfg("LOGOUT_DELAY"), "logout");
       case "pvp" -> {
         player(s);
         if (op.equals("enable")) d.set(u + "pvp", null);
         say(s, "PvP protection " + fmt(left(u + "pvp")));
-      }
-      case "balance" -> {
-        String q = x.isEmpty() ? user(player(s)) : find(x);
-        say(s, d.getString(q + "name") + " • $" + d.getInt(q + "balance"));
-      }
-      case "pay" -> {
-        Player p = player(s), q = online(x);
-        change(d, u + "balance", user(q) + "balance", amount(y), cfg("MAX_BALANCE"));
-        say(q, p.getName() + " sent you $" + y);
-        say(p, "Sent $" + y);
-      }
-      case "experience", "economy" -> {
-        permit(s, c);
-        boolean xp = c.equals("experience");
-        String k = find(y) + "balance";
-        int v = num(z, 0, 100000000);
-        int before = xp ? online(y).getLevel() : d.getInt(k);
-        int result =
-            switch (op) {
-              case "give", "add" -> before + v;
-              case "remove", "take" -> before - v;
-              case "set" -> v;
-              default -> throw new Denied("Use add, remove or set.");
-            };
-        check(result >= 0 && result <= cfg("MAX_BALANCE"), "Outside allowed range.");
-        if (xp) online(y).setLevel(result);
-        else d.set(k, result);
-        say(s, y + " • " + result);
       }
       case "deathban", "revive" -> {
         permit(s, "deathban");
@@ -554,6 +553,9 @@ final class Combat extends Base {
             Set.of("pvp", "combat", "apple", "gapple", "pearl", "rankrevive").contains(n),
             "Unknown timer.");
         timer(find(x) + n, z.equals("0") ? 0 : time(z));
+        if (n.equals("pearl") && Bukkit.getPlayerExact(x) != null)
+          online(x)
+              .setCooldown(Material.ENDER_PEARL, (int) Math.min(72000, left(find(x) + n) * 20));
         say(s, "Timer updated.");
       }
       case "setreclaim" -> {
