@@ -21,6 +21,9 @@ import org.bukkit.event.player.PlayerQuitEvent;
 final class Preview extends Base {
   record View(Map<Location, String> blocks, long expires) {}
 
+  record Inspection(String team, Location origin) {}
+
+  final Map<UUID, Inspection> inspecting = new HashMap<>();
   final Map<UUID, View> views = new HashMap<>();
 
   Preview(Warden w) {
@@ -28,6 +31,7 @@ final class Preview extends Base {
   }
 
   void clear(Player p) {
+    inspecting.remove(p.getUniqueId());
     var old = views.remove(p.getUniqueId());
     if (old != null)
       for (Location l : old.blocks.keySet())
@@ -38,6 +42,82 @@ final class Preview extends Base {
 
   static boolean seam(int n) {
     return Math.floorMod(n, 16) == 0 || Math.floorMod(n, 16) == 15;
+  }
+
+  void claims(Player p, String team) {
+    clear(p);
+    if (!on("CLAIM_PREVIEW.ENABLED")) return;
+    outline(p, team, now() + Math.max(3, cfg("CLAIM_PREVIEW.SECONDS")), true);
+  }
+
+  void outline(Player p, String team, long expires, boolean announce) {
+    Location here = p.getLocation();
+    Map<Location, String> blocks = new LinkedHashMap<>();
+    int cx = here.getBlockX(), cz = here.getBlockZ();
+    Factions.Box nearest = null;
+    long distance = Long.MAX_VALUE;
+    for (var entry : w.teams.claims.entrySet()) {
+      if (!entry.getValue().equals(team)) continue;
+      var b = entry.getKey();
+      if (!here.getWorld().getName().equals(b.world())) continue;
+      long dx = Math.clamp(cx, b.x(), b.X()) - cx, dz = Math.clamp(cz, b.z(), b.Z()) - cz;
+      if (dx * dx + dz * dz < distance) {
+        nearest = b;
+        distance = dx * dx + dz * dz;
+      }
+      if (Math.abs(dx) > 64 || Math.abs(dz) > 64) continue;
+      for (int x = Math.max(b.x(), cx - 64); x <= Math.min(b.X(), cx + 64); x++)
+        for (int z : new int[] {b.z(), b.Z()})
+          surface(here, blocks, x, z, x == b.x() || x == b.X(), seam(x));
+      for (int z = Math.max(b.z() + 1, cz - 64); z <= Math.min(b.Z() - 1, cz + 64); z++)
+        for (int x : new int[] {b.x(), b.X()}) surface(here, blocks, x, z, false, seam(z));
+    }
+    if (nearest == null) {
+      if (announce) say(p, "No claims in this world.");
+      return;
+    }
+    if (announce)
+      say(
+          p,
+          "&7Claim &f"
+              + nearest.x()
+              + ", "
+              + nearest.z()
+              + " &7to &f"
+              + nearest.X()
+              + ", "
+              + nearest.Z()
+              + (blocks.isEmpty()
+                  ? " &7• Move closer to the boundary to see glass."
+                  : " &7• Glass visible only to you."));
+    inspecting.put(p.getUniqueId(), new Inspection(team, here));
+    views.put(p.getUniqueId(), new View(blocks, expires));
+    render(p, blocks);
+  }
+
+  // Project stored X/Z bounds at the viewer's elevation. Do not fetch unexplored chunks.
+  void surface(
+      Location here, Map<Location, String> blocks, int x, int z, boolean corner, boolean seam) {
+    World world = here.getWorld();
+    if (blocks.size() >= 2048
+        || Math.abs(x - here.getBlockX()) > 64
+        || Math.abs(z - here.getBlockZ()) > 64
+        || !world.isChunkLoaded(x >> 4, z >> 4)) return;
+    int base = Math.clamp(here.getBlockY() - 1, world.getMinHeight(), world.getMaxHeight() - 2);
+    int y = base;
+    if (world.getBlockAt(x, y, z).getType().isSolid()) {
+      while (y < Math.min(world.getMaxHeight() - 2, base + 8)
+          && world.getBlockAt(x, y + 1, z).getType().isSolid()) y++;
+      if (y == base + 8) y = base;
+    } else {
+      while (y > Math.max(world.getMinHeight(), base - 8)
+          && !world.getBlockAt(x, y, z).getType().isSolid()) y--;
+      if (!world.getBlockAt(x, y, z).getType().isSolid()) y = base;
+    }
+    blocks.put(new Location(world, x, y, z), corner ? "CORNERS" : seam ? "CHUNKS" : "EDGES");
+    if (corner)
+      for (int i = 1; i <= 2 && y + i < world.getMaxHeight(); i++)
+        blocks.put(new Location(world, x, y + i, z), "CORNERS");
   }
 
   void show(Player p, Location[] sel) {
@@ -99,6 +179,11 @@ final class Preview extends Base {
         && world.isChunkLoaded(x >> 4, z >> 4)) blocks.put(new Location(world, x, y, z), k);
   }
 
+  void invalidateClaims() {
+    for (Player p : Bukkit.getOnlinePlayers())
+      if (inspecting.containsKey(p.getUniqueId())) clear(p);
+  }
+
   void discard(Player p) {
     clear(p);
     w.teams.selections.remove(id(p));
@@ -125,7 +210,15 @@ final class Preview extends Base {
       View v = views.get(p.getUniqueId());
       if (v != null) {
         if (v.expires <= now()) clear(p);
-        else if (now() % 4 == 0) render(p, v.blocks);
+        else {
+          Inspection check = inspecting.get(p.getUniqueId());
+          if (check != null
+              && (check.origin.getWorld() != p.getWorld()
+                  || check.origin.distanceSquared(p.getLocation()) >= 16)) {
+            clear(p);
+            outline(p, check.team, v.expires, false);
+          } else if (now() % 4 == 0) render(p, v.blocks);
+        }
       }
     }
   }

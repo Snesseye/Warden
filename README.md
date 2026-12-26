@@ -1,8 +1,8 @@
 # Warden
 
-A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay described by the supplied Lazarus 0.4.2 resources. It has 72 top-level commands, seven converted kits, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
+A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay described by the supplied Lazarus 0.4.2 resources. It has 72 top-level commands, seven kits per mode, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
 
-[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.1.0-beta.2) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
+[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.1.0-beta.3) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
 
 [Map and store setup](FRONTIER.md) · [Vapor comparison](VAPOR.md)
 
@@ -20,13 +20,31 @@ A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay de
 - `/combatstyle legacy` enables rapid attacks, adjusts old tool and weapon damage, Sharpness, Strength, armor reduction, food healing and knockback, and disables sweeping and shields. Right-clicking a sword gives a short guard. Native hurt immunity remains. Modern clients have different animations, movement, collision and hit processing, so this is a server-side approximation of 1.7.
 - `/combatstyle modern` removes the Warden attack speed modifier and restores native attack cooldowns. Both modes retain the separate HCF rules for timers, abilities and PvP protection.
 
+In **/warden admin → Legacy knockback**, the default COMBO profile applies 0.36 horizontal push and 0.35 lift to a stationary grounded target. A fresh sprint adds 0.22 forward and 0.02 up. Reset sprint between hits to earn that bonus again. Airborne lift is capped at 0.32 and reduced further high above the attacker. The CLASSIC setting restores the prior legacy calculation. Modern combat leaves knockback to the server.
+
+## Kits and healing
+
+Use `/warden kits` to right-click a preview or left-click to equip a kit. Players need the associated permission unless KitMap grants access. `/mapkit` shows the current map preview. `/daily` grants the rank bundle and keys. Staff can open **/warden admin → Kit settings** to edit either profile or change the UHCF apple cooldown.
+
+| Default UHCF kit | Regular golden apples |
+| --- | ---: |
+| Starter | 2 |
+| Builder | 4 |
+| Archer, Bard, Rogue | 6 |
+| Diamond | 8 |
+| King | 12 |
+
+Switching mode changes future grants and previews. It leaves issued items and existing kit cooldowns in place. UHCF kits exclude drinkable, splash and lingering potions. The normal apple cooldown in UHCF starts at five seconds and is tracked separately from HCF. Survival items and unrelated loot are unaffected.
+
+Warden keeps the supplied HCF kit data and class equipment. The [HCF Diamond guide](https://hcf-wiki.com/index.php/Diamond_class) covers the frontline role. [Build UHC player loadouts](https://www.badlion.net/forum/thread/94696) informed the rod, bucket, block and golden apple choices. Some [UHCF servers](https://www.planetminecraft.com/server/ultra-hardcore-factions/) allow both healing potions and apples. The potion-free kits and quantities above are Warden defaults.
+
 ## Play
 
-- **Factions** — Start with `/f help`, `/f create <name>`, `/f invite <player>` and `/f join <name>`. Fund claims with `/f deposit 100`. Use `/f claim`, select two corners and confirm with a sneak-left-click or `/f claim confirm`. Right-click air to reset. Set a home inside the claim. Use `/f map` for nearby bounds.
-- **Death and DTR** — A solo faction starts with 1.1 deaths till raidable. At zero DTR the claim opens to enemies. The default freeze lasts 45 minutes. Standard deathbans last 180 minutes. A banned player with a life can reconnect twice within 30 seconds to spend one. Staff can use `/deathban check|revive|rollback <player>`. A rollback needs an empty inventory and an unexpired snapshot. Check for dropped items first.
+- **Factions** — Start with `/f help`, `/f create <name>`, `/f invite <player>` and `/f join <name>`. Fund claims with `/f deposit 100`. Use `/f claim`, select two corners and confirm with a sneak-left-click or `/f claim confirm`. Right-click air to reset. Set a home inside the claim. Use `/f map` for nearby bounds. Use `/f show` for your faction or `/f show <faction>` for another. Unaffiliated players can stand inside a claim and use `/f show`. Each viewer sees glass along nearby edges for 90 seconds by default. Light blue marks edges, lime marks corners and yellow marks chunk seams. The outline follows the viewer and never edits terrain. The saved claim covers the full height of its X/Z footprint.
+- **Death and DTR** — A solo faction starts with 1.1 deaths till raidable. At zero or positive DTR, members retain control of the claim. Outsiders, including allies, cannot build, break blocks or use containers. Only negative DTR opens a player claim to raiding. Protection returns at zero. Independent restrictions such as PvP timers, public regions and server explosion rules still apply. The default freeze lasts 45 minutes. Standard deathbans last 180 minutes. A banned player with a life can reconnect twice within 30 seconds to spend one. Staff can use `/deathban check|revive|rollback <player>`. A rollback needs an empty inventory and an unexpired snapshot. Check for dropped items first.
 - **Combat** — New players receive PvP protection. Use `/pvp time` or `/pvp enable`. Damage cancels warmups. A combat disconnect leaves a temporary zombie wearing the player's armor. Use `/logout` outside combat.
 - **Classes** — Equip full leather for Archer, golden armor for Bard, iron for Miner or chainmail for Rogue. Class warmups, limits, passive effects, Bard energy costs, clickable items and Miner rewards are configurable. Use `/minereffect` to see thresholds.
-- **Kits** — Archer, Bard, Builder, Diamond, Rogue, King and Starter are defined in [kits.yml](src/main/resources/kits.yml). Slots 0–35 are storage, 36–39 run from boots to helmet, and 40 is offhand. `/warden kits create <name> <seconds>` and `/warden kits edit <name>` copy the administrator's current inventory. A negative delay is treated as a long one-time cooldown. In-game kit overrides take precedence over the file.
+- **Kits** — Archer, Bard, Builder, Diamond, Rogue, King and Starter are defined in [kits.yml](src/main/resources/kits.yml) and [uhcf-kits.yml](src/main/resources/uhcf-kits.yml). Slots 0–35 are storage, 36–39 run from boots to helmet, and 40 is offhand. `/warden kits create <name> <seconds>` and `/warden kits edit <name>` copy the administrator's current inventory. A negative delay is treated as a long one-time cooldown. In-game kit overrides take precedence over the file for the active mode. Extra HCF kit names carry over to UHCF unless removed or overridden there. When converting an extra kit, Warden replaces its potion supply with six apples if the kit has no regular apples.
 - **Player tools** — Try `/settings`, `/stats`, `/filter`, `/trade`, `/storage`, `/bottle`, `/lives`, `/f chat`, `/tl`, `/focus`, `/report`, `/shopkeeper`, `/duel`, `/crate` and `/envoy`.
 - **Signs** — On separate lines write `[Buy]` or `[Sell]`, a modern material, quantity and dollar price. For kit signs use `[Kit]` and the kit name. Use `[Elevator]` with `up` or `down`. Attach a wall sign marked `[Subclaim]` to a chest and list names or a role such as `captains`, `coleaders` or `leader`. The faction leader always has access.
 
@@ -43,7 +61,7 @@ Select two corners with `/wand` before setting an event area. Event regions incl
 | Dragon | `/dragon setspawn` in the End, `/dragon sethealth 600`, `/dragon start`, `/dragon tp` |
 | Mountains | `/mountain create ore` or `/mountain create glowstone`, then `/mountain time` or `/mountain respawn ore`. Each name identifies one snapshot. Select up to 32,768 blocks. Regeneration fills air. |
 | Schedules | `/schedule create Hill daily 18:30`, `/schedule next`, `/schedule delete <id>`. Set TIMEZONE in config.yml. |
-| Map timers | `/sotw start 2h`, `/sotw enable`, `/sotw hideplayers`. Create an EOTW KoTH first, then use `/eotw start 10m`. EOTW makes player factions raidable and disables ordinary safe zones. Frontier spawn stays protected. `/eotw stop` ends it. |
+| Map timers | `/sotw start 2h`, `/sotw enable`, `/sotw hideplayers`. Create an EOTW KoTH first, then use `/eotw start 10m`. EOTW disables ordinary safe zones and retains the negative DTR rule. Frontier spawn stays protected. `/eotw stop` ends it. |
 
 ## New tools
 
@@ -62,7 +80,7 @@ Select two corners with `/wand` before setting an event area. Event regions incl
 | `warden.rank.scout`, `warden.rank.champion` | External rank assignments |
 | `warden.storage.5`, `warden.storage.6`, `warden.death.lightning` | Additional rows or permission-based kill effect |
 | `warden.staff` | Staff mode, freeze, inventory inspection, staff chat, chat moderation, notes and staff-mode visibility |
-| `warden.bypass` | Exemption from region and command restrictions |
+| `warden.bypass` | Bypass system region and command restrictions. Player claims still require membership or negative DTR. |
 | `warden.f.admin` | System factions, claim overrides, forced membership and faction value edits |
 | `warden.events` or `warden.<event command>.admin` | All event management or one event command |
 | `warden.kit.admin`, `warden.kit.<name>` | Kit management and individual kit access |
@@ -75,6 +93,7 @@ Keep privileged permissions limited to trusted operators. Staff mode stores the 
 
 ## Configuration and persistence
 
+- Chat, territory and combat messages omit timestamps, including on upgrades with the old timestamp setting. The sidebar retains its timers. Identical unsafe pearl landing alerts are limited to one every two seconds per player.
 - `/warden reload` rereads the configuration and kit definitions. Restart for storage, recipe or save-period changes.
 - The default JSON snapshot, or optional YAML snapshot, holds UUIDs, player records, faction data, areas, event state and inventory snapshots. The save interval defaults to 30 seconds. Warden keeps the previous file as a local `.bak`. Back up the entire plugin directory and world together while stopped. Avoid downgrading saved Minecraft items across versions.
 - MongoDB mode uses `DATASTORE: MONGO`, `MONGO_DATABASE`, a unique `MONGO_SERVER_ID` and the environment variable `WARDEN_MONGODB_URI`. One server owns each snapshot. A single MongoDB document holds the JSON payload and must fit the document size limit. A local JSON copy is also written. An existing remote record takes precedence at startup. Check for stale files before switching storage.

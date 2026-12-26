@@ -243,8 +243,7 @@ final class Social extends Base {
                               "CHAT_FORMAT." + (t.isEmpty() ? "FORMAT" : "FORMAT_WITH_FACTION"))
                       : "<displayName> &7› ";
               String msg =
-                  color(stamp())
-                      + color(
+                  color(
                           fmt.replace("<displayName>", w.store.badge(p) + p.getDisplayName())
                               .replace("<faction>", w.teams.display(t)))
                       + text;
@@ -307,7 +306,7 @@ final class Social extends Base {
     for (String name : List.of("combat", "pearl", "pvp", "archer", "apple", "gapple", "warm")) {
       if (name.equals("apple") && !on("GOLDEN_APPLE.NORMAL.ON_SCOREBOARD")
           || name.equals("gapple") && !on("GOLDEN_APPLE.ENCHANTED.ON_SCOREBOARD")) continue;
-      timerLine(timers, name, millis(u + name));
+      timerLine(timers, name, millis(u + (name.equals("apple") ? w.combat.appleTimer() : name)));
     }
     Combat.Pending wait = w.combat.waiting.get(id(p));
     if (wait != null) timerLine(timers, wait.type(), wait.until() - System.currentTimeMillis());

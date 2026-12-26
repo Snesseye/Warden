@@ -29,7 +29,7 @@ The spawn claim covers X and Z from −39 through 39. The road begins at the sou
 
 ## Server settings
 
-Use `/warden admin` as an operator. **All settings** opens the eight bundled files. Search by setting name. Left-click a scalar to edit it, right-click to restore its default, and use the list editor for weighted rewards. Text and numeric values are entered in chat. Type `cancel` to go back or `<empty>` to clear a string. Validated changes create a backup before replacing the file.
+Use `/warden admin` as an operator. **All settings** opens the nine bundled files. Search by setting name. Left-click a scalar to edit it, right-click to restore its default, and use the list editor for weighted rewards. Text and numeric values are entered in chat. Type `cancel` to go back or `<empty>` to clear a string. Validated changes create a backup before replacing the file.
 
 The system color changes the primary accent, including the sidebar, plugin prefix, rank and timer headings. Distinct status, faction, pearl and event colors stay readable. Set the footer and map name under Sidebar. The default footer matches the supplied example. Replace it with your own host before opening the server.
 

@@ -17,6 +17,55 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class WardenTest {
   @Test
+  void onlyNegativePlayerClaimsOpen() {
+    assertFalse(Factions.raidable(false, 1.1));
+    assertFalse(Factions.raidable(false, 0));
+    assertFalse(Factions.raidable(false, -0.0));
+    assertTrue(Factions.raidable(false, -.001));
+    assertFalse(Factions.raidable(true, -.5));
+  }
+
+  @Test
+  void profiles() throws Exception {
+    var ultra = file("uhcf-kits");
+    var normal = file("kits");
+    assertEquals(normal.getKeys(false), ultra.getKeys(false));
+    for (String name : ultra.getKeys(false)) {
+      String root = name + ".slots.";
+      boolean apple = false;
+      for (String slot : keys(ultra, name + ".slots")) {
+        var id = ultra.getString(root + slot + ".material");
+        assertFalse(id.contains("POTION"));
+        if (id.equals("GOLDEN_APPLE")) apple = true;
+      }
+      assertTrue(apple, name);
+      for (int i = 36; i <= 39; i++)
+        assertEquals(
+            normal.getString(root + i + ".material"),
+            ultra.getString(root + i + ".material"),
+            name);
+    }
+    assertFalse(file("config").contains("CHAT_FORMAT.TIMESTAMPS"));
+  }
+
+  @Test
+  void horizontalAndLift() {
+    var kb = new Fighting.Combo(.36, .35, .22, .02, .30, .39, .32, .45);
+    var still = new org.bukkit.util.Vector();
+    var ahead = new org.bukkit.util.Vector(0, 0, 2);
+    var plain = kb.motion(still, ahead, 0, false, 0, true, 0);
+    assertEquals(.36, plain.getZ(), .00001);
+    assertEquals(.35, plain.getY(), .00001);
+    var sprint = kb.motion(still, ahead, 0, true, 0, true, 0);
+    assertEquals(.58, sprint.getZ(), .00001);
+    assertEquals(.37, sprint.getY(), .00001);
+    assertEquals(.32, kb.motion(sprint, ahead, 0, false, 0, false, 1).getY(), .00001);
+    assertEquals(.12, kb.motion(sprint, ahead, 0, false, 0, false, 2).getY(), .00001);
+    assertEquals(.66, kb.motion(still, still, 0, false, 1, true, 0).getZ(), .00001);
+    assertEquals(0, still.length());
+  }
+
+  @Test
   void transferIsAtomic() {
     var state = new YamlConfiguration();
     state.set("a", 200);
@@ -87,8 +136,16 @@ class WardenTest {
   @Test
   void resourcesLoad() throws Exception {
     for (String f :
-        List.of("classes", "config", "kits", "language", "limiters", "plugin", "scoreboard", "tab"))
-      assertFalse(file(f).getKeys(false).isEmpty());
+        List.of(
+            "classes",
+            "config",
+            "kits",
+            "uhcf-kits",
+            "language",
+            "limiters",
+            "plugin",
+            "scoreboard",
+            "tab")) assertFalse(file(f).getKeys(false).isEmpty());
     assertEquals("Warden", file("plugin").getString("name"));
     assertEquals(72, keys(file("plugin"), "commands").size());
   }

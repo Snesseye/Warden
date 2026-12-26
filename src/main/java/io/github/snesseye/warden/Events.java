@@ -256,7 +256,7 @@ final class Events extends Base {
         d.set("players." + id + ".pvp", null);
         if (on("EOTW_TIMER.CLEAR_DEATHBANS_ON_START")) d.set("players." + id + ".ban", null);
       }
-      all("&cEOTW started. All factions are raidable.");
+      all("&cEOTW started. Claims still follow faction DTR.");
       if (d.contains("koths.eotw.area") && !d.getBoolean("koths.eotw.running")) start("eotw");
     }
     if (d.contains("reboot") && left("reboot") == 0) {

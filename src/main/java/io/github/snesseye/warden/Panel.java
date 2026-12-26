@@ -236,18 +236,73 @@ final class Panel extends Base {
   }
 
   void kits(Player p) {
-    List<String> names = new ArrayList<>(w.items.kits.keySet());
-    choose(
-        p,
-        "Class kits",
-        names,
-        Material.CHEST,
-        0,
-        n -> {
-          w.items.equip(p, n, false);
-          p.closeInventory();
-        },
-        () -> home(p));
+    kits(p, 0);
+  }
+
+  void kits(Player p, int page) {
+    String mode = w.items.mode();
+    var entries = new ArrayList<>(w.items.kits().entrySet());
+    Screen m = new Screen(mode + "  ·  Class kits", entries.size() <= 7 ? 3 : 6);
+    int start = page * 45;
+    for (int i = start; i < Math.min(start + 45, entries.size()); i++) {
+      var entry = entries.get(i);
+      String name = entry.getKey();
+      var kit = entry.getValue();
+      Material icon =
+          switch (name) {
+            case "archer" -> Material.BOW;
+            case "diamond" -> Material.DIAMOND_CHESTPLATE;
+            case "bard" -> Material.GOLDEN_HELMET;
+            case "rogue" -> Material.GOLDEN_SWORD;
+            case "builder" -> Material.DIAMOND_PICKAXE;
+            case "king" -> Material.NETHER_STAR;
+            case "starter" -> Material.COOKED_BEEF;
+            default -> Material.CHEST;
+          };
+      int apples = 0, potions = 0;
+      for (var item : kit.contents())
+        if (item != null) {
+          if (Items.potion(item.getType())) potions += item.getAmount();
+          if (item.getType() == Material.GOLDEN_APPLE) apples += item.getAmount();
+        }
+      String healing =
+          apples > 0
+              ? "&6" + apples + " golden apples"
+              : potions > 0 ? "&d" + potions + " potions" : "&7Utility kit";
+      m.action(
+          entries.size() <= 7 ? i + 10 : i - start,
+          named(
+              icon,
+              "&f" + pretty(name),
+              healing,
+              "&7Left-click to claim",
+              "&7Right-click to preview"),
+          click -> {
+            if (!mode.equals(w.items.mode())) {
+              kits(p);
+              return;
+            }
+            if (click.isRightClick()) {
+              var current = w.items.kits().get(name);
+              if (current == null) {
+                kits(p);
+                return;
+              }
+              Screen view = new Screen(mode + "  ·  " + pretty(name), 6);
+              for (int j = 0; j < current.contents().length; j++)
+                view.inv.setItem(j, current.contents()[j]);
+              view.back(() -> kits(p, page));
+              view.show(p);
+            } else {
+              w.items.equip(p, name, false);
+              p.closeInventory();
+            }
+          });
+    }
+    m.back(() -> home(p));
+    if (page > 0) m.button(48, Material.ARROW, "Previous", () -> kits(p, page - 1));
+    if (start + 45 < entries.size()) m.button(50, Material.ARROW, "Next", () -> kits(p, page + 1));
+    m.show(p);
   }
 
   void choose(
@@ -290,7 +345,16 @@ final class Panel extends Base {
         Material.GRASS_BLOCK,
         "Mode &a" + (w.uhcf() ? "UHCF" : "HCF"),
         () -> switchRule(p, "SERVER_MODE", w.uhcf() ? "HCF" : "UHCF"),
-        "&7Click to switch rules for everyone.");
+        "&7HCF • Potion kits",
+        "&7UHCF • Golden apple kits",
+        "&7Existing inventory stays untouched.");
+    m.button(28, Material.CHEST, "Kit settings", () -> kitSettings(p));
+    m.button(
+        32,
+        Material.SLIME_BALL,
+        "Legacy knockback",
+        () -> browse(p, "config", "LEGACY", 0, () -> adminHome(p)),
+        "&7Applies in legacy combat only.");
     m.button(
         11,
         Material.IRON_SWORD,
@@ -344,6 +408,28 @@ final class Panel extends Base {
         () -> browse(p, "config", "TRADING", 0, () -> adminHome(p)));
     m.back(() -> home(p));
     m.button(31, Material.SPYGLASS, "Search settings", () -> search(p));
+    m.show(p);
+  }
+
+  void kitSettings(Player p) {
+    permit(p, "configure");
+    Screen m = new Screen("Kit settings", 3);
+    m.button(
+        11,
+        Material.SPLASH_POTION,
+        "HCF kits",
+        () -> browse(p, "kits", "", 0, () -> kitSettings(p)));
+    m.button(
+        13,
+        Material.GOLDEN_APPLE,
+        "UHCF kits",
+        () -> browse(p, "uhcf-kits", "", 0, () -> kitSettings(p)));
+    m.button(
+        15,
+        Material.CLOCK,
+        "Healing & cooldowns",
+        () -> browse(p, "config", "UHCF", 0, () -> kitSettings(p)));
+    m.back(() -> adminHome(p));
     m.show(p);
   }
 
@@ -622,6 +708,7 @@ final class Panel extends Base {
     List<String> options =
         switch (key) {
           case "STORE.MODE" -> List.of("FREE", "TEBEX");
+          case "LEGACY.KNOCKBACK_PROFILE" -> List.of("COMBO", "CLASSIC");
           case "COMBAT_STYLE" -> List.of("MODERN", "LEGACY");
           case "SERVER_MODE" -> List.of("HCF", "UHCF");
           case "KILL_EFFECTS.EFFECT" -> List.of("LIGHTNING", "SOUL", "HEARTS");
@@ -716,6 +803,8 @@ final class Panel extends Base {
     if (key.equals("FRONTIER.GLASS"))
       check(mat(value.toString()).name().endsWith("GLASS"), "Use a glass block.");
     if (key.equals("FRONTIER.ORE_WEIGHTS")) Mines.palette((List<?>) value);
+    if (key.startsWith("LEGACY.COMBO.") && value instanceof Number number)
+      check(number.doubleValue() >= 0 && number.doubleValue() <= 1, "Use a value between 0 and 1.");
     if (key.equals("TIMEZONE")) ZoneId.of(value.toString());
     if (key.endsWith("INVENTORY_SIZE")) {
       int n = (int) value;
@@ -747,6 +836,8 @@ final class Panel extends Base {
         tmp = target.resolveSibling(file + ".tmp");
     try {
       validate(key, value);
+      if (file.equals("uhcf-kits") && key.endsWith(".material"))
+        check(!Items.potion(mat(value.toString())), "Use a golden apple for UHCF.");
       c.set(key, value);
       if (file.equals("config"))
         for (String category :
@@ -759,20 +850,18 @@ final class Panel extends Base {
           for (String name : keys(c, category))
             num(c.getString(category + "." + name + ".SLOT"), 1, max);
         }
-      if (file.equals("kits")) w.items.load();
+      if (file.equals("kits") || file.equals("uhcf-kits")) w.items.load();
       c.save(tmp.toFile());
       Files.copy(
           target, target.resolveSibling(file + ".yml.bak"), StandardCopyOption.REPLACE_EXISTING);
       Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
       if (file.equals("config")) w.reloadConfig();
       Base.accent = w.getConfig().getString("SYSTEM_COLOR", "c");
-      Base.stamps = w.getConfig().getBoolean("CHAT_FORMAT.TIMESTAMPS", true);
-      Base.zone = ZoneId.of(w.getConfig().getString("TIMEZONE"));
       Base.prefix = w.file("language").getString("PREFIX");
-      if (key.equals("COMBAT_STYLE")) w.fighting.sync();
+      if (key.equals("COMBAT_STYLE") || key.startsWith("LEGACY.")) w.fighting.sync();
     } catch (Exception e) {
       c.set(key, before);
-      if (file.equals("kits")) w.items.load();
+      if (file.equals("kits") || file.equals("uhcf-kits")) w.items.load();
       throw new Denied("Setting unchanged. " + e.getMessage());
     }
   }

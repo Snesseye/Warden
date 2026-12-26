@@ -112,7 +112,7 @@ final class Rules extends Base {
   }
 
   boolean blocked(Player p, Block b, boolean place) {
-    if (w.social.locked(p)) return true;
+    if (w.social.locked(p) || w.teams.outsider(p, b.getLocation())) return true;
     if (b.getType() == Material.SPAWNER
         && on("DENY_SPAWNER_" + (place ? "PLACE" : "BREAK") + ".IN_" + dim(b.getWorld()))
         && !p.hasPermission("warden.bypass")) return true;
@@ -133,7 +133,10 @@ final class Rules extends Base {
   void place(BlockPlaceEvent e) {
     Block b = e.getBlock();
     Player p = e.getPlayer();
-    if (w.mines.area(b.getLocation()) != null
+    if (e instanceof org.bukkit.event.block.BlockMultiPlaceEvent multi
+            && multi.getReplacedBlockStates().stream()
+                .anyMatch(state -> blocked(p, state.getBlock(), true))
+        || w.mines.area(b.getLocation()) != null
         || blocked(p, b, true)
         || protectedPvp(p)
             && w.getConfig()
@@ -155,6 +158,11 @@ final class Rules extends Base {
   void mine(BlockBreakEvent e) {
     Block b = e.getBlock();
     Player p = e.getPlayer();
+    if (w.teams.outsider(p, b.getLocation())) {
+      e.setCancelled(true);
+      say(p, lang("PROTECTED"));
+      return;
+    }
     if (w.realm.harvest(e)) return;
     String mine = w.mines.area(b.getLocation());
     if (mine != null) {
@@ -185,6 +193,7 @@ final class Rules extends Base {
   }
 
   boolean allowed(Player p, Block b) {
+    if (w.teams.outsider(p, b.getLocation())) return false;
     if (p.hasPermission("warden.bypass")) return true;
     String t = w.teams.at(b.getLocation());
     if (!t.isEmpty() && !t.equals(party(p)) && !w.teams.raid(t)) return false;
@@ -284,6 +293,14 @@ final class Rules extends Base {
 
   @EventHandler(ignoreCancelled = true)
   void cart(PlayerInteractEntityEvent e) {
+    if ((e.getRightClicked() instanceof InventoryHolder
+            || e.getRightClicked() instanceof org.bukkit.entity.Hanging
+            || e.getRightClicked() instanceof org.bukkit.entity.ArmorStand
+            || e.getRightClicked() instanceof Minecart)
+        && w.teams.outsider(e.getPlayer(), e.getRightClicked().getLocation())) {
+      e.setCancelled(true);
+      return;
+    }
     if (e.getRightClicked() instanceof Minecart
         && e.getHand() == EquipmentSlot.HAND
         && on("MINECART_ELEVATOR.ENABLED")) {
@@ -345,6 +362,19 @@ final class Rules extends Base {
       return;
     }
     if (b == null) return;
+    if (w.teams.outsider(p, b.getLocation())) {
+      if (e.getAction() == Action.PHYSICAL || e.getAction() == Action.RIGHT_CLICK_BLOCK) {
+        e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+        if (e.getAction() == Action.PHYSICAL
+            || b.getType().isInteractable()
+            || e.getMaterial()
+                .name()
+                .matches(
+                    ".*_(HOE|AXE|SHOVEL)|BONE_MEAL|SHEARS|FLINT_AND_STEEL|FIRE_CHARGE|HONEYCOMB|GLASS_BOTTLE|END_CRYSTAL|ARMOR_STAND|.*ITEM_FRAME|PAINTING"))
+          e.setCancelled(true);
+      }
+      return;
+    }
     if (e.getAction() == Action.RIGHT_CLICK_BLOCK
         && e.getMaterial() == Material.ENCHANTED_BOOK
         && b.getType() == Material.ENCHANTING_TABLE
@@ -417,6 +447,80 @@ final class Rules extends Base {
     }
   }
 
+  boolean deniedInventory(Player player, Inventory inventory) {
+    InventoryHolder holder = inventory.getHolder();
+    if (holder instanceof DoubleChest dbl) {
+      for (InventoryHolder half : new InventoryHolder[] {dbl.getLeftSide(), dbl.getRightSide()})
+        if (half instanceof Chest c && !allowed(player, c.getBlock())) return true;
+    }
+    return holder instanceof org.bukkit.block.BlockState state
+            && w.teams.outsider(player, state.getLocation())
+        || holder instanceof Entity entity
+            && !(entity instanceof Player)
+            && w.teams.outsider(player, entity.getLocation());
+  }
+
+  @EventHandler(ignoreCancelled = true)
+  void open(org.bukkit.event.inventory.InventoryOpenEvent e) {
+    if (e.getPlayer() instanceof Player p && deniedInventory(p, e.getInventory()))
+      e.setCancelled(true);
+  }
+
+  // An open container can outlive a DTR freeze or a change of ownership.
+  @EventHandler(ignoreCancelled = true)
+  void transaction(org.bukkit.event.inventory.InventoryClickEvent e) {
+    if (e.getWhoClicked() instanceof Player p && deniedInventory(p, e.getView().getTopInventory()))
+      e.setCancelled(true);
+  }
+
+  @EventHandler(ignoreCancelled = true)
+  void drag(org.bukkit.event.inventory.InventoryDragEvent e) {
+    if (e.getWhoClicked() instanceof Player p && deniedInventory(p, e.getView().getTopInventory()))
+      e.setCancelled(true);
+  }
+
+  @EventHandler(ignoreCancelled = true)
+  void ignite(org.bukkit.event.block.BlockIgniteEvent e) {
+    Location l = e.getBlock().getLocation();
+    if (e.getPlayer() != null ? w.teams.outsider(e.getPlayer(), l) : w.teams.protectedAt(l))
+      e.setCancelled(true);
+  }
+
+  @EventHandler(ignoreCancelled = true)
+  void spread(org.bukkit.event.block.BlockSpreadEvent e) {
+    if (cross(e.getSource(), e.getBlock()) && w.teams.protectedAt(e.getBlock().getLocation()))
+      e.setCancelled(true);
+  }
+
+  @EventHandler(ignoreCancelled = true)
+  void hanging(org.bukkit.event.hanging.HangingBreakByEntityEvent e) {
+    Entity source = e.getRemover();
+    if (source instanceof org.bukkit.entity.Projectile shot
+        && shot.getShooter() instanceof Player owner) source = owner;
+    Location l = e.getEntity().getLocation();
+    if (source instanceof Player p ? w.teams.outsider(p, l) : w.teams.protectedAt(l))
+      e.setCancelled(true);
+  }
+
+  @EventHandler(ignoreCancelled = true)
+  void decoration(org.bukkit.event.entity.EntityDamageByEntityEvent e) {
+    if (!(e.getEntity() instanceof org.bukkit.entity.Hanging
+        || e.getEntity() instanceof org.bukkit.entity.ArmorStand
+        || e.getEntity() instanceof Minecart)) return;
+    Entity source = e.getDamager();
+    if (source instanceof org.bukkit.entity.Projectile shot
+        && shot.getShooter() instanceof Player owner) source = owner;
+    Location l = e.getEntity().getLocation();
+    if (source instanceof Player p ? w.teams.outsider(p, l) : w.teams.protectedAt(l))
+      e.setCancelled(true);
+  }
+
+  @EventHandler(ignoreCancelled = true)
+  void decorate(org.bukkit.event.hanging.HangingPlaceEvent e) {
+    if (e.getPlayer() != null && w.teams.outsider(e.getPlayer(), e.getEntity().getLocation()))
+      e.setCancelled(true);
+  }
+
   @EventHandler(ignoreCancelled = true)
   void hopper(InventoryMoveItemEvent e) {
     for (Inventory inventory : List.of(e.getSource(), e.getDestination())) {
@@ -470,7 +574,8 @@ final class Rules extends Base {
     String t = w.teams.at(e.getToBlock().getLocation());
     if (!t.isEmpty()
         && !t.equals(w.teams.at(e.getBlock().getLocation()))
-        && !on("FACTION_CLAIM.LIQUID_FLOW_FROM_WILDERNESS_TO_CLAIMS")) e.setCancelled(true);
+        && (!w.teams.system(t) && !w.teams.raid(t)
+            || !on("FACTION_CLAIM.LIQUID_FLOW_FROM_WILDERNESS_TO_CLAIMS"))) e.setCancelled(true);
   }
 
   boolean cross(Block a, Block b) {
@@ -479,6 +584,7 @@ final class Rules extends Base {
 
   @EventHandler
   void piston(BlockPistonExtendEvent e) {
+    if (cross(e.getBlock(), e.getBlock().getRelative(e.getDirection()))) e.setCancelled(true);
     for (Block b : e.getBlocks())
       if (cross(e.getBlock(), b) || cross(b, b.getRelative(e.getDirection()))) e.setCancelled(true);
   }
@@ -491,13 +597,13 @@ final class Rules extends Base {
   @EventHandler
   void boom(EntityExplodeEvent e) {
     if (on("DISABLE_EXPLOSIONS_BLOCK_DAMAGE")) e.blockList().clear();
-    else e.blockList().removeIf(b -> !w.teams.at(b.getLocation()).isEmpty());
+    else e.blockList().removeIf(b -> w.teams.protectedAt(b.getLocation()));
   }
 
   @EventHandler
   void boom(BlockExplodeEvent e) {
     if (on("DISABLE_EXPLOSIONS_BLOCK_DAMAGE")) e.blockList().clear();
-    else e.blockList().removeIf(b -> !w.teams.at(b.getLocation()).isEmpty());
+    else e.blockList().removeIf(b -> w.teams.protectedAt(b.getLocation()));
   }
 
   @EventHandler

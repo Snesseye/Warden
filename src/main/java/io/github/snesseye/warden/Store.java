@@ -57,10 +57,15 @@ final class Store extends Base {
     String k = user(p) + "daily";
     ready(k);
     List<ItemStack> items = new ArrayList<>();
-    for (String line : w.getConfig().getStringList(perk(p, "KIT"))) {
+    for (String line : w.getConfig().getStringList(perk(p, w.uhcf() ? "UHCF_KIT" : "KIT"))) {
       String[] a = line.split(" +");
       Material m = mat(a[0]);
       items.add(new ItemStack(m, num(arg(a, 1), 1, m.getMaxStackSize())));
+    }
+    if (w.uhcf()) {
+      var cleaned = Items.appleKit(items.toArray(ItemStack[]::new));
+      items.clear();
+      for (ItemStack item : cleaned) if (item != null) items.add(item);
     }
     items.add(
         w.rewards.key(

@@ -1,8 +1,5 @@
 package io.github.snesseye.warden;
 
-import java.time.LocalTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -54,17 +51,9 @@ abstract class Base implements Listener {
   }
 
   static String prefix;
-  static ZoneId zone = ZoneId.of("UTC");
-  static boolean stamps = true;
-
-  static String stamp() {
-    return stamps
-        ? "&7&o[" + LocalTime.now(zone).format(DateTimeFormatter.ofPattern("H:mm")) + "]&r "
-        : "";
-  }
 
   static void direct(CommandSender p, String msg) {
-    p.sendMessage(color((p instanceof Player ? stamp() : "") + msg));
+    p.sendMessage(color(msg));
   }
 
   static void say(CommandSender p, String s) {
@@ -72,7 +61,7 @@ abstract class Base implements Listener {
   }
 
   static void all(String s) {
-    Bukkit.broadcastMessage(color(stamp() + prefix + s));
+    Bukkit.broadcastMessage(color(prefix + s));
   }
 
   String lang(String k) {

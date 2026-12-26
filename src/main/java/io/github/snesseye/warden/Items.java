@@ -36,7 +36,44 @@ import org.bukkit.potion.PotionType;
 final class Items extends Base {
   record Kit(String type, int delay, ItemStack[] contents) {}
 
-  final Map<String, Kit> kits = new LinkedHashMap<>();
+  private Map<String, Kit> hcf = Map.of(), uhcf = Map.of();
+
+  Map<String, Kit> kits() {
+    return w.uhcf() ? uhcf : hcf;
+  }
+
+  String mode() {
+    return w.uhcf() ? "UHCF" : "HCF";
+  }
+
+  String kitRoot() {
+    return w.uhcf() ? "uhcfKits" : "kits";
+  }
+
+  static boolean potion(Material type) {
+    return type == Material.POTION
+        || type == Material.SPLASH_POTION
+        || type == Material.LINGERING_POTION;
+  }
+
+  // Replace the potion supply once per loadout. Never change the stored HCF inventory.
+  static ItemStack[] appleKit(ItemStack[] original) {
+    ItemStack[] copy = original.clone();
+    int first = -1;
+    boolean apples = false;
+    for (int i = 0; i < copy.length; i++) {
+      ItemStack item = copy[i];
+      if (item == null) continue;
+      if (item.getType() == Material.GOLDEN_APPLE) apples = true;
+      if (potion(item.getType())) {
+        if (first < 0) first = i;
+        copy[i] = null;
+      }
+    }
+    if (!apples && first >= 0) copy[first] = new ItemStack(Material.GOLDEN_APPLE, 6);
+    return copy;
+  }
+
   final Map<String, String> active = new HashMap<>(), warming = new HashMap<>();
   final Map<String, Integer> energy = new HashMap<>();
 
@@ -95,7 +132,15 @@ final class Items extends Base {
   }
 
   void load() {
-    var file = w.file("kits");
+    var normal = loadProfile("kits", "kits", Map.of());
+    var ultra = loadProfile("uhcf-kits", "uhcfKits", normal);
+    ultra.replaceAll((key, kit) -> new Kit(kit.type, kit.delay, appleKit(kit.contents)));
+    hcf = normal;
+    uhcf = ultra;
+  }
+
+  private Map<String, Kit> loadProfile(String fileName, String root, Map<String, Kit> fallback) {
+    var file = w.file(fileName);
     var next = new LinkedHashMap<String, Kit>();
     for (String n : file.getKeys(false)) {
       var k = file.getConfigurationSection(n);
@@ -116,8 +161,9 @@ final class Items extends Base {
       }
       next.put(name(n), new Kit(k.getString("type"), k.getInt("delay"), items));
     }
-    for (String n : keys("kits")) {
-      String k = "kits." + n + ".";
+    fallback.forEach(next::putIfAbsent);
+    for (String n : keys(root)) {
+      String k = root + "." + n + ".";
       if (d.getBoolean(k + "removed")) {
         next.remove(n);
         continue;
@@ -130,8 +176,7 @@ final class Items extends Base {
               d.getInt(k + "delay", base.delay),
               d.contains(k + "inventory") ? read(k + "inventory", 41) : base.contents));
     }
-    kits.clear();
-    kits.putAll(next);
+    return next;
   }
 
   void store(String path, ItemStack[] items) {
@@ -150,7 +195,7 @@ final class Items extends Base {
   }
 
   void equip(Player p, String n, boolean force) {
-    Kit k = kits.get(n);
+    Kit k = kits().get(n);
     check(k != null, "Unknown kit. Use /warden kits.");
     if (!force) {
       check(!tagged(p) && !w.social.locked(p), "Unavailable right now.");
@@ -166,7 +211,7 @@ final class Items extends Base {
       if (empty || p.getInventory().getItem(i) == null) p.getInventory().setItem(i, item.clone());
       else give(p, item);
     }
-    say(p, "Equipped &b" + n + ".");
+    say(p, "Equipped &b" + mode() + " " + Panel.pretty(n) + "&7.");
   }
 
   void clearClass(Player p) {
@@ -479,7 +524,7 @@ final class Items extends Base {
     switch (c) {
       case "loadout" -> {
         if (x.equals("list") || x.isBlank()) {
-          say(s, "Kits • " + String.join(", ", kits.keySet()));
+          say(s, mode() + " kits • " + String.join(", ", kits().keySet()));
           return true;
         }
         if (!Set.of("create", "edit", "delay", "setdelay", "give", "remove").contains(x)) {
@@ -487,35 +532,48 @@ final class Items extends Base {
           return true;
         }
         permit(s, "kit.admin");
-        String k = "kits." + name(y) + ".";
+        String k = kitRoot() + "." + name(y) + ".";
         if (x.equals("give")) {
           equip(online(y), name(z), true);
           return true;
         }
-        check(x.equals("create") != kits.containsKey(y), "Check kit name.");
+        check(x.equals("create") != kits().containsKey(y), "Check kit name.");
         switch (x) {
           case "create", "edit" -> {
+            Player owner = player(s);
             if (x.equals("create")) {
-              d.set("kits." + y, null);
-              d.set(k + "delay", num(z, -1, 31536000));
+              int delay = num(z, -1, 31536000);
+              d.set(kitRoot() + "." + y, null);
+              d.set(k + "delay", delay);
             }
-            store(k + "inventory", player(s).getInventory().getContents());
+            ItemStack[] contents = owner.getInventory().getContents();
+            store(k + "inventory", w.uhcf() ? appleKit(contents) : contents);
           }
           case "remove" -> d.set(k + "removed", true);
           default -> d.set(k + "delay", num(z, -1, 31536000));
         }
         load();
-        say(s, "Kit updated.");
+        say(s, mode() + " kit updated.");
       }
       case "mapkit" -> {
         boolean edit = x.equals("edit");
         if (edit) permit(s, "mapkit.edit");
-        open(
-            player(s),
-            "mapkit",
-            w.getConfig().getString("MAPKIT.INVENTORY_NAME"),
-            cfg("MAPKIT.INVENTORY_SIZE"),
-            edit);
+        String path = w.uhcf() ? "uhcfMapkit" : "mapkit";
+        int size = cfg("MAPKIT.INVENTORY_SIZE");
+        Inventory menu =
+            new Menu(
+                    path,
+                    edit,
+                    size,
+                    w.getConfig().getString("MAPKIT.INVENTORY_NAME") + " · " + mode())
+                .inventory;
+        // An editable chest only holds actual deposited items, never preview copies.
+        ItemStack[] contents =
+            !edit && !d.contains(path) && kits().containsKey("diamond")
+                ? java.util.Arrays.copyOf(kits().get("diamond").contents, size)
+                : read(path, size);
+        menu.setContents(!edit && w.uhcf() ? appleKit(contents) : contents);
+        player(s).openInventory(menu);
       }
       case "stats", "settings" -> {
         Player p = player(s);

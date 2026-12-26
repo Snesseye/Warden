@@ -53,6 +53,18 @@ final class Fighting extends Base {
   record Impulse(int tick, Vector motion) {}
 
   final Map<UUID, Impulse> impulses = new HashMap<>();
+  final Set<UUID> sprintUsed = new HashSet<>();
+  final Map<UUID, Long> pearlWarnings = new HashMap<>();
+
+  void warnPearl(Player p, String msg) {
+    long now = System.nanoTime();
+    Long last = pearlWarnings.get(p.getUniqueId());
+    if (last == null || now - last >= 2_000_000_000L) {
+      direct(p, msg);
+      pearlWarnings.put(p.getUniqueId(), now);
+    }
+  }
+
   final Map<UUID, Integer> guardUntil = new HashMap<>();
   final Set<UUID> announced = new HashSet<>();
 
@@ -77,6 +89,7 @@ final class Fighting extends Base {
               speedKey, 100, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.ANY));
     heal.remove(p.getUniqueId());
     impulses.remove(p.getUniqueId());
+    sprintUsed.remove(p.getUniqueId());
     guardUntil.remove(p.getUniqueId());
   }
 
@@ -106,6 +119,7 @@ final class Fighting extends Base {
     apply(p, false);
     announced.remove(p.getUniqueId());
     refundable.remove(p.getUniqueId());
+    pearlWarnings.remove(p.getUniqueId());
   }
 
   @EventHandler(priority = EventPriority.HIGH)
@@ -143,6 +157,75 @@ final class Fighting extends Base {
     guardUntil.put(p.getUniqueId(), p.getTicksLived() + 6);
   }
 
+  // Only a fresh sprint (W-tap, S-tap or a new sprint) earns another sprint bonus.
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+  void sprint(org.bukkit.event.player.PlayerToggleSprintEvent e) {
+    sprintUsed.remove(e.getPlayer().getUniqueId());
+  }
+
+  record Combo(
+      double horizontal,
+      double vertical,
+      double sprintHorizontal,
+      double sprintVertical,
+      double enchantHorizontal,
+      double limit,
+      double airLimit,
+      double momentum) {
+    double horizontalPush(boolean sprint, int level) {
+      return (sprint ? sprintHorizontal : 0) + Math.clamp(level, 0, 3) * enchantHorizontal;
+    }
+
+    Vector motion(
+        Vector current,
+        Vector separation,
+        double yaw,
+        boolean sprint,
+        int level,
+        boolean grounded,
+        double height) {
+      double angle = Math.toRadians(yaw);
+      Vector forward = new Vector(-Math.sin(angle), 0, Math.cos(angle));
+      Vector dir = separation.clone().setY(0);
+      if (dir.lengthSquared() < 1e-6) dir = forward.clone();
+      else dir.normalize();
+      Vector v =
+          current
+              .clone()
+              .multiply(momentum)
+              .setY(0)
+              .add(dir.multiply(horizontal))
+              .add(forward.multiply(horizontalPush(sprint, level)));
+      // Do not preserve an unrelated high-speed horizontal launch.
+      double max = horizontal + horizontalPush(sprint, level) + .15;
+      if (v.lengthSquared() > max * max) v.normalize().multiply(max);
+      double lift = vertical + (sprint ? sprintVertical : 0);
+      if (!grounded) {
+        // Lower the second lift near the apex, while still catching a falling opponent.
+        lift += Math.clamp(current.getY(), -.35, .4) * momentum;
+        lift = Math.min(airLimit, lift);
+        if (height > 1.5) lift = Math.min(lift, .12);
+      }
+      return v.setY(Math.clamp(lift, 0, limit));
+    }
+  }
+
+  private double tune(String key) {
+    return Math.clamp(val("LEGACY.COMBO." + key), 0, 1);
+  }
+
+  Combo combo() {
+    return new Combo(
+        tune("HORIZONTAL"),
+        tune("VERTICAL"),
+        tune("SPRINT_HORIZONTAL"),
+        tune("SPRINT_VERTICAL"),
+        tune("ENCHANT_HORIZONTAL"),
+        tune("VERTICAL_LIMIT"),
+        tune("AIR_LIMIT"),
+        tune("MOMENTUM"));
+  }
+
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   void impulse(EntityDamageByEntityEvent e) {
     if (!w.legacy()
@@ -152,6 +235,25 @@ final class Fighting extends Base {
         || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK
         || e.getFinalDamage() <= 0) return;
     Vector diff = p.getLocation().toVector().subtract(attacker.getLocation().toVector()).setY(0);
+    if ("COMBO".equalsIgnoreCase(w.getConfig().getString("LEGACY.KNOCKBACK_PROFILE", "COMBO"))) {
+      boolean sprint =
+          attacker.isSprinting()
+              && (!on("LEGACY.COMBO.RESET_SPRINT") || sprintUsed.add(attacker.getUniqueId()));
+      int level =
+          attacker.getInventory().getItemInMainHand().getEnchantmentLevel(Items.ench("knockback"));
+      Vector motion =
+          combo()
+              .motion(
+                  p.getVelocity(),
+                  diff,
+                  attacker.getLocation().getYaw(),
+                  sprint,
+                  level,
+                  p.isOnGround(),
+                  p.getLocation().getY() - attacker.getLocation().getY());
+      impulses.put(p.getUniqueId(), new Impulse(p.getTicksLived(), motion));
+      return;
+    }
     if (diff.lengthSquared() < 1e-6) return;
     int boost =
         attacker.getInventory().getItemInMainHand().getEnchantmentLevel(Items.ench("knockback"))
@@ -173,7 +275,7 @@ final class Fighting extends Base {
   void velocity(PlayerVelocityEvent e) {
     Player p = e.getPlayer();
     Impulse hit = impulses.remove(p.getUniqueId());
-    if (hit != null && w.legacy() && p.getTicksLived() - hit.tick <= 1) e.setVelocity(hit.motion);
+    if (hit != null && w.legacy() && p.getTicksLived() == hit.tick) e.setVelocity(hit.motion);
   }
 
   static double weapon(String material) {
@@ -339,7 +441,7 @@ final class Fighting extends Base {
       }
     }
     e.setCancelled(true);
-    direct(p, lang("PEARL_FAIL"));
+    warnPearl(p, lang("PEARL_FAIL"));
     Long until = refundable.remove(p.getUniqueId());
     if (on("ENDER_PEARL.RETURN_BLOCKED")
         && until != null

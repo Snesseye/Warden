@@ -348,11 +348,20 @@ final class Combat extends Base {
     var m = e.getItem().getType();
     if (m != Material.GOLDEN_APPLE && m != Material.ENCHANTED_GOLDEN_APPLE) return;
     boolean normal = m == Material.GOLDEN_APPLE;
-    String k = user(e.getPlayer()) + (normal ? "apple" : "gapple");
+    String k = user(e.getPlayer()) + (normal ? appleTimer() : "gapple");
     if (left(k) > 0) {
       say(e.getPlayer(), "Wait " + fmt(left(k)));
       e.setCancelled(true);
-    } else timer(k, cfg("GOLDEN_APPLE." + (normal ? "NORMAL" : "ENCHANTED") + ".COOLDOWN"));
+    } else
+      timer(
+          k,
+          normal && w.uhcf()
+              ? cfg("UHCF.GOLDEN_APPLE_COOLDOWN")
+              : cfg("GOLDEN_APPLE." + (normal ? "NORMAL" : "ENCHANTED") + ".COOLDOWN"));
+  }
+
+  String appleTimer() {
+    return w.uhcf() ? "uhcfApple" : "apple";
   }
 
   void loss(String u, Location l, Player killer, int minutes) {
@@ -375,7 +384,11 @@ final class Combat extends Base {
           k + "dtr",
           Math.max(
               val("FACTION_DTR.MIN_DTR"),
-              d.getDouble(k + "dtr") - val("FACTION_DTR.DTR_DEATH_LOSS." + dim(l.getWorld()))));
+              Math.round(
+                      (d.getDouble(k + "dtr")
+                              - val("FACTION_DTR.DTR_DEATH_LOSS." + dim(l.getWorld())))
+                          * 1000)
+                  / 1000d));
       timer(k + "freeze", cfg("FACTION_DTR.FREEZE_DURATION") * 60L);
       add(k + "points", cfg("FACTION_TOP.DEATH"));
       w.events.penalty(t);
@@ -552,7 +565,7 @@ final class Combat extends Base {
         check(
             Set.of("pvp", "combat", "apple", "gapple", "pearl", "rankrevive").contains(n),
             "Unknown timer.");
-        timer(find(x) + n, z.equals("0") ? 0 : time(z));
+        timer(find(x) + (n.equals("apple") ? appleTimer() : n), z.equals("0") ? 0 : time(z));
         if (n.equals("pearl") && Bukkit.getPlayerExact(x) != null)
           online(x)
               .setCooldown(Material.ENDER_PEARL, (int) Math.min(72000, left(find(x) + n) * 20));

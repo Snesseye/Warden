@@ -1,0 +1,616 @@
+archer:
+  type: KITMAP
+  delay: 5
+  slots:
+    '0':
+      material: DIAMOND_SWORD
+      amount: 1
+      enchants:
+        sharpness: 1
+        unbreaking: 3
+    '1':
+      material: FISHING_ROD
+      amount: 1
+    '2':
+      material: BOW
+      amount: 1
+      enchants:
+        power: 4
+        unbreaking: 3
+        flame: 1
+        infinity: 1
+    '3':
+      material: GOLDEN_APPLE
+      amount: 6
+    '4':
+      material: WATER_BUCKET
+      amount: 1
+    '5':
+      material: COBBLESTONE
+      amount: 64
+    '6':
+      material: ENDER_PEARL
+      amount: 4
+    '7':
+      material: SUGAR
+      amount: 32
+    '8':
+      material: COOKED_BEEF
+      amount: 32
+    '9':
+      material: ARROW
+      amount: 64
+    '10':
+      material: WATER_BUCKET
+      amount: 1
+    '11':
+      material: OAK_PLANKS
+      amount: 64
+    '12':
+      material: DIAMOND_PICKAXE
+      amount: 1
+      enchants:
+        efficiency: 2
+    '13':
+      material: IRON_AXE
+      amount: 1
+    '14':
+      material: FEATHER
+      amount: 32
+    '36':
+      material: LEATHER_BOOTS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+        feather_falling: 4
+    '37':
+      material: LEATHER_LEGGINGS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '38':
+      material: LEATHER_CHESTPLATE
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '39':
+      material: LEATHER_HELMET
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+bard:
+  type: KITMAP
+  delay: 5
+  slots:
+    '0':
+      material: DIAMOND_SWORD
+      amount: 1
+      enchants:
+        sharpness: 1
+        unbreaking: 3
+    '1':
+      material: BLAZE_POWDER
+      amount: 32
+    '2':
+      material: BOW
+      amount: 1
+      enchants:
+        power: 2
+        unbreaking: 2
+    '3':
+      material: GOLDEN_APPLE
+      amount: 6
+    '4':
+      material: WATER_BUCKET
+      amount: 1
+    '5':
+      material: COBBLESTONE
+      amount: 64
+    '6':
+      material: ENDER_PEARL
+      amount: 4
+    '7':
+      material: SUGAR
+      amount: 32
+    '8':
+      material: COOKED_BEEF
+      amount: 32
+    '9':
+      material: ARROW
+      amount: 32
+    '10':
+      material: WATER_BUCKET
+      amount: 1
+    '11':
+      material: OAK_PLANKS
+      amount: 64
+    '12':
+      material: DIAMOND_PICKAXE
+      amount: 1
+      enchants:
+        efficiency: 2
+    '13':
+      material: IRON_AXE
+      amount: 1
+    '14':
+      material: IRON_INGOT
+      amount: 32
+    '15':
+      material: MAGMA_CREAM
+      amount: 32
+    '16':
+      material: FEATHER
+      amount: 32
+    '17':
+      material: SPIDER_EYE
+      amount: 32
+    '18':
+      material: FISHING_ROD
+      amount: 1
+    '36':
+      material: GOLDEN_BOOTS
+      amount: 1
+      enchants:
+        protection: 1
+        feather_falling: 4
+        unbreaking: 3
+    '37':
+      material: GOLDEN_LEGGINGS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '38':
+      material: GOLDEN_CHESTPLATE
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '39':
+      material: GOLDEN_HELMET
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+diamond:
+  type: KITMAP
+  delay: 5
+  slots:
+    '0':
+      material: DIAMOND_SWORD
+      amount: 1
+      enchants:
+        sharpness: 1
+        unbreaking: 3
+    '1':
+      material: FISHING_ROD
+      amount: 1
+    '2':
+      material: BOW
+      amount: 1
+      enchants:
+        power: 2
+        unbreaking: 2
+    '3':
+      material: GOLDEN_APPLE
+      amount: 8
+    '4':
+      material: WATER_BUCKET
+      amount: 1
+    '5':
+      material: COBBLESTONE
+      amount: 64
+    '6':
+      material: ENDER_PEARL
+      amount: 4
+    '7':
+      material: LAVA_BUCKET
+      amount: 1
+    '8':
+      material: COOKED_BEEF
+      amount: 32
+    '9':
+      material: ARROW
+      amount: 32
+    '10':
+      material: WATER_BUCKET
+      amount: 1
+    '11':
+      material: OAK_PLANKS
+      amount: 64
+    '12':
+      material: DIAMOND_PICKAXE
+      amount: 1
+      enchants:
+        efficiency: 2
+    '13':
+      material: IRON_AXE
+      amount: 1
+    '36':
+      material: DIAMOND_BOOTS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+        feather_falling: 4
+    '37':
+      material: DIAMOND_LEGGINGS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '38':
+      material: DIAMOND_CHESTPLATE
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '39':
+      material: DIAMOND_HELMET
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+builder:
+  type: KITMAP
+  delay: 5
+  slots:
+    '0':
+      material: DIAMOND_SWORD
+      amount: 1
+      enchants:
+        sharpness: 1
+        unbreaking: 3
+    '1':
+      material: ENDER_PEARL
+      amount: 4
+    '2':
+      material: DIAMOND_PICKAXE
+      amount: 1
+      enchants:
+        efficiency: 5
+        silk_touch: 1
+        unbreaking: 3
+    '3':
+      material: DIAMOND_SHOVEL
+      amount: 1
+      enchants:
+        efficiency: 5
+        silk_touch: 1
+        unbreaking: 3
+    '4':
+      material: DIAMOND_AXE
+      amount: 1
+      enchants:
+        efficiency: 5
+        silk_touch: 1
+        unbreaking: 3
+    '5':
+      material: WATER_BUCKET
+      amount: 1
+    '6':
+      material: GOLDEN_APPLE
+      amount: 4
+    '7':
+      material: REDSTONE_BLOCK
+      amount: 64
+    '8':
+      material: COOKED_BEEF
+      amount: 64
+    '9':
+      material: STONE_BRICKS
+      amount: 64
+    '10':
+      material: STONE
+      amount: 64
+    '11':
+      material: STONE
+      amount: 64
+    '12':
+      material: QUARTZ_BLOCK
+      amount: 64
+    '13':
+      material: QUARTZ_SLAB
+      amount: 64
+    '14':
+      material: STONE_BUTTON
+      amount: 64
+    '15':
+      material: STRING
+      amount: 64
+    '16':
+      material: STICKY_PISTON
+      amount: 64
+    '17':
+      material: OAK_LOG
+      amount: 64
+    '18':
+      material: MOSSY_STONE_BRICKS
+      amount: 64
+    '19':
+      material: REPEATER
+      amount: 64
+    '20':
+      material: STONE
+      amount: 64
+    '21':
+      material: QUARTZ_BLOCK
+      amount: 64
+    '22':
+      material: LEVER
+      amount: 64
+    '23':
+      material: STRING
+      amount: 64
+    '24':
+      material: COBBLESTONE_WALL
+      amount: 64
+    '25':
+      material: PISTON
+      amount: 64
+    '26':
+      material: OAK_LOG
+      amount: 64
+    '27':
+      material: SMOOTH_STONE_SLAB
+      amount: 64
+    '28':
+      material: STONE
+      amount: 64
+    '29':
+      material: STONE
+      amount: 64
+    '30':
+      material: QUARTZ_STAIRS
+      amount: 64
+    '31':
+      material: TRIPWIRE_HOOK
+      amount: 64
+    '32':
+      material: WATER_BUCKET
+      amount: 1
+    '33':
+      material: GLASS
+      amount: 64
+    '34':
+      material: OAK_SLAB
+      amount: 64
+    '35':
+      material: OAK_SLAB
+      amount: 64
+    '36':
+      material: IRON_BOOTS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '37':
+      material: IRON_LEGGINGS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '38':
+      material: IRON_CHESTPLATE
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '39':
+      material: IRON_HELMET
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+rogue:
+  type: KITMAP
+  delay: 5
+  slots:
+    '0':
+      material: DIAMOND_SWORD
+      amount: 1
+      enchants:
+        sharpness: 1
+        unbreaking: 3
+    '1':
+      material: GOLDEN_SWORD
+      amount: 1
+    '2':
+      material: BOW
+      amount: 1
+      enchants:
+        power: 2
+        unbreaking: 2
+    '3':
+      material: GOLDEN_APPLE
+      amount: 6
+    '4':
+      material: WATER_BUCKET
+      amount: 1
+    '5':
+      material: COBBLESTONE
+      amount: 64
+    '6':
+      material: ENDER_PEARL
+      amount: 4
+    '7':
+      material: SUGAR
+      amount: 32
+    '8':
+      material: COOKED_BEEF
+      amount: 32
+    '9':
+      material: ARROW
+      amount: 32
+    '10':
+      material: WATER_BUCKET
+      amount: 1
+    '11':
+      material: OAK_PLANKS
+      amount: 64
+    '12':
+      material: DIAMOND_PICKAXE
+      amount: 1
+      enchants:
+        efficiency: 2
+    '13':
+      material: IRON_AXE
+      amount: 1
+    '14':
+      material: GOLDEN_SWORD
+      amount: 1
+    '15':
+      material: GOLDEN_SWORD
+      amount: 1
+    '16':
+      material: GOLDEN_SWORD
+      amount: 1
+    '17':
+      material: FEATHER
+      amount: 32
+    '18':
+      material: GOLDEN_SWORD
+      amount: 1
+    '19':
+      material: GOLDEN_SWORD
+      amount: 1
+    '20':
+      material: GOLDEN_SWORD
+      amount: 1
+    '21':
+      material: GOLDEN_SWORD
+      amount: 1
+    '22':
+      material: FISHING_ROD
+      amount: 1
+    '36':
+      material: CHAINMAIL_BOOTS
+      amount: 1
+      enchants:
+        protection: 1
+        feather_falling: 4
+        unbreaking: 3
+    '37':
+      material: CHAINMAIL_LEGGINGS
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '38':
+      material: CHAINMAIL_CHESTPLATE
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+    '39':
+      material: CHAINMAIL_HELMET
+      amount: 1
+      enchants:
+        protection: 1
+        unbreaking: 3
+king:
+  type: SPECIAL
+  delay: 5
+  slots:
+    '0':
+      material: DIAMOND_SWORD
+      amount: 1
+      name: '&8[&d&lKing Sword&8]'
+      enchants:
+        sharpness: 10
+        unbreaking: 10
+    '1':
+      material: STICK
+      amount: 1
+      name: '&8[&d&lKing Stick&8]'
+      enchants:
+        knockback: 10
+    '2':
+      material: BOW
+      amount: 1
+      enchants:
+        power: 2
+        unbreaking: 2
+    '3':
+      material: GOLDEN_APPLE
+      amount: 12
+    '4':
+      material: WATER_BUCKET
+      amount: 1
+    '5':
+      material: COBBLESTONE
+      amount: 64
+    '6':
+      material: ENDER_PEARL
+      amount: 8
+    '7':
+      material: LAVA_BUCKET
+      amount: 1
+    '8':
+      material: COOKED_BEEF
+      amount: 32
+    '9':
+      material: ARROW
+      amount: 32
+    '10':
+      material: WATER_BUCKET
+      amount: 1
+    '11':
+      material: OAK_PLANKS
+      amount: 64
+    '12':
+      material: DIAMOND_PICKAXE
+      amount: 1
+      enchants:
+        efficiency: 2
+    '13':
+      material: IRON_AXE
+      amount: 1
+    '14':
+      material: FISHING_ROD
+      amount: 1
+    '36':
+      material: DIAMOND_BOOTS
+      amount: 1
+      name: '&8[&d&lKing Boots&8]'
+      enchants:
+        protection: 10
+        unbreaking: 10
+    '37':
+      material: DIAMOND_LEGGINGS
+      amount: 1
+      name: '&8[&d&lKing Leggings&8]'
+      enchants:
+        protection: 10
+        unbreaking: 10
+    '38':
+      material: DIAMOND_CHESTPLATE
+      amount: 1
+      name: '&8[&d&lKing Chestplate&8]'
+      enchants:
+        protection: 10
+        unbreaking: 10
+    '39':
+      material: DIAMOND_HELMET
+      amount: 1
+      name: '&8[&d&lKing Helmet&8]'
+      enchants:
+        protection: 10
+        unbreaking: 10
+starter:
+  type: NORMAL
+  delay: -1
+  slots:
+    '0':
+      material: COOKED_BEEF
+      amount: 32
+    '1':
+      material: FISHING_ROD
+      amount: 1
+    '2':
+      material: GOLDEN_APPLE
+      amount: 2

@@ -59,7 +59,15 @@ public final class Warden extends JavaPlugin {
     var next = new HashMap<String, YamlConfiguration>();
     for (String n :
         List.of(
-            "config", "items", "kits", "classes", "limiters", "scoreboard", "tab", "language")) {
+            "config",
+            "items",
+            "kits",
+            "uhcf-kits",
+            "classes",
+            "limiters",
+            "scoreboard",
+            "tab",
+            "language")) {
       File f = new File(getDataFolder(), n + ".yml");
       if (!f.exists()) saveResource(f.getName(), false);
       var y = new YamlConfiguration();
@@ -81,6 +89,7 @@ public final class Warden extends JavaPlugin {
               y.set(path, defaults.get(path));
         }
       }
+      if (n.equals("config")) y.set("CHAT_FORMAT.TIMESTAMPS", null);
       next.put(n, y);
     }
     ZoneId.of(next.get("config").getString("TIMEZONE", "UTC"));
@@ -91,8 +100,6 @@ public final class Warden extends JavaPlugin {
             .getString("PREFIX", "&3Warden &7")
             .replace("&8[&3&lWarden&8] &7", "&c&lWarden &8» &7");
     Base.accent = getConfig().getString("SYSTEM_COLOR", "c");
-    Base.stamps = getConfig().getBoolean("CHAT_FORMAT.TIMESTAMPS", true);
-    Base.zone = ZoneId.of(getConfig().getString("TIMEZONE", "UTC"));
   }
 
   @Override
@@ -279,7 +286,7 @@ public final class Warden extends JavaPlugin {
       String k = low(a[0]);
       Collection<String> options =
           switch (command.getName()) {
-            case "warden" -> k.equals("kits") ? items.kits.keySet() : List.of();
+            case "warden" -> k.equals("kits") ? items.kits().keySet() : List.of();
             case "mine" -> mines.areas.keySet();
             case "crate" -> k.equals("key") ? null : rewards.types();
             case "koth" -> items.keys("koths");

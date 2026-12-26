@@ -117,6 +117,7 @@ final class Factions extends Base {
   }
 
   void index() {
+    if (w.preview != null) w.preview.invalidateClaims();
     claims.clear();
     chunks.clear();
     largeRegions.clear();
@@ -200,12 +201,26 @@ final class Factions extends Base {
     return d.getBoolean(f(t) + "system");
   }
 
+  static boolean raidable(boolean system, double dtr) {
+    return !system && dtr < 0;
+  }
+
   boolean raid(String t) {
-    return !system(t) && (d.getDouble(f(t) + "dtr") <= 0 || d.getBoolean("endgame"));
+    return !t.isEmpty() && raidable(system(t), d.getDouble(f(t) + "dtr"));
+  }
+
+  boolean outsider(Player p, Location l) {
+    String t = at(l);
+    return !t.isEmpty() && !system(t) && !t.equals(party(p)) && !raid(t);
+  }
+
+  boolean protectedAt(Location l) {
+    String t = at(l);
+    return !t.isEmpty() && !raid(t);
   }
 
   boolean may(Player p, Location l, boolean place) {
-    if (p.hasPermission("warden.bypass")) return true;
+    if (p.hasPermission("warden.bypass")) return !outsider(p, l);
     if (border(l)
         || d.getBoolean(user(p) + "frozen")
         || tagged(p) && !on("COMBAT_TAG." + (place ? "PLACE" : "BREAK") + "_BLOCKS")) return false;
@@ -564,8 +579,13 @@ final class Factions extends Base {
       return true;
     }
     if (Set.of("show", "who", "info", "s").contains(op) || op.equals("lives") && !x.isEmpty()) {
-      check(!x.isEmpty() || !t.isEmpty(), "Specify a faction.");
-      show(s, x.isEmpty() ? t : resolve(x));
+      String target =
+          !x.isEmpty()
+              ? resolve(x)
+              : t.isEmpty() && s instanceof Player viewer ? at(viewer.getLocation()) : t;
+      check(!target.isEmpty(), "Stand in a claim or use /f show <faction>.");
+      show(s, target);
+      if (s instanceof Player viewer && !op.equals("lives")) w.preview.claims(viewer, target);
       return true;
     }
     if (Arrays.asList(ADMIN.split(" ")).contains(op)) {

@@ -1,8 +1,8 @@
-# Warden 1.1.0-beta.2 verification
+# Warden 1.1.0-beta.3 verification
 
-Published JAR SHA-256 `d25d103bb2ea58d9619341887f29609b4cec30e425ccd6484c12bb84a4855794`
+Published JAR SHA-256 `46cb279c559feed01eca91ba7887a4f22cabcb3f7f329377b0bd52c1d0f6530d`
 
-All 33 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults and command collisions.
+All 36 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback and command collisions.
 
 ## Paper server checks
 
@@ -30,26 +30,34 @@ The same JAR was checked by SHA-256 in each isolated server. Each booted on loop
 
 ## API coverage
 
-All 792 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
+All 819 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
 
 ## Gameplay checks
 
-Tests during development and release verification used isolated, loopback-only Paper servers. Test clients operated at the protocol level. These checks cover selected workflows, without comparing screenshots pixel by pixel.
+These observations use the release JAR, isolated Paper servers and two protocol clients. Earlier checks of other workflows are recorded in [the beta.2 report](https://github.com/Snesseye/Warden/blob/v1.1.0-beta.2/VERIFICATION.md).
 
-| Build | Observations |
-| --- | --- |
-| 1.21.1 | Two clients spawned at the citadel, selected Champion, received daily keys and kit, opened a 54-slot chest and a Rare crate, and completed a trade. A floating control cancelled one challenge. The second showed a dark oak fence, the gold fight title and an open passage. A console-induced death returned both players to spawn. |
-| 1.21.1 | The End pad and return route worked. A non-operator broke lapis ore, observed bedrock and saw iron ore after the reset. A tagged player saw red glass and remained outside after a teleport attempt. The glass reverted to air on expiry. Observed attack speed was 104 in legacy mode and 4 after restoring modern mode. |
-| 1.21.8 | A non-operator submitted at least one request for every one of the 72 registered commands. This includes read-only checks, menu openings, input validation and expected denials of restricted commands. An operator opened the settings browser and all eight configuration files appeared. |
-| 1.21.10 | On the release JAR the two-client run repeated the daily bundle, 54-slot chest, Rare crate, trade, exit control, gate opening, death return, portal loop, quarry and combat barrier checks. Gold became bedrock and then coal. |
-| 1.21.10 | Staff selected two corners and confirmed creation of a separate public mine, opened its editor and requested a reset. During setup, a fixed test teleport had put a bot inside solid blocks. Repeating from surveyed clear ground kept the bot at 20 HP. |
-| 1.21.10 | An operator set an exit and a non-operator was denied. A pearl teleported the player, consumed one item, and the next throw was refused while the remaining count stayed at three. |
-| 1.21.11 | One client saw lime glass at the corner while the other saw grass and air. A 7×7 claim cost $25. A legacy diamond sword hit took an unarmored target from 20 to 12 HP on the PvP road. An invisible target generated an arrow message with the obfuscated placeholder and an HP value. A villager sold an iron pickaxe. Envoy registration, start, listing and stop were exercised. |
-| 1.21.11 | A console test delivery applied the Patron prefix. Repeating the transaction returned an already delivered message. An ordinary player could not invoke fulfillment. No payment was made. |
+### Territory on Paper 1.21.9
 
-The Mineflayer 1.21.1 client reported a registry decoding warning involving armor trim materials during login. Both clients continued through the tests. No Warden exception was observed in the server logs. Paper also reports that plugins using the legacy login event limit its reconfiguration API.
+A member bought a 5 × 5 claim with a wand for $13. After the purchase both players saw stone. When the member ran `/f show`, their client saw lime glass at both selected corners and light-blue glass on the edge. The second player saw stone until independently using `/f show <faction>`. Clearing the claim restored stone to both. The member could open a chest after putting away the wand.
 
-The check against the two EssentialsX descriptors and spawn commands found no registered name or alias collisions. See [the comparison](VAPOR.md).
+| Owner DTR | Outsider opens chest | Outsider places cobblestone | Outsider breaks dirt |
+| ---: | --- | --- | --- |
+| 1.0 | Denied | Denied | Denied |
+| 0.0 | Denied | Denied | Denied |
+| −0.1 | Allowed | Allowed | Allowed |
+| 0.1 | Denied | Denied | Denied |
+
+### Kits and menus on Paper 1.21.10
+
+- Diamond in HCF granted 33 potions. Switching to UHCF preserved that inventory. After a reload, all seven UHCF grants contained zero potions. Starter had two apples, Builder four, Archer, Bard and Rogue six each, Diamond eight and King twelve. Champion daily rewards included four. Switching back restored the HCF Diamond grant.
+- The admin panel exposed nine configuration files, both kit profiles and the legacy knockback menu. Switching to UHCF by GUI, right-clicking Diamond for preview and left-clicking to equip granted eight golden apples, the expected tools and no potions. The operator switched back to HCF.
+- Neither participant saw a Warden timestamp on chat, mode messages or kit grants.
+
+### Combat on Paper 1.21.11
+
+- On the PvP road, three successive grounded hits each sent about 0.36 horizontal velocity and 0.35 vertical velocity. Target health fell from 20 to 17. A sprint hit sent 0.58 horizontal and 0.37 vertical. A subsequent ordinary hit returned to the lower values. Switching to modern combat restored the server's observed 0.40 horizontal and 0.361 vertical values.
+- The test measured outgoing velocities. The protocol client did not simulate the target's full movement, so these results cannot establish real player combo distances or identical Minecraft 1.7 physics.
+- Territory transitions and CombatTag messages arrived without timestamps. Paper still reports that plugins using the legacy login event limit its reconfiguration API.
 
 ## Limits
 
