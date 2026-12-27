@@ -94,7 +94,7 @@ Stock loot, branding and storage defaults migrate automatically. Review custom p
 
 Stop the server, back up all worlds and the Warden folder together, replace Warden.jar and restart. Keep the existing worlds and ownership markers. Warden creates `warden_haven` with new terrain settings, moves the Warden spawn and road envoy points, and reuses `warden_reach`. It keeps `warden_crown` loaded with its original blocks, builds, homes and claims. Existing terrain stays unchanged. Use `/spawn` or `/warden spawn` to get to Haven.
 
-Factions with Crown land may start a disconnected first claim in Haven. Existing claims still count toward the claim limit. Administrators can adjust the limit in **Server settings → All settings → Config → Faction claim**. The upgrade backs up migrated stock configurations as `*.before-v10.yml`. Review custom crate pools and prices after upgrading. On a fresh Haven, try X 145, Z 165 for a hill and X 530, Z 192 for a crater.
+Factions with Crown land may start a disconnected first claim in Haven. Existing claims still count toward the claim limit. Administrators can adjust the limit in **Server settings → All settings → Config → Faction claim**. The upgrade backs up migrated stock configurations as `*.before-v11.yml`. Review custom crate pools and prices after upgrading. On a fresh Haven, try X 145, Z 165 for a hill and X 530, Z 192 for a crater.
 
 ## Upgrading from the Frontier
 

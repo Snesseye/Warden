@@ -787,4 +787,36 @@ class WardenTest {
       assertEquals(0, files.count());
     }
   }
+
+  @Test
+  void motdAlignment() throws Exception {
+    var config = file("config");
+    assertTrue(config.getBoolean("MOTD.ENABLED"));
+    for (String mode : List.of("UHCF", "HCF")) {
+      for (String key : List.of("MOTD.TITLE", "MOTD.SUBTITLE")) {
+        String rendered =
+            ServerMotd.render(config.getString(key), mode, "Map 1", "play.snsy.cloud");
+        assertFalse(rendered.contains("<"));
+        assertTrue(rendered.contains(key.endsWith(".TITLE") ? mode : "play.snsy.cloud"));
+        String row = ServerMotd.center(rendered);
+        assertTrue(row.endsWith(rendered));
+        int left = (row.length() - rendered.length()) * 4;
+        int right = ServerMotd.WIDTH - Social.pixels(row);
+        assertTrue(Math.abs(left - right) <= 4);
+      }
+    }
+  }
+
+  @Test
+  void motdFontAndBounds() {
+    assertEquals(7, Social.pixels("iM"));
+    assertEquals(9, Social.pixels("§liM"));
+    assertEquals(8, Social.pixels("§li§rM"));
+    assertEquals(2, Social.pixels("•"));
+    assertEquals("", ServerMotd.center("§r"));
+    assertTrue(ServerMotd.center("iiii").length() > ServerMotd.center("MMMM").length());
+    var longLine = ServerMotd.render("&l" + "W".repeat(150), "UHCF", "", "");
+    assertTrue(Social.pixels(longLine) <= ServerMotd.WIDTH - 4);
+    assertEquals("a b", ServerMotd.render("a\nb", "", "", ""));
+  }
 }

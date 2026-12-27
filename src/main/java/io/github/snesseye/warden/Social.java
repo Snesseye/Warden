@@ -402,27 +402,31 @@ final class Social extends Base {
     return out.toString();
   }
 
+  // Default client glyph advances at GUI scale 1, including the inter-glyph gap.
   static int pixels(String raw) {
     int width = 0;
     boolean bold = false;
-    for (int i = 0; i < raw.length(); i++) {
-      char c = raw.charAt(i);
-      if (c == '§' && i + 1 < raw.length()) {
-        char code = raw.charAt(++i);
+    for (int i = 0; i < raw.length(); ) {
+      int c = raw.codePointAt(i);
+      i += Character.charCount(c);
+      if (c == '§' && i < raw.length()) {
+        char code = Character.toLowerCase(raw.charAt(i++));
         if (code == 'l') bold = true;
         else if ("0123456789abcdefr".indexOf(code) >= 0) bold = false;
         continue;
       }
       width +=
-          (switch (c) {
-                case ' ' -> 4;
-                case '.', ',', ':', '!', '|', '\'' -> 2;
-                case '[', ']' -> 4;
-                case 'ɪ' -> 4;
-                case 'ᴍ', 'ᴡ' -> 6;
-                default -> 6;
-              })
-              + (bold ? 1 : 0);
+          switch (c) {
+            case '!', '\'', ',', '.', ':', ';', 'i', '|' -> 2;
+            case '`', 'l', '•' -> 3;
+            case ' ', '"', '(', ')', '*', 'I', '[', ']', 't', '{', '}', 'ɪ' -> 4;
+            case '<', '>', 'f', 'k' -> 5;
+            case '@', '~', '«', '»', '▶', '◀' -> 7;
+            case '→', '★', '☆', '⚔' -> 8;
+            case '─', '⛏' -> 9;
+            default -> 6;
+          };
+      if (bold) width++;
     }
     return Math.max(0, width - 1);
   }

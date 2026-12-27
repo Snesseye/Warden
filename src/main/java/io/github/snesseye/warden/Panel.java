@@ -548,7 +548,55 @@ final class Panel extends Base {
           "&7" + w.updates.status);
     if (admin(p))
       m.button(43, Material.REPEATER, "Reload configuration", () -> command(p, "admin", "reload"));
+    var listing = w.motd.current();
+    m.button(
+        49,
+        Material.OAK_HANGING_SIGN,
+        "Server MOTD",
+        () -> motd(p),
+        listing.top(),
+        listing.bottom(),
+        "&7Edit the multiplayer server listing.");
     m.navigate(p, "admin", () -> adminHome(p));
+  }
+
+  void motd(Player p) {
+    permit(p, "configure");
+    var view = w.motd.current();
+    Screen m = new Screen("Server MOTD", 3);
+    Runnable refresh = () -> motd(p);
+    m.button(
+        10,
+        view.enabled() ? Material.LIME_DYE : Material.GRAY_DYE,
+        view.enabled() ? "&aEnabled" : "&7Disabled",
+        () -> edit(p, "config", "MOTD.ENABLED", refresh),
+        "&7Disable to show the server default.");
+    for (int row = 0; row < 2; row++) {
+      String key = row == 0 ? "MOTD.TITLE" : "MOTD.SUBTITLE";
+      m.action(
+          row == 0 ? 12 : 14,
+          named(
+              row == 0 ? Material.OAK_SIGN : Material.WRITABLE_BOOK,
+              row == 0 ? "&fTitle" : "&fSubtitle",
+              row == 0 ? view.top() : view.bottom(),
+              "&7Use <mode>, <map>, <ip> and color codes.",
+              "&eEdit &8• &7Right-click to restore default"),
+          click -> {
+            if (click.isRightClick()) reset(p, "config", key, refresh);
+            else edit(p, "config", key, refresh);
+          });
+    }
+    m.button(
+        16,
+        Material.COMPASS,
+        "Preview",
+        () -> {
+          direct(p, view.message());
+        },
+        view.top(),
+        view.bottom(),
+        "&7Click for a chat preview.");
+    m.navigate(p, "motd", refresh);
   }
 
   void kitSettings(Player p) {
@@ -1013,6 +1061,7 @@ final class Panel extends Base {
       if (file.equals("config")) w.reloadConfig();
       Base.accent = w.getConfig().getString("SYSTEM_COLOR", "c");
       Base.prefix = w.file("language").getString("PREFIX");
+      w.motd.refresh(w);
       if (key.startsWith("CRATES.TYPES.") && key.endsWith(".BLOCK")) w.realm.crates();
       if (key.equals("BORDER_SIZE.OVERWORLD")) w.realm.border();
       if (key.equals("COMBAT_STYLE") || key.startsWith("LEGACY.")) w.fighting.sync();

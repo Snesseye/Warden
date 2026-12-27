@@ -36,6 +36,7 @@ public final class Warden extends JavaPlugin {
   EssentialsMenus menus;
   Auctions auctions;
   Updates updates;
+  final ServerMotd motd = new ServerMotd();
   Wallet wallet;
   Realm realm;
   EndBuilds endBuilds;
@@ -143,7 +144,8 @@ public final class Warden extends JavaPlugin {
                 && (!y.contains("FACTION_SHOP.BUY")
                     || !y.contains("AUCTION_HOUSE.ENABLED")
                     || !y.contains("CLAIM_PREVIEW.SHOW_SECONDS")
-                    || !y.contains("UPDATES.MODE"));
+                    || !y.contains("UPDATES.MODE")
+                    || !y.contains("MOTD.ENABLED"));
         migration |= upgrade(n, y, defaults, previous.getConfigurationSection(n));
         migration |= upgrade(n, y, defaults, haven.getConfigurationSection(n));
         migration |= n.equals("config") && !y.contains("FRONTIER.SUNNY_SPAWN");
@@ -182,9 +184,9 @@ public final class Warden extends JavaPlugin {
                 && (!n.endsWith("kits") || !existing.contains(path.split("[.]")[0])))
               y.set(path, defaults.get(path));
           if (migration) {
-            var backup = f.toPath().resolveSibling(n + ".before-v10.yml");
+            var backup = f.toPath().resolveSibling(n + ".before-v11.yml");
             if (!java.nio.file.Files.exists(backup)) java.nio.file.Files.copy(f.toPath(), backup);
-            var temp = f.toPath().resolveSibling(n + ".v10.tmp");
+            var temp = f.toPath().resolveSibling(n + ".v11.tmp");
             y.save(temp.toFile());
             java.nio.file.Files.move(
                 temp,
@@ -204,6 +206,7 @@ public final class Warden extends JavaPlugin {
     files.putAll(next);
     Base.prefix = file("language").getString("PREFIX", "");
     Base.accent = getConfig().getString("SYSTEM_COLOR", "6");
+    motd.refresh(this);
   }
 
   @Override
@@ -262,6 +265,7 @@ public final class Warden extends JavaPlugin {
       items.load();
       realm.start();
       menus.bind();
+      Bukkit.getPluginManager().registerEvents(motd, this);
       Bukkit.getScheduler().runTaskTimer(this, rewards::animate, 1, 4);
       if (realm.main != null) new CoveRepair(this).start();
       Bukkit.getScheduler().runTaskTimer(this, combat::spiral, 1, 1);

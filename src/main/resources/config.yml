@@ -1176,3 +1176,7 @@ AUCTION_HOUSE:
 UPDATES:
   MODE: NOTIFY
   INCLUDE_BETAS: true
+MOTD:
+  ENABLED: true
+  TITLE: '&8&m----&r &e◆ &c&lSNSY &f&l<mode> &8| &f<map> &e◆ &8&m----'
+  SUBTITLE: '&bDuels &8• &eKoTH &8• &aAuctions &8• &f<ip>'

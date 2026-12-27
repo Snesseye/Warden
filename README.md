@@ -6,7 +6,7 @@ I started Warden out of boredom. It’s the HCF plugin I wish I’d had when I w
 
 Warden is an open-source Java 21 HCF and UHCF plugin for Bukkit-compatible servers. It has 78 top-level commands, seven kits per mode, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
 
-[Latest beta](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.10) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
+[Latest beta](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.11) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
 
 [Map and store setup](FRONTIER.md) · [Vapor comparison](VAPOR.md)
 
@@ -23,6 +23,12 @@ Warden is an open-source Java 21 HCF and UHCF plugin for Bukkit-compatible serve
 - Ordinary players see the Warden name and version on `/about`, `/warden about`, `/plugins`, `/version` and their common aliases. Staff with `warden.about` or `warden.admin` see OofJoa and the [GitHub link](https://github.com/Snesseye/Warden) on `/about`. Their normal plugin and version commands still use server permissions. This changes command output only. Plugins may still identify themselves through commands, messages or network behavior.
 - Administrators can use **/admin → GitHub updates** or `/admin update`. Warden contacts the public GitHub releases API 30 seconds after startup and then every six hours. Manual checks share a one-minute cooldown. **NOTIFY** is the default. **OFF** disables checks. **AUTO** stages a verified JAR for the next regular restart. Set **Include betas** to false for stable releases only.
 - Automatic installation trusts maintainers of [Snesseye/Warden](https://github.com/Snesseye/Warden/releases). The checker compares numeric versions, ignores drafts and requires a GitHub SHA-256 digest for the exact `Warden.jar` asset. It checks the download size, digest, plugin name, main class and version. Keep the installed file named `Warden.jar`. Check the server update folder if a pending file already exists. Warden never restarts the server to apply an update. Keep backups before restarting.
+
+## Server list
+
+Warden centers the two lines of the multiplayer message of the day (MOTD) independently. The default title shows **SNSY UHCF | Map 1**. The second line lists Duels, KoTH, Auctions and the scoreboard address. Switching modes updates the title on the next server-list refresh.
+
+Open **/admin → Server MOTD** to edit each line, preview the text in chat or turn the override off to use the server default. Right-click either line to restore its default. In `config.yml`, the same settings are `MOTD.ENABLED`, `MOTD.TITLE` and `MOTD.SUBTITLE`. Use `<mode>`, `<map>` and `<ip>` for live values, `&c` for the system accent and `&l` for bold. Long lines are trimmed to fit. Spacing targets the default Minecraft font and can vary with resource packs.
 
 ## Mode switches
 

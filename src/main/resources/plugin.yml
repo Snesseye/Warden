@@ -1,6 +1,6 @@
 name: Warden
 main: io.github.snesseye.warden.Warden
-version: 1.2.0-beta.10
+version: 1.2.0-beta.11
 api-version: '1.21'
 author: OofJoa
 website: https://github.com/Snesseye/Warden
