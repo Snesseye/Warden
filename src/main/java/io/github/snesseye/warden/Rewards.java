@@ -46,14 +46,20 @@ final class Rewards extends Base {
   }
 
   static void validatePool(List<?> entries) {
+    validatePool(entries, name -> mat(name).getMaxStackSize());
+  }
+
+  static void validatePool(List<?> entries, java.util.function.ToIntFunction<String> stackSize) {
     check(!entries.isEmpty() && entries.size() <= 45, "Provide 1–45 rewards.");
     for (Object line : entries) {
       String[] parts = line.toString().trim().split(" +");
       check(parts.length == 3, "Use ITEM quantity weight.");
       if (parts[0].startsWith("@")) {
-        Items.slot(basePart(parts[0].substring(1)));
+        String token = parts[0].substring(1);
+        if (!HarborLoot.catalog.containsKey(token) && !Relics.TOKENS.contains(token))
+          Items.slot(basePart(token));
         num(parts[1], 1, 1);
-      } else num(parts[1], 1, mat(parts[0]).getMaxStackSize());
+      } else num(parts[1], 1, stackSize.applyAsInt(parts[0]));
       num(parts[2], 1, 100000);
     }
   }
@@ -66,6 +72,8 @@ final class Rewards extends Base {
   }
 
   ItemStack prizePart(String token) {
+    if (Relics.TOKENS.contains(token)) return w.relics.make(token);
+    if (HarborLoot.catalog.containsKey(token)) return HarborLoot.catalog.get(token).make();
     String part = basePart(token);
     ItemStack item = w.items.part(part);
     if (!part.equals(token)) {
@@ -91,7 +99,12 @@ final class Rewards extends Base {
   }
 
   void won(Player p, String name, ItemStack reward) {
-    String message = "&cYou won &f" + reward.getAmount() + " × " + Items.label(reward);
+    var meta = reward.getItemMeta();
+    String caption =
+        meta != null && meta.hasDisplayName()
+            ? org.bukkit.ChatColor.stripColor(meta.getDisplayName())
+            : Items.label(reward);
+    String message = "&cYou won &f" + reward.getAmount() + " × " + caption;
     p.sendTitle(
         color(message), color("&c" + org.bukkit.ChatColor.stripColor(color(name))), 5, 45, 10);
     direct(p, name + " &8» " + message);
@@ -177,14 +190,16 @@ final class Rewards extends Base {
     Screen m = new Screen(title(n), 3);
     List<Prize> pool = prizes(n);
     int total = pool.stream().mapToInt(Prize::weight).sum(), i = 0;
-    for (var prize : pool.stream().skip(page * 18L).limit(18).toList()) {
+    var visible = pool.stream().skip(page * 7L).limit(7).toList();
+    for (var prize : visible) {
       var item = prize.item;
       var meta = item.getItemMeta();
-      meta.setLore(
-          List.of(
-              color(String.format(Locale.ROOT, "&7Chance &f%.2f%%", 100d * prize.weight / total))));
+      List<String> details = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
+      details.add(
+          color(String.format(Locale.ROOT, "&7Chance &f%.2f%%", 100d * prize.weight / total)));
+      meta.setLore(details);
       item.setItemMeta(meta);
-      m.inv.setItem(i++, item);
+      m.inv.setItem(Panel.centered(i++, visible.size()), item);
     }
     m.button(
         22,
@@ -196,7 +211,7 @@ final class Rewards extends Base {
           p.closeInventory();
         });
     if (page > 0) m.button(20, Material.ARROW, "Previous", () -> preview(p, n, page - 1));
-    if (pool.size() > (page + 1) * 18)
+    if (pool.size() > (page + 1) * 7)
       m.button(24, Material.ARROW, "Next", () -> preview(p, n, page + 1));
 
     m.navigate(p, "crate:" + n, () -> preview(p, n, page));
@@ -209,11 +224,12 @@ final class Rewards extends Base {
 
   void menu(Player p, boolean manage, int page) {
     if (manage) permit(p, "configure");
-    Screen m = new Screen("Crates & envoys", 3);
+    Screen m = new Screen("Crates & envoys", manage ? 5 : 4);
     int slot = 0;
-    for (String type : types().stream().skip(page * 9L).limit(9).toList()) {
+    var pageTypes = types().stream().skip(page * 7L).limit(7).toList();
+    for (String type : pageTypes) {
       m.action(
-          slot++,
+          Panel.centered(slot++, pageTypes.size()),
           named(blockType(type), title(type), "&cLEFT CLICK &7= OPEN", "&cRIGHT CLICK &7= VIEW"),
           click -> {
             if (click.isRightClick()) preview(p, type);
@@ -223,11 +239,11 @@ final class Rewards extends Base {
             }
           });
     }
-    if (page > 0) m.button(10, Material.ARROW, "Previous", () -> menu(p, manage, page - 1));
-    if (types().size() > (page + 1) * 9)
-      m.button(11, Material.ARROW, "Next", () -> menu(p, manage, page + 1));
+    if (page > 0) m.button(19, Material.ARROW, "Previous", () -> menu(p, manage, page - 1));
+    if (types().size() > (page + 1) * 7)
+      m.button(20, Material.ARROW, "Next", () -> menu(p, manage, page + 1));
     m.button(
-        12,
+        21,
         Material.COMPASS,
         "Envoy locations",
         () -> info(p),
@@ -237,7 +253,7 @@ final class Rewards extends Base {
                 : "Next • " + fmt(left("airdrop.next"))));
     if (manage) {
       m.button(
-          14,
+          23,
           Material.TRIPWIRE_HOOK,
           "Give keys",
           () ->
@@ -247,7 +263,7 @@ final class Rewards extends Base {
                   s -> w.panel.command(p, "crate", "key " + s),
                   () -> menu(p, true)));
       m.button(
-          16,
+          25,
           Material.BARREL,
           "Bind crate block",
           () ->
@@ -261,8 +277,8 @@ final class Rewards extends Base {
                   () -> menu(p, true)),
           "&7Right-click to unlink instead.");
       m.action(
-          16,
-          m.inv.getItem(16),
+          25,
+          m.inv.getItem(25),
           click -> {
             if (click.isRightClick()) w.panel.command(p, "crate", "unbind");
             else
@@ -276,12 +292,12 @@ final class Rewards extends Base {
                   () -> menu(p, true));
           });
       m.button(
-          19,
+          28,
           Material.BOOK,
           "Edit reward pools",
           () -> w.panel.browse(p, "config", "CRATES", 0, () -> menu(p, true)));
       m.action(
-          21,
+          30,
           named(
               Material.BEACON,
               "&fEnvoy point",
@@ -289,12 +305,12 @@ final class Rewards extends Base {
               "&aLeft to add &8• &cRight to remove"),
           click -> w.panel.command(p, "envoy", click.isRightClick() ? "remove" : "add"));
       m.button(
-          23,
+          32,
           Material.REDSTONE_TORCH,
           left("airdrop.until") > 0 ? "Stop envoy" : "Start envoy",
           () -> w.panel.command(p, "envoy", left("airdrop.until") > 0 ? "stop" : "start"));
       m.button(
-          25,
+          34,
           Material.COMPARATOR,
           "Envoy settings",
           () -> w.panel.browse(p, "config", "ENVOY", 0, () -> menu(p, true)));

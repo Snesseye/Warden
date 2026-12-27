@@ -1,8 +1,8 @@
 SCOREBOARD_TITLE: '&c&l<mode> &8| &f<map>'
-MAP: Gladiator
+MAP: Map 1
 SCOREBOARD_FOOTER:
   ENABLED: true
-  PLACEHOLDER: '&cplay.fruskygames.net'
+  PLACEHOLDER: '&cplay.snsy.cloud'
 RULE: '&8&m                       '
 HEADERS:
   TIMERS: '&7» &c&lTimers&c:'

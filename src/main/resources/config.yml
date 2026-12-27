@@ -605,7 +605,7 @@ MINES:
   - DIAMOND_ORE 3
 STORAGE:
   ENABLED: true
-  ROWS: 4
+  ROWS: 3
   TITLE: '&8Ender Chest'
   BLOCK_IN_COMBAT: true
 TRADING:
@@ -641,52 +641,117 @@ CRATES:
       NAME: '&cSupply crate'
       BLOCK: CHEST
       REWARDS:
-      - '@STEAK 1 25'
-      - '@ARROWS 1 20'
-      - '@ROD 1 10'
-      - '@HEAL 1 30'
-      - '@PEARLS 1 15'
+      - '@STEAK 1 12'
+      - '@ARROWS 1 9'
+      - '@ROD 1 6'
+      - '@HEAL 1 12'
+      - '@PEARLS 1 10'
+      - OAK_LOG 48 10
+      - STONE_BRICKS 64 10
+      - SCAFFOLDING 32 7
+      - GOLDEN_CARROT 24 6
+      - EXPERIENCE_BOTTLE 24 6
+      - WATER_BUCKET 1 5
+      - IRON_INGOT 24 8
+      - '@SWITCHER 1 4'
+      - '@COASTLINE 1 4'
+      - '@NETCASTER 1 3'
+      - '@BEACH_HUT 1 3'
+      - '@FARM_BAG 1 4'
+      - '@TIDEWALKERS 1 2'
     rare:
       NAME: '&cElite crate'
       BLOCK: ENDER_CHEST
       REWARDS:
-      - '@SWORD 1 20'
-      - '@ELITE_BOW 1 20'
-      - '@HEAL 1 25'
-      - '@PEARLS 1 25'
-      - '@ELITE_CHEST 1 10'
+      - '@POISON 1 3'
+      - '@ELITE_BOW 1 6'
+      - '@HEAL 1 12'
+      - '@PEARLS 1 10'
+      - '@ELITE_CHEST 1 6'
+      - '@SURFBREAK 1 5'
+      - '@COVE_MASK 1 4'
+      - '@GULLWING 1 5'
+      - '@SHOAL 1 6'
+      - '@BOARDING_KIT 1 3'
+      - '@TRIPLE_SHOT 1 3'
+      - '@FIRETICKER 1 4'
+      - COBWEB 12 6
+      - ENDER_CHEST 2 6
+      - DIAMOND 12 5
+      - GOLD_BLOCK 6 5
+      - OBSIDIAN 32 7
+      - SPECTRAL_ARROW 24 6
     forge:
       NAME: '&cForge crate'
       BLOCK: TRAPPED_CHEST
       REWARDS:
-      - '@PICK 1 30'
-      - '@AXE 1 20'
-      - '@SHOVEL 1 20'
-      - '@LAVA 1 15'
-      - '@WATER 1 15'
+      - '@PICK 1 8'
+      - '@AXE 1 8'
+      - '@SHOVEL 1 7'
+      - '@LAVA 1 6'
+      - '@WATER 1 5'
+      - '@REEF_DRILL 1 4'
+      - '@SILK_CURRENT 1 3'
+      - '@SHIPWRIGHT 1 5'
+      - '@DUNE_DIGGER 1 5'
+      - '@PISTON_BOX 1 3'
+      - '@LIGHTBOX 1 4'
+      - '@BATTY 1 1'
+      - IRON_BLOCK 8 7
+      - OBSIDIAN 64 8
+      - HOPPER 12 7
+      - SLIME_BLOCK 16 6
+      - REDSTONE_BLOCK 16 8
+      - DIAMOND_BLOCK 2 3
     mystic:
       NAME: '&cMystic crate'
       BLOCK: PURPLE_SHULKER_BOX
       REWARDS:
-      - '@FIRE 1 25'
-      - '@SPEED 1 25'
-      - '@INVIS 1 20'
-      - '@HEAL 1 20'
-      - '@PEARLS 1 10'
+      - '@FIRE 1 10'
+      - '@SPEED 1 10'
+      - '@INVIS 1 8'
+      - '@HEAL 1 12'
+      - '@GRAPPLER 1 3'
+      - '@SIREN_SONG 1 4'
+      - '@STAR_CHART 1 4'
+      - '@SEA_GLASS 1 4'
+      - '@BARD_CACHE 1 5'
+      - '@BREWER 1 5'
+      - GHAST_TEAR 12 8
+      - BLAZE_POWDER 24 8
+      - MAGMA_CREAM 24 7
+      - PHANTOM_MEMBRANE 12 5
+      - GLOWSTONE 24 5
+      - ENCHANTING_TABLE 1 5
+      - EXPERIENCE_BOTTLE 64 6
+      - HEART_OF_THE_SEA 1 3
     royal:
       NAME: '&cRoyal crate'
       BLOCK: BEACON
       REWARDS:
-      - '@ELITE_HELMET 1 18'
-      - '@ELITE_CHEST 1 16'
-      - '@ELITE_LEGS 1 16'
-      - '@ELITE_BOOTS 1 18'
-      - '@SWORD 1 16'
-      - '@ELITE_BOW 1 16'
+      - '@ELITE_HELMET 1 8'
+      - '@ELITE_CHEST 1 8'
+      - '@ELITE_LEGS 1 8'
+      - '@ELITE_BOOTS 1 8'
+      - '@SWORD 1 8'
+      - '@ELITE_BOW 1 8'
+      - '@SUNSABER 1 4'
+      - '@TIDECROWN 1 4'
+      - '@BREAKWATER 1 4'
+      - '@MARINER 1 4'
+      - '@HIGH_TIDE 1 3'
+      - '@CROWN_JEWELS 1 2'
+      - '@CAPTAIN 1 3'
+      - '@LIGHTHOUSE 1 3'
+      - '@SWITCHER 1 6'
+      - BEACON 1 3
+      - DIAMOND_BLOCK 4 5
+      - GOLD_BLOCK 16 6
   PARTICLES: true
   LABELS: true
-SYSTEM_COLOR: c
+SYSTEM_COLOR: '6'
 FRONTIER:
+  SUNNY_SPAWN: true
   ENABLED: true
   ORE_SECONDS: 5
   ORE_WEIGHTS:
@@ -984,6 +1049,22 @@ FACTION_SHOP:
       GOLDEN_CARROT: 10
       COOKED_BEEF: 10
     RESOURCES:
+      RAW_IRON: 24
+      RAW_COPPER: 7
+      RAW_GOLD: 28
+      IRON_BLOCK: 175
+      GOLD_BLOCK: 210
+      DIAMOND_BLOCK: 735
+      EMERALD_BLOCK: 540
+      COAL_BLOCK: 50
+      COAL_ORE: 22
+      IRON_ORE: 66
+      GOLD_ORE: 85
+      DIAMOND_ORE: 290
+      EMERALD_ORE: 215
+      REDSTONE_ORE: 55
+      LAPIS_ORE: 150
+      COPPER_ORE: 55
       COAL: 7
       CHARCOAL: 7
       LAPIS_LAZULI: 7

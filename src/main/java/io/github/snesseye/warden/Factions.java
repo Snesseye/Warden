@@ -153,6 +153,9 @@ final class Factions extends Base {
   }
 
   boolean safe(Location l) {
+    if (l.getWorld() == w.realm.end
+        && d.getBoolean("haven.reach")
+        && Math.hypot(l.getBlockX() - Realm.E, l.getBlockZ()) < 9) return true;
     String t = at(l);
     return !t.isEmpty()
         && d.getBoolean(f(t) + "safe")
@@ -225,6 +228,7 @@ final class Factions extends Base {
   }
 
   boolean may(Player p, Location l, boolean place) {
+    if (w.realm.inside(l)) return false;
     if (p.hasPermission("warden.bypass")) return !outsider(p, l);
     if (border(l)
         || d.getBoolean(user(p) + "frozen")

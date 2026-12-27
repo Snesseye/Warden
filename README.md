@@ -2,7 +2,7 @@
 
 A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay described by the supplied Lazarus 0.4.2 resources. It has 76 top-level commands, seven kits per mode, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
 
-[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.6) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
+[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.7) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
 
 [Map and store setup](FRONTIER.md) · [Vapor comparison](VAPOR.md)
 
@@ -25,10 +25,14 @@ Staff can tune both styles from **/warden admin → PvP knockback**. Grounded me
 
 In legacy mode, rod hits release the player immediately and use the same faction, immunity and combat rules as melee. `LEGACY.ROD_DAMAGE` defaults to one HP before mitigation. Fishing and modern hooking retain their regular behavior.
 
-## Haven
+## Sunharbor
+
+![Sunharbor, reconstructed from the generated world with simplified materials](Sunharbor.png)
+
+New worlds start on the seaside terrace. Existing Haven servers need the [one-time rebuild procedure](FRONTIER.md#upgrading-from-haven) to replace the old spawn and expand the Road and Reach. Default branding is gold (`&6`), Map 1 and `play.snsy.cloud`.
 
 - `/spawn` uses an eight-second countdown with a gold spiral. `/warden spawn` works if EssentialsSpawn owns the short command. `/f home` has a green spiral. Movement, damage or combat interrupts travel.
-- `/shop` opens 12 buying categories with 244 products, including timber, concrete, glass, redstone and base defenses. Click a product, choose one or a full stack, or adjust by 1, 8 or 16. The emerald confirms the total. Builder supplies also support partial stacks, with their configured bundle price prorated and rounded up. Purchases check funds and space. **Kit items** sells individual pieces of gear. **Sell ores & gems** and **Sell blocks** pay for one on left-click or all matching items on right-click.
+- `/shop` opens 12 buying categories with 260 products, including timber, concrete, glass, redstone and base defenses. Click a product, choose one or a full stack, or adjust by 1, 8 or 16. The emerald confirms the total. Builder supplies also support partial stacks, with their configured bundle price prorated and rounded up. Purchases check funds and space. **Kit items** sells individual pieces of gear. The gold nugget sells the selected quantity. The ingot sells all matching plain items in inventory. Named gear and custom items stay with you.
 - Use **/staff → Shop prices** for the catalog. Set a product price to zero to hide it. Submenus have a Back arrow. Press Escape at the first menu.
 - `/perks` lets ranked players pick Lightning, Soul, Hearts, Frost, Phoenix, Void or Blossom and toggle kill effects, chat prefix and the spawn aura. `/lff [skills]` shows the player's visible badge and optional skills.
 - **Player ranks** in `/warden admin` and `/rank` open the assignment menu. Select a known player or run `/rank <player> scout|champion|patron|remove|reset`. Scout and Champion assign a tier. Patron toggles the badge. Remove clears local ranks and locks self-selection. Reset releases the tier override to permissions and the store. A downgrade hides extra chest rows without deleting their contents. Set `STORE.FREE_RANK_SELECTION` to false for staff-controlled ranks across the server.
@@ -78,7 +82,7 @@ Aim at each corner and use **/staff → Claims & events → Mark region** before
 ## New tools
 
 - **Mines** — Use **/staff → Mines → Mark region** on each corner, choose **Create mine** and confirm. Use `/mine edit <name>` to set the palette and timer.
-- **Crates** — Use `/buy` to claim keys, `/crate` to see the five crates, or `/crate key <player> <type> <amount>` to distribute keys as staff. Left-click a block to spend a key, right-click for a 27-slot preview. Types are `basic`, `rare`, `forge`, `mystic` and `royal`. Bind an empty chest, trapped chest, ender chest, shulker box, barrel or beacon with `/crate bind <type>`. Stock Elite and Royal pools include higher-tier Protection III armor and a Power IV, Flame I bow. Edit blocks, particles, labels and reward weights in **Crates**. A reward such as `@HEAL 1 25` grants one mode-specific healing supply at weight 25. `@SWORD 1 20` grants the enchanted sword. Plain entries like `DIAMOND 3 10` still work. Envoy pickups and crate wins give both a title and a chat receipt.
+- **Crates** — Use `/buy` to claim keys, `/crate` to see the five crates, or `/crate key <player> <type> <amount>` to distribute keys as staff. Left-click a block to spend a key, right-click for a 27-slot preview. Types are `basic`, `rare`, `forge`, `mystic` and `royal`. Bind an empty chest, trapped chest, ender chest, shulker box, barrel or beacon with `/crate bind <type>`. The [Sunharbor loot guide](FRONTIER.md#sunharbor-loot) lists the special items and book controls. Stock Elite and Royal pools include higher-tier Protection III armor and a Power IV, Flame I bow. Edit blocks, particles, labels and reward weights in **Crates**. A reward such as `@HEAL 1 25` grants one mode-specific healing supply at weight 25. `@SWORD 1 20` grants the enchanted sword. Plain entries like `DIAMOND 3 10` still work. Envoy pickups and crate wins give both a title and a chat receipt.
 - **Menus** — Use Escape or your inventory key to close a screen. Decorative panes follow the system color and have no tooltip. Editable containers, personal storage and real inventories keep their available slots.
 - **Envoys** — Look at a solid floor block and use `/envoy add` or `/envoy remove`. Staff can start or stop an event manually. The default map includes eight points on the protected PvP road.
 - **Markets** — Staff can create unlimited-stock merchants via Shopkeepers in the settings menu. Player stock is finite. A listing represents one whole stack. See [the map guide](FRONTIER.md) for buying, selling and trading.

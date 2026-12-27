@@ -112,6 +112,7 @@ final class Rules extends Base {
   }
 
   boolean blocked(Player p, Block b, boolean place) {
+    if (w.realm.inside(b.getLocation())) return true;
     if (w.social.locked(p) || w.teams.outsider(p, b.getLocation())) return true;
     if (b.getType() == Material.SPAWNER
         && on("DENY_SPAWNER_" + (place ? "PLACE" : "BREAK") + ".IN_" + dim(b.getWorld()))
@@ -164,6 +165,10 @@ final class Rules extends Base {
       return;
     }
     if (w.realm.harvest(e)) return;
+    if (w.realm.inside(b.getLocation())) {
+      e.setCancelled(true);
+      return;
+    }
     String mine = w.mines.area(b.getLocation());
     if (mine != null) {
       if (w.social.locked(p) || !w.mines.publicOre(b, mine)) e.setCancelled(true);
@@ -362,7 +367,7 @@ final class Rules extends Base {
       return;
     }
     if (b == null) return;
-    if (w.teams.outsider(p, b.getLocation())) {
+    if (w.realm.inside(b.getLocation()) || w.teams.outsider(p, b.getLocation())) {
       if (e.getAction() == Action.PHYSICAL || e.getAction() == Action.RIGHT_CLICK_BLOCK) {
         e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
         if (e.getAction() == Action.PHYSICAL
@@ -482,7 +487,8 @@ final class Rules extends Base {
   @EventHandler(ignoreCancelled = true)
   void ignite(org.bukkit.event.block.BlockIgniteEvent e) {
     Location l = e.getBlock().getLocation();
-    if (e.getPlayer() != null ? w.teams.outsider(e.getPlayer(), l) : w.teams.protectedAt(l))
+    if (w.realm.inside(l)
+        || (e.getPlayer() != null ? w.teams.outsider(e.getPlayer(), l) : w.teams.protectedAt(l)))
       e.setCancelled(true);
   }
 

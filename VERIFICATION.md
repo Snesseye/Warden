@@ -1,8 +1,8 @@
-# Warden 1.2.0-beta.6 verification
+# Warden 1.2.0-beta.7 verification
 
-Published JAR SHA-256 `ac18bfc814b9582e27d71478ae508cc70d31a39f45e5fccddd3f9a2427803d34`
+Published JAR SHA-256 `682bc5d92888022f043c6584a3c0c1e9f12e981e86cbf8dd87d1e3e31961f643`
 
-All 49 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback, landform distribution, road clearance, custom setting preservation, reward references, text width, particle height, command collisions, menu ancestry, road distance, price limits, catalog materials and Bard supplies.
+All 55 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback, landform distribution, road clearance, custom setting preservation, reward references, text width, particle height, command collisions, menu ancestry, road distance, price limits, catalog materials, Bard supplies, book compatibility, island slopes and bordered inventory pages.
 
 ## Paper server checks
 
@@ -30,20 +30,19 @@ The same JAR was checked by SHA-256 in each isolated server. Each booted on loop
 
 ## API coverage
 
-All 1,024 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
+All 1,118 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
 
 ## Gameplay checks
 
-Two additional fresh installations on Paper 26.4 and 26.4.1 used a normal primary world and a separate test probe. The SHA-256 of Warden.jar matched the 17 installations above. All 19 runs finished the command sequence and shut down without a logged exception or error.
+Two additional fresh installations on Paper 1.21.8 and 26.4.1 used a normal primary world and a separate test probe. All 19 final runs finished the command sequence and shut down without a logged exception or error.
 
-- **Terrain**. Both fresh worlds produced 1,024 grass blocks in a sampled wilderness area, plus dirt, birch leaves, logs, flowers, grass and four ore types. The seven center lanes were clear at Y 77 through 79 for Z 73 through 154. The road ended with sandstone at Z 1500. A separate unit test covers lane clearance through Z 1500.
-- **Haven**. The probe found the palace roof, forge, portal, lagoon and five different crate blocks. Reward generation returned a Power IV, Flame I bow and Protection III chestplate, both with Unbreaking III.
-- **Market**. Two protocol clients on 1.21.8 exercised the menu routes and purchase flow. A test account bought one glass from Builder supplies for $3 and nine stone for $27, leaving $170 to deposit. On 1.21.10 a full inventory rejected a purchase, leaving the full $200 available to deposit. A second attempt after depositing all funds was also refused.
-- **Claims**. Paper 1.21.8 rejected a chunk inside the road buffer. The Eye bought X −688…−673, Z 528…543 for $128, leaving $42. A repeat purchase was rejected. Both tools cleared on disconnect and the glass and stone remained. On 1.21.10 the hoe marked two corners, the buffer rejected the selection, and a direct chunk command bought X −400…−385, Z 624…639. Two ordinary Ender Eyes remained after cancellation.
-- **Staff and Bard**. A regular player received the permission denial. After operator promotion the same player opened Observe, inspected another player's gold armor and sugar, froze and released them, and returned with their own items intact. Holding plain sugar granted a nearby faction member Speed II. The first activation was blocked for insufficient energy. After recharge both clients saw Speed III and the stack dropped from five to four.
-- **Guard**. The test client on Paper 1.21.10 reported the hand-use flag turning on and off in both combat modes. In a development run a second client also saw those transitions. Paper 1.21 and 1.21.1 selected the display fallback. All later runtime builds selected native blocking.
+- The probe read every road cell across 13 lanes, Z 73 to 1500 and ten vertical layers. Both fresh worlds matched the generation plan. The lighthouse reached Y 143. The probe counted 737 exposed ores, two spawners per farm and 18 entries in each of five loot pools. It built the rewards and checked the packed shulker boxes for contents. The preview image is an isometric projection of the 26.4.1 block dump using simplified materials.
+- On a development upgrade from beta.6, the same checks passed on 1.21.8. The temporary full-map scanning command triggered a Paper watchdog shutdown on 1.21.9 during a synchronous chunk read. The final 1.21.9 test passed without that diagnostic plugin. That version's full-map scan remains unverified.
+- Two protocol clients on 1.21.8 observed 27, nine and zero locked slots across the three tiers. A locked pane stayed in place on click. Shop purchases and resales included nine stone for $27, resale for $18 and a 75-block bulk sale for $150.
+- Test clients applied both books from their inventories. One bow shot produced three arrows. A snowball exchanged both players' Z positions between 110.5 and 118.5. A grapple pulled the shooter forward to Z 126.9. The target received 80 ticks of Poison I. On successive Fireticker hits the server reported 52 and then 18 remaining fire ticks.
+- An operator's attempt to mine the cave floor left the cobbled deepslate intact. A renewable redstone ore dropped into inventory, became bedrock and regrew as coal ore. A client broke a highlighted iron ore within the particle window. Client and server both reported Haste IV and Speed IV with a starting duration of 1,200 ticks.
 
-The [beta.5 report](https://github.com/Snesseye/Warden/blob/v1.2.0-beta.5/VERIFICATION.md) records earlier combat, travel, mine and event checks.
+The [beta.6 report](https://github.com/Snesseye/Warden/blob/v1.2.0-beta.6/VERIFICATION.md) records earlier claim, class and combat checks.
 
 ## Limits
 

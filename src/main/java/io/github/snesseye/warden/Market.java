@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -57,32 +58,74 @@ final class Market extends Base {
             && !w.duels.playing(p),
         "Storage unavailable.");
     p.closeInventory();
-    int rows = Math.clamp(Math.max(w.store.rows(p), cfg("STORAGE.ROWS")), 3, 6);
-    for (int i = 6; i > rows; i--)
-      if (p.hasPermission("warden.storage." + i)) {
-        rows = i;
-        break;
-      }
-    Inventory inv =
-        Bukkit.createInventory(p, rows * 9, color(w.getConfig().getString("STORAGE.TITLE")));
+    int rows = storageRows(p);
+
+    Inventory inv = Bukkit.createInventory(p, 54, color(w.getConfig().getString("STORAGE.TITLE")));
     ItemStack[] contents = w.items.read(user(p) + "storage", rows * 9);
     System.arraycopy(p.getEnderChest().getContents(), 0, contents, 0, 27);
     inv.setContents(contents);
-    if (p.openInventory(inv) != null) open.put(p.getUniqueId(), inv);
+    for (int i = rows * 9; i < 54; i++) {
+      int row = i / 9 + 1;
+      String required = row <= cfg("RANKS.scout.ROWS") ? "Scout" : "Champion";
+      var locked =
+          named(
+              Panel.pane(accent),
+              "&c&lLocked &8• &f" + required,
+              "&7Requires " + required + " rank.",
+              "&7Use /buy to view ranks.");
+      var meta = locked.getItemMeta();
+      meta.setEnchantmentGlintOverride(true);
+      locked.setItemMeta(meta);
+      inv.setItem(i, locked);
+    }
+    if (p.openInventory(inv) != null) {
+      open.put(p.getUniqueId(), inv);
+      limits.put(p.getUniqueId(), rows * 9);
+    }
+  }
+
+  final Map<UUID, Integer> limits = new HashMap<>();
+
+  int storageRows(Player p) {
+    int rows = Math.clamp(w.store.rows(p), 3, 6);
+    for (int i = 6; i > rows; i--)
+      if (!p.isOp()
+          && p.isPermissionSet("warden.storage." + i)
+          && p.hasPermission("warden.storage." + i)) return i;
+    return rows;
+  }
+
+  @EventHandler(priority = EventPriority.HIGHEST)
+  void chestClick(org.bukkit.event.inventory.InventoryClickEvent e) {
+    var id = e.getWhoClicked().getUniqueId();
+    if (!e.getInventory().equals(open.get(id))) return;
+    if (e.getRawSlot() >= limits.get(id) && e.getRawSlot() < 54
+        || e.getAction() == org.bukkit.event.inventory.InventoryAction.COLLECT_TO_CURSOR)
+      e.setCancelled(true);
+  }
+
+  @EventHandler(priority = EventPriority.HIGHEST)
+  void chestDrag(org.bukkit.event.inventory.InventoryDragEvent e) {
+    var id = e.getWhoClicked().getUniqueId();
+    if (e.getInventory().equals(open.get(id))
+        && e.getRawSlots().stream().anyMatch(i -> i >= limits.get(id) && i < 54))
+      e.setCancelled(true);
   }
 
   void sync(Player p, Inventory inv) {
     ItemStack[] contents = inv.getContents();
     p.getEnderChest().setContents(Arrays.copyOf(contents, 27));
     String path = user(p) + "storage.";
-    for (int i = 27; i < contents.length; i++)
+    for (int i = 27; i < limits.getOrDefault(p.getUniqueId(), 27); i++)
       d.set(path + i, contents[i] == null ? null : contents[i].clone());
   }
 
   @EventHandler
   void close(InventoryCloseEvent e) {
-    if (e.getPlayer() instanceof Player p && open.remove(p.getUniqueId(), e.getInventory()))
+    if (e.getPlayer() instanceof Player p && open.remove(p.getUniqueId(), e.getInventory())) {
       sync(p, e.getInventory());
+      limits.remove(p.getUniqueId());
+    }
   }
 
   @EventHandler(priority = EventPriority.LOW)
@@ -123,7 +166,7 @@ final class Market extends Base {
 
   void barter(Player p) {
     check(available(p), "Unavailable in combat.");
-    Screen m = new Screen("Alchemist", 3);
+    Screen m = new Screen("Alchemist", 4);
     for (int i = 0; i < 3; i++) {
       String key = List.of("BONES", "RODS", "DARTS").get(i);
       int amount = cfg("FACTION_SHOP.BARTER." + key);
@@ -139,9 +182,9 @@ final class Market extends Base {
       meta.setDisplayName(color("&d" + (i == 0 ? "Speed" : Panel.pretty(effect))));
       meta.setLore(List.of(color("&7Trade &f" + cost)));
       icon.setItemMeta(meta);
-      m.inv.setItem(2 + i * 2, payment.clone());
+      m.inv.setItem(11 + i * 2, payment.clone());
       m.action(
-          11 + i * 2,
+          20 + i * 2,
           icon,
           click -> {
             check(available(p) && cfg("FACTION_SHOP.BARTER." + key) == amount, "Reopen the shop.");
@@ -168,21 +211,19 @@ final class Market extends Base {
       m.button(
           pos,
           mat(goods.getFirst()),
-          "&cBuy &f" + Panel.pretty(category),
+          "&c" + Panel.pretty(category),
           () -> catalogue(p, category),
-          "&7" + goods.size() + " items • Choose quantity");
+          "&7" + goods.size() + " items • Buy or sell");
       if (++slot >= 12) break;
     }
-    m.button(28, Material.DIAMOND, "Sell ores & gems", () -> sell(p, true, 0));
-    m.button(29, Material.GRASS_BLOCK, "Sell blocks", () -> sell(p, false, 0));
     m.button(
         31,
         Material.DIAMOND_SWORD,
         "Buy kit items",
         () -> parts(p),
         "&7" + w.items.mode() + " • Individual equipment");
-    m.button(33, Material.BLAZE_POWDER, "Buy class supplies", () -> supplies(p));
-    m.button(34, Material.EMERALD, "Shopkeepers", () -> shops(p, false));
+    m.button(29, Material.BLAZE_POWDER, "Class supplies", () -> supplies(p));
+    m.button(33, Material.EMERALD, "Shopkeepers", () -> shops(p, false));
     m.navigate(p, "shop", () -> factionShop(p));
   }
 
@@ -193,22 +234,32 @@ final class Market extends Base {
   }
 
   void catalogue(Player p, String category) {
+    catalogue(p, category, 0);
+  }
+
+  void catalogue(Player p, String category, int page) {
     check(available(p), "Shop unavailable.");
     String root = "FACTION_SHOP.BUY." + category;
-    Screen m = new Screen(Panel.pretty(category) + "  ·  $" + w.wallet.display(p), 5);
+    var offered = stock(root);
+    var visible = offered.stream().skip(page * 28L).limit(28).toList();
+    int rows = Math.max(3, 2 + (visible.size() + 6) / 7);
+    Screen m = new Screen(Panel.pretty(category) + "  ·  $" + w.wallet.display(p), rows);
     int i = 0;
-    for (String name : stock(root)) {
+    for (String name : visible) {
       String path = root + "." + name;
       m.button(
-          i++,
+          Panel.centered(i++, visible.size()),
           mat(name),
           Panel.pretty(name),
           () -> quantity(p, path, mat(name), 1, 1),
-          "&a$" + cfg(path) + " each",
+          "&aBuy $" + cfg(path) + " &8• &6Sell $" + sellPrice(mat(name), cfg(path), 1),
           "&7Click to choose quantity");
-      if (i == 36) break;
     }
-    m.navigate(p, root, () -> catalogue(p, category));
+    if (page > 0)
+      m.button(rows * 9 - 6, Material.ARROW, "Previous", () -> catalogue(p, category, page - 1));
+    if ((page + 1) * 28 < offered.size())
+      m.button(rows * 9 - 4, Material.ARROW, "Next", () -> catalogue(p, category, page + 1));
+    m.navigate(p, root, () -> catalogue(p, category, page));
   }
 
   static int total(int price, int count, int max) {
@@ -224,7 +275,7 @@ final class Market extends Base {
         max = Math.min(64, material.getMaxStackSize()),
         cost = Math.ceilDiv(total(price, count, max), bundle);
     String label = Panel.pretty(material.name());
-    var m = new Screen("Quantity  ·  $" + w.wallet.display(p), 4);
+    var m = new Screen("Quantity  ·  $" + w.wallet.display(p), 5);
     var preview =
         named(
             material,
@@ -272,6 +323,23 @@ final class Market extends Base {
           quantity(p, path, material, count, bundle);
         },
         "&7" + label);
+    int offer = sellPrice(material, price, bundle);
+    if (offer > 0) {
+      int held = ordinaryCount(p, material);
+      m.button(
+          30,
+          Material.GOLD_NUGGET,
+          "&6Sell " + count + " for $" + offer * count,
+          () -> sell(p, path, material, count, bundle, price, offer, false),
+          "&7You have " + held + " matching items.");
+      m.button(
+          32,
+          Material.GOLD_INGOT,
+          "&6Sell all " + held + " for $" + (long) offer * held,
+          () -> sell(p, path, material, count, bundle, price, offer, true),
+          "&7All plain " + label.toLowerCase(Locale.ROOT) + " in your inventory.",
+          "&7Named and enchanted items stay with you.");
+    }
     m.navigate(p, path, () -> quantity(p, path, material, count, bundle));
   }
 
@@ -302,16 +370,126 @@ final class Market extends Base {
 
   void supplies(Player p) {
     check(available(p), "Unavailable in combat.");
-    var m = new Screen(w.items.mode() + "  ·  Class supplies", 4);
+    record Supply(String role, String name, String key) {}
+    List<Supply> all = new ArrayList<>();
+    all.add(new Supply("archer", "BOW", "ARCHER_BOW"));
+    for (String role : List.of("archer", "bard", "rogue", "builder"))
+      for (String key : w.items.supplies(role).keySet())
+        if (cfg("FACTION_SHOP.SUPPLIES." + key) > 0) all.add(new Supply(role, key, key));
+    var m =
+        new Screen(w.items.mode() + "  ·  Class supplies", Math.max(3, 2 + (all.size() + 6) / 7));
     int slot = 0;
-    for (String role : List.of("archer", "bard", "rogue", "builder")) {
-      if (role.equals("archer"))
-        part(m, p, slot++, role, "BOW", "FACTION_SHOP.SUPPLIES.ARCHER_BOW", 1);
-      if (role.equals("builder")) slot = Math.max(slot, 9);
-      for (var entry : w.items.supplies(role).entrySet())
-        part(m, p, slot++, role, entry.getKey(), "FACTION_SHOP.SUPPLIES." + entry.getKey(), 1);
-    }
+    for (Supply entry : all)
+      part(
+          m,
+          p,
+          Panel.centered(slot++, all.size()),
+          entry.role(),
+          entry.name(),
+          "FACTION_SHOP.SUPPLIES." + entry.key(),
+          1);
     m.navigate(p, "supplies", () -> supplies(p));
+  }
+
+  static String builderHint(String name) {
+    return switch (name) {
+      case "REPEATER" -> "Delay or extend a redstone signal.";
+      case "REDSTONE_BLOCK" -> "Power adjacent pistons and circuits.";
+      case "STONE_BRICKS" -> "Build walls and defensive towers.";
+      case "STONE" -> "Line tunnels and hide entrances.";
+      case "STRING" -> "Link tripwire hooks to detect players.";
+      case "STICKY_PISTON" -> "Pull blocks back to reset a trap.";
+      case "OAK_LOG" -> "Craft planks, doors and ladders.";
+      case "LEVER" -> "Toggle a circuit or open a piston door.";
+      case "PISTON" -> "Push a block to seal an entrance.";
+      case "GLASS" -> "Watch approaches through a clear wall.";
+      default -> "Use for faction construction.";
+    };
+  }
+
+  static String effectName(String key) {
+    return switch (key) {
+      case "DAMAGE_RESISTANCE" -> "Resistance";
+      case "INCREASE_DAMAGE" -> "Strength";
+      case "JUMP" -> "Jump Boost";
+      default -> Panel.pretty(key);
+    };
+  }
+
+  String classDetails(String role, Material type, List<String> lore) {
+    var c = w.file("classes");
+    if (role.equals("archer")) {
+      String root = "ARCHER_CLASS.ARCHER_TAG.";
+      lore.add(color("&7Wear full leather and shoot a player."));
+      lore.add(
+          color(
+              "&7Tagged enemies take &f" + c.getDouble(root + "DAMAGE_MULTIPLIER") + "× &7damage"));
+      lore.add(color("&7for &f" + c.getInt(root + "DURATION") + "s&7."));
+      return "Archer • Marking Bow";
+    }
+    if (role.equals("rogue")) {
+      String root = "ROGUE_CLASS.BACKSTAB.";
+      lore.add(color("&7Wear full chainmail. Strike from behind."));
+      lore.add(
+          color("&7Backstab • &f" + c.getDouble(root + "DAMAGE") + " hearts &7before mitigation"));
+      lore.add(color("&7Consumes the sword • &f" + c.getInt(root + "COOLDOWN") + "s &7cooldown"));
+      if (c.getBoolean(root + "EFFECTS_ENABLED"))
+        lore.add(color("&7Applies a short penalty to you."));
+      return "Rogue • Backstab Blade";
+    }
+    String title = Panel.pretty(type.name());
+    lore.add(color("&7Full gold • PvP active • Outside spawn"));
+    for (String kind : List.of("HOLDABLE_ITEMS", "CLICKABLE_ITEMS")) {
+      String root = "BARD_CLASS." + kind;
+      for (String effect : keys(c, root)) {
+        String k = root + "." + effect + ".";
+        if (!type.name().equals(c.getString(k + "MATERIAL"))) continue;
+        title = effectName(effect);
+        boolean click = kind.startsWith("CLICK"), enemy = c.getBoolean(k + "APPLY_TO_ENEMY");
+        String targets =
+            enemy
+                ? "Enemies"
+                : c.getBoolean(k + "CAN_BARD_HIMSELF") ? "You and teammates" : "Teammates";
+        lore.add(
+            color(
+                (click ? "&bRight-click" : "&aHold")
+                    + " &8» &f"
+                    + title
+                    + " "
+                    + c.getInt(k + "LEVEL")
+                    + " &7• "
+                    + c.getInt(k + "DURATION")
+                    + "s"));
+        lore.add(color("&7" + targets + " within " + c.getInt(k + "DISTANCE") + " blocks"));
+        if (click)
+          lore.add(
+              color(
+                  "&7Costs 1 item + &f"
+                      + c.getInt(k + "ENERGY_NEEDED")
+                      + " energy &7• "
+                      + c.getInt(k + "COOLDOWN")
+                      + "s cooldown"));
+      }
+    }
+    for (String other : List.of("ARCHER", "ROGUE")) {
+      String root = other + "_CLASS.CLICKABLE_POTION_EFFECTS";
+      for (String key : keys(c, root)) {
+        String k = root + "." + key + ".";
+        if (type.name().equals(c.getString(k + "MATERIAL")))
+          lore.add(
+              color(
+                  "&7"
+                      + Panel.pretty(other)
+                      + " • Right-click for "
+                      + effectName(key)
+                      + " "
+                      + c.getInt(k + "LEVEL")
+                      + " ("
+                      + c.getInt(k + "DURATION")
+                      + "s)"));
+      }
+    }
+    return "Bard • " + title;
   }
 
   void part(Screen m, Player p, int slot, String role, String name, String path, int divisor) {
@@ -327,8 +505,9 @@ final class Market extends Base {
       m.button(
           slot,
           block,
-          Panel.pretty(block.name()),
+          "&cBuilder &8• &f" + Panel.pretty(block.name()),
           () -> quantity(p, path, block, 1, bundle),
+          "&7" + builderHint(name),
           "&a$" + price + " &7per " + bundle,
           "&7Click to choose quantity");
       return;
@@ -338,27 +517,9 @@ final class Market extends Base {
     String line = goods.getAmount() + " × " + Items.label(goods);
     var lore = new ArrayList<String>();
     lore.add(color("&f" + line));
-    if (role.equals("bard") && supplies) {
-      var classes = w.file("classes");
-      for (String kind : List.of("HOLDABLE_ITEMS", "CLICKABLE_ITEMS")) {
-        String root = "BARD_CLASS." + kind;
-        for (String effect : keys(classes, root)) {
-          String k = root + "." + effect + ".";
-          if (goods.getType().name().equals(classes.getString(k + "MATERIAL")))
-            lore.add(
-                color(
-                    "&7"
-                        + (kind.startsWith("HOLD") ? "Hold" : "Right-click")
-                        + " • &f"
-                        + Panel.pretty(effect)
-                        + " "
-                        + classes.getInt(k + "LEVEL")
-                        + (kind.startsWith("CLICK")
-                            ? " &7• " + classes.getInt(k + "ENERGY_NEEDED") + " energy"
-                            : "")));
-        }
-      }
-      lore.add(color("&7Wear full gold with PvP active."));
+    if (supplies) {
+      String title = classDetails(role, goods.getType(), lore);
+      meta.setDisplayName(color("&c" + title));
     }
     lore.add(color("&cClick to buy &7• &a$" + cost));
     meta.setLore(lore);
@@ -383,52 +544,57 @@ final class Market extends Base {
         });
   }
 
-  void sell(Player p, boolean minerals, int page) {
-    check(available(p), "Shop unavailable.");
-    Screen m = new Screen("Sell  ·  $" + w.wallet.display(p), 3);
-    List<String> kinds =
-        keys(w.getConfig(), "FACTION_SHOP.SELL").stream()
-            .filter(n -> (!mat(n).isBlock() || n.endsWith("_ORE")) == minerals)
-            .toList();
-    int slot = 0;
-    for (String n : kinds.stream().skip(page * 18L).limit(18).toList()) {
-      String path = "FACTION_SHOP.SELL." + n;
-      int price = cfg(path);
-      if (price < 1 || price > 100000) continue;
-      ItemStack standard = new ItemStack(mat(n));
-      m.action(
-          slot++,
-          named(
-              mat(n),
-              Panel.pretty(n),
-              "&a$" + price + " each",
-              "&7Left • Sell one",
-              "&7Right • Sell all"),
-          click -> {
-            check(available(p) && price == cfg(path), "Reopen the shop.");
-            var inv = p.getInventory();
-            int count =
-                Arrays.stream(inv.getStorageContents())
-                    .filter(standard::isSimilar)
-                    .mapToInt(ItemStack::getAmount)
-                    .sum();
-            check(count > 0, "No matching items.");
-            int sold = click.isRightClick() ? count : 1;
-            int total = Math.multiplyExact(sold, price);
-            check(w.wallet.money(p) + total <= cfg("MAX_BALANCE"), "Account limit reached.");
-            w.wallet.adjust(p, total);
-            ItemStack take = standard.clone();
-            take.setAmount(sold);
-            inv.removeItem(take);
-            say(p, "Sold " + sold + " × " + Panel.pretty(n) + " for &a$" + total);
-            sell(p, minerals, page);
-          });
-    }
-    if (page > 0) m.button(20, Material.ARROW, "Previous", () -> sell(p, minerals, page - 1));
-    if (kinds.size() > (page + 1) * 18)
-      m.button(24, Material.ARROW, "Next", () -> sell(p, minerals, page + 1));
+  int sellPrice(Material type, int buy, int bundle) {
+    // Refuse to pay more than the lowest per-unit price of this lot.
+    int unit = buy / bundle;
+    return Math.clamp(
+        w.getConfig().getInt("FACTION_SHOP.SELL." + type.name(), Math.max(1, unit / 3)),
+        0,
+        Math.min(unit, 100000));
+  }
 
-    m.navigate(p, "sell", () -> sell(p, minerals, page));
+  int ordinaryCount(Player p, Material type) {
+    var plain = new ItemStack(type);
+    return Arrays.stream(p.getInventory().getStorageContents())
+        .filter(plain::isSimilar)
+        .mapToInt(ItemStack::getAmount)
+        .sum();
+  }
+
+  void sell(
+      Player p,
+      String path,
+      Material type,
+      int selected,
+      int bundle,
+      int price,
+      int offer,
+      boolean all) {
+    check(
+        available(p) && cfg(path) == price && offer > 0 && offer == sellPrice(type, price, bundle),
+        "Reopen the shop.");
+    int held = ordinaryCount(p, type), count = all ? held : selected;
+    check(count > 0 && held >= count, "You need more plain " + Panel.pretty(type.name()) + ".");
+    long sum = (long) count * offer;
+    check(
+        sum <= Integer.MAX_VALUE && w.wallet.money(p) + sum <= cfg("MAX_BALANCE"),
+        "Account limit reached.");
+    var inv = p.getInventory();
+    var stage = Bukkit.createInventory(null, 36);
+    var contents = inv.getStorageContents();
+    for (int i = 0; i < contents.length; i++)
+      if (contents[i] != null) stage.setItem(i, contents[i].clone());
+    var plain = new ItemStack(type);
+    for (int left = count; left > 0; ) {
+      int n = Math.min(left, plain.getMaxStackSize());
+      plain.setAmount(n);
+      check(stage.removeItem(plain.clone()).isEmpty(), "Inventory changed.");
+      left -= n;
+    }
+    w.wallet.adjust(p, (int) sum);
+    inv.setStorageContents(stage.getContents());
+    say(p, "Sold " + count + " × " + Panel.pretty(type.name()) + " for &a$" + sum + ".");
+    quantity(p, path, type, selected, bundle);
   }
 
   void menu(Player p) {
@@ -566,8 +732,12 @@ final class Market extends Base {
     }
     String k = root(n);
     boolean server = "server".equals(d.getString(k + "owner"));
-    Screen m = new Screen(Panel.pretty(n) + "  ·  $" + w.wallet.display(p), 4);
-    for (String slot : keys(k + "slots")) {
+    var offers = keys(k + "slots");
+    int lines = Math.max(1, (offers.size() + 6) / 7);
+    int rows = Math.min(6, lines + 2);
+    Screen m = new Screen(Panel.pretty(n) + "  ·  $" + w.wallet.display(p), rows);
+    int index = 0;
+    for (String slot : offers) {
       String path = k + "slots." + slot + ".";
       ItemStack saved = d.getItemStack(path + "item").clone();
       String part = d.getString(path + "part");
@@ -577,12 +747,14 @@ final class Market extends Base {
       ItemMeta meta = icon.getItemMeta();
       List<String> lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
       lore.add(color("&aBuy for $" + cost));
-      if (server) lore.add(color("&7Right click to sell for $" + cost / 2));
-      else lore.add(color("&7In stock: " + d.getInt(path + "stock")));
+      if (server) {
+        lore.add(color("&7Right click to sell for $" + cost / 2));
+        lore.add(color("&7Shift + right click to sell all full lots."));
+      } else lore.add(color("&7In stock: " + d.getInt(path + "stock")));
       meta.setLore(lore);
       icon.setItemMeta(meta);
       m.action(
-          Integer.parseInt(slot),
+          Panel.centered(index++, offers.size()),
           icon,
           click -> {
             valid(p, n);
@@ -598,8 +770,30 @@ final class Market extends Base {
               check(
                   cost >= 2 && p.getInventory().containsAtLeast(goods, goods.getAmount()),
                   "You need the listed items.");
-              w.wallet.adjust(p, cost / 2);
-              p.getInventory().removeItem(goods.clone());
+              int held =
+                  Arrays.stream(p.getInventory().getStorageContents())
+                      .filter(goods::isSimilar)
+                      .mapToInt(ItemStack::getAmount)
+                      .sum();
+              int lots = click.isShiftClick() ? held / goods.getAmount() : 1;
+              long payout = (long) lots * (cost / 2);
+              check(
+                  held >= goods.getAmount()
+                      && payout > 0
+                      && payout <= Integer.MAX_VALUE
+                      && w.wallet.money(p) + payout <= cfg("MAX_BALANCE"),
+                  "Check your items and balance limit.");
+              w.wallet.adjust(p, (int) payout);
+              for (int i = 0; i < lots; i++) p.getInventory().removeItem(goods.clone());
+              say(
+                  p,
+                  "Sold "
+                      + lots * goods.getAmount()
+                      + " × "
+                      + Panel.pretty(goods.getType().name())
+                      + " for &a$"
+                      + payout
+                      + ".");
             } else {
               check(
                   !owner(p, n)
@@ -618,7 +812,8 @@ final class Market extends Base {
             browse(p, n);
           });
     }
-    if (manager(p, n)) m.button(31, Material.WRITABLE_BOOK, "Manage shop", () -> edit(p, n));
+    if (manager(p, n))
+      m.button(rows * 9 - 5, Material.WRITABLE_BOOK, "Manage shop", () -> edit(p, n));
 
     m.navigate(p, "trader:" + n, () -> browse(p, n));
   }
@@ -972,7 +1167,9 @@ final class Market extends Base {
     for (Deal deal : new HashSet<>(deals.values())) deal.update();
     for (Player p : Bukkit.getOnlinePlayers())
       if (open.containsKey(p.getUniqueId())) {
-        if (w.social.locked(p) || tagged(p) && on("STORAGE.BLOCK_IN_COMBAT")) p.closeInventory();
+        if (limits.get(p.getUniqueId()) != storageRows(p) * 9
+            || w.social.locked(p)
+            || tagged(p) && on("STORAGE.BLOCK_IN_COMBAT")) p.closeInventory();
         else sync(p, open.get(p.getUniqueId()));
       }
   }

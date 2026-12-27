@@ -265,6 +265,19 @@ final class Panel extends Base {
     m.navigate(p, "confirm", () -> back.run());
   }
 
+  // Reserve the perimeter for glass and navigation. Balance short rows across the middle.
+  static int centered(int index, int total) {
+    int rows = (total + 6) / 7;
+    int base = total / rows, extra = total % rows;
+    for (int row = 0; row < rows; row++) {
+      int n = base + (row < extra ? 1 : 0);
+      if (index < n)
+        return 9 * (row + 1) + (9 - n) / 2 + index + (n % 2 == 0 && index >= n / 2 ? 1 : 0);
+      index -= n;
+    }
+    throw new IllegalArgumentException("Invalid item index.");
+  }
+
   static String pretty(String key) {
     String s = low(key).replace('_', ' ');
     return s.isBlank() ? "—" : Character.toUpperCase(s.charAt(0)) + s.substring(1);

@@ -23,7 +23,7 @@ record Grove(ChunkData data, int originX, int originZ) {
         int x = gx * 16 + r.nextInt(3, 13), z = gz * 16 + r.nextInt(3, 13);
         if (Math.abs(x - grove.originX - 8) > 15 || Math.abs(z - grove.originZ - 8) > 15) continue;
         if (Math.max(Math.abs(x), Math.abs(z)) <= R + 10
-            || Math.abs(x) <= 12 && z > 0 && z <= ROAD + 9) continue;
+            || Math.abs(x) <= Road.HALF + 8 && z > 0 && z <= ROAD + 9) continue;
         int y = Vale.height(x, z);
         if (y < Y - 9 || y > Y + 15) continue;
         grove.tree(x, y, z, r);
@@ -55,10 +55,37 @@ record Grove(ChunkData data, int originX, int originZ) {
         }
   }
 
+  void roots(int x, int y, int z, Material wood, int height) {
+    for (int i = -1; i <= 2; i++)
+      for (int j = -1; j <= 2; j++) {
+        boolean core = i >= 0 && i < 2 && j >= 0 && j < 2;
+        if (!core && (i != 0 && i != 1) && (j != 0 && j != 1)) continue;
+        int top = y + (core ? height - i - j : 1 + Math.floorMod(x + z + i - j, 2));
+        for (int k = Vale.height(x + i, z + j) + 1; k <= top; k++) log(x + i, k, z + j, wood);
+      }
+  }
+
   void tree(int x, int y, int z, Random r) {
-    int kind = r.nextInt(12);
+    int kind = r.nextInt(16);
+    if (kind >= 12) {
+      boolean acacia = kind < 14;
+      Material log = acacia ? ACACIA_LOG : JUNGLE_LOG,
+          leaves = acacia ? ACACIA_LEAVES : JUNGLE_LEAVES;
+      int h = acacia ? r.nextInt(5, 9) : r.nextInt(11, 17), sign = r.nextBoolean() ? 1 : -1;
+      if (!acacia) roots(x, y, z, log, h - 4);
+      for (int k = 1; k <= h; k++) log(x + (acacia ? sign * (k / 3) : 0), y + k, z, log);
+      int top = x + (acacia ? sign * h / 3 : 0);
+      for (int j : new int[] {-1, 1}) {
+        int t = y + h - r.nextInt(2, 5);
+        for (int k = 0; k <= 3; k++) log(top + j * k, t + k / 2, z + j * k / 2, log);
+        tuft(top + j * 3, t + 2, z + j, 2, 1, leaves, r);
+      }
+      tuft(top, y + h, z, 4, acacia ? 1 : 2, leaves, r);
+      return;
+    }
     if (kind < 4) {
       int h = r.nextInt(8, 18);
+      if (h >= 14) roots(x, y, z, SPRUCE_LOG, h / 2);
       for (int k = 1; k < h; k++) log(x, y + k, z, SPRUCE_LOG);
       for (int k = 3; k < h; k += 2)
         tuft(x, y + k, z, Math.min(4, 1 + (h - k) / 4), 1, SPRUCE_LEAVES, r);
@@ -71,6 +98,7 @@ record Grove(ChunkData data, int originX, int originZ) {
         cherry ? CHERRY_LEAVES : birch ? BIRCH_LEAVES : old ? DARK_OAK_LEAVES : OAK_LEAVES;
     int h = old ? r.nextInt(9, 13) : birch ? r.nextInt(6, 11) : r.nextInt(6, 9);
     for (int k = 1; k <= h; k++) log(x, y + k, z, wood);
+    if (old) roots(x, y, z, wood, h - 3);
     int branches = old ? 5 : cherry ? 4 : birch ? 1 : 2;
     double angle = r.nextDouble() * Math.PI;
     for (int l = 0; l < branches; l++) {

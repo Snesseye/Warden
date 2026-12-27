@@ -1,0 +1,46 @@
+config:
+  CRATES:
+    TYPES:
+      basic:
+        REWARDS:
+        - '@STEAK 1 25'
+        - '@ARROWS 1 20'
+        - '@ROD 1 10'
+        - '@HEAL 1 30'
+        - '@PEARLS 1 15'
+      rare:
+        REWARDS:
+        - '@SWORD 1 20'
+        - '@ELITE_BOW 1 20'
+        - '@HEAL 1 25'
+        - '@PEARLS 1 25'
+        - '@ELITE_CHEST 1 10'
+      forge:
+        REWARDS:
+        - '@PICK 1 30'
+        - '@AXE 1 20'
+        - '@SHOVEL 1 20'
+        - '@LAVA 1 15'
+        - '@WATER 1 15'
+      mystic:
+        REWARDS:
+        - '@FIRE 1 25'
+        - '@SPEED 1 25'
+        - '@INVIS 1 20'
+        - '@HEAL 1 20'
+        - '@PEARLS 1 10'
+      royal:
+        REWARDS:
+        - '@ELITE_HELMET 1 18'
+        - '@ELITE_CHEST 1 16'
+        - '@ELITE_LEGS 1 16'
+        - '@ELITE_BOOTS 1 18'
+        - '@SWORD 1 16'
+        - '@ELITE_BOW 1 16'
+  STORAGE:
+    ROWS: 4
+  SYSTEM_COLOR: c
+scoreboard:
+  MAP: Gladiator
+  SCOREBOARD_FOOTER:
+    PLACEHOLDER: '&cplay.fruskygames.net'

@@ -40,12 +40,12 @@ final class Vale extends ChunkGenerator {
     return new BiomeProvider() {
       @Override
       public Biome getBiome(WorldInfo info, int x, int y, int z) {
-        return Biome.PLAINS;
+        return Math.max(Math.abs(x), Math.abs(z)) < R - 3 ? Biome.WARM_OCEAN : Biome.PLAINS;
       }
 
       @Override
       public List<Biome> getBiomes(WorldInfo info) {
-        return List.of(Biome.PLAINS);
+        return List.of(Biome.PLAINS, Biome.WARM_OCEAN);
       }
     };
   }
@@ -95,7 +95,7 @@ final class Vale extends ChunkGenerator {
           data.setRegion(i, h - soil, j, i + 1, h, j + 1, DIRT);
           data.setBlock(i, h, j, GRASS_BLOCK);
         }
-        if (z > R && z <= ROAD && Math.abs(x) <= 4) Road.pave(data, i, j, x, z);
+        if (z > R && z <= ROAD && Math.abs(x) <= Road.HALF) Road.pave(data, i, j, x, z);
         else if (wild && !rock) {
           double patch = Math.sin(.14 * x) + Math.cos(.17 * z) + Math.sin(.067 * (x - z));
           double roll = rand.nextDouble();

@@ -30,6 +30,7 @@ public final class Warden extends JavaPlugin {
   Fighting fighting;
   Preview preview;
   Mines mines;
+  Relics relics;
   Rewards rewards;
   Market market;
   Wallet wallet;
@@ -106,6 +107,12 @@ public final class Warden extends JavaPlugin {
           YamlConfiguration.loadConfiguration(
               new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
     }
+    YamlConfiguration haven;
+    try (var stream = getResource("stock-v6.yml")) {
+      haven =
+          YamlConfiguration.loadConfiguration(
+              new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+    }
     var next = new HashMap<String, YamlConfiguration>();
     for (String n :
         List.of(
@@ -129,6 +136,8 @@ public final class Warden extends JavaPlugin {
         boolean migration = upgrade(n, y, defaults, stock.getConfigurationSection(n));
         migration |= n.equals("config") && !y.contains("FACTION_SHOP.BUY");
         migration |= upgrade(n, y, defaults, previous.getConfigurationSection(n));
+        migration |= upgrade(n, y, defaults, haven.getConfigurationSection(n));
+        migration |= n.equals("config") && !y.contains("FRONTIER.SUNNY_SPAWN");
         if (n.equals("config") && y.contains("STAFF_MODE_ITEMS")) {
           migration = true;
           y.set("STAFF_MODE_ITEMS", null);
@@ -160,9 +169,9 @@ public final class Warden extends JavaPlugin {
                 && (!n.endsWith("kits") || !existing.contains(path.split("[.]")[0])))
               y.set(path, defaults.get(path));
           if (migration) {
-            var backup = f.toPath().resolveSibling(n + ".before-v6.yml");
+            var backup = f.toPath().resolveSibling(n + ".before-v7.yml");
             if (!java.nio.file.Files.exists(backup)) java.nio.file.Files.copy(f.toPath(), backup);
-            var temp = f.toPath().resolveSibling(n + ".v6.tmp");
+            var temp = f.toPath().resolveSibling(n + ".v7.tmp");
             y.save(temp.toFile());
             java.nio.file.Files.move(
                 temp,
@@ -184,7 +193,7 @@ public final class Warden extends JavaPlugin {
         file("language")
             .getString("PREFIX", "&3Warden &7")
             .replace("&8[&3&lWarden&8] &7", "&c&lWarden &8» &7");
-    Base.accent = getConfig().getString("SYSTEM_COLOR", "c");
+    Base.accent = getConfig().getString("SYSTEM_COLOR", "6");
   }
 
   @Override
@@ -207,6 +216,7 @@ public final class Warden extends JavaPlugin {
       preview = new Preview(this);
       fighting = new Fighting(this);
       mines = new Mines(this);
+      relics = new Relics(this);
       rewards = new Rewards(this);
       store = new Store(this);
       duels = new Duels(this);
@@ -222,6 +232,7 @@ public final class Warden extends JavaPlugin {
               fighting,
               mines,
               rewards,
+              relics,
               market,
               teams,
               combat,

@@ -32,7 +32,7 @@ final class Store extends Base {
   }
 
   int rows(Player p) {
-    return rank(p).isBlank() ? 3 : cfg(perk(p, "ROWS"));
+    return rank(p).isBlank() ? cfg("STORAGE.ROWS") : cfg(perk(p, "ROWS"));
   }
 
   String badge(Player p) {

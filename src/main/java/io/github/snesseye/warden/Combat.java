@@ -163,6 +163,11 @@ final class Combat extends Base {
     d.set(u + "seen", now());
     if (w.realm.main != null
         && (first
+            || (d.getBoolean("haven.retiled")
+                && w.realm.inside(p.getLocation())
+                && !tagged(p)
+                && (!p.getLocation().getBlock().isPassable()
+                    || !p.getEyeLocation().getBlock().isPassable()))
             || (p.getWorld() == w.realm.crown && w.teams.safe(p.getLocation()) && !tagged(p))
             || d.getBoolean(u + "inArena")
             || w.duels.arena(p.getLocation())))

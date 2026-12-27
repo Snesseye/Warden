@@ -1,27 +1,42 @@
-# Haven
+# Sunharbor
 
-The JAR builds both worlds at first boot. There is no separate map import. Map coordinates assume the defaults, with X increasing east and Z increasing south. Stand at Y 77.
+The JAR builds both worlds at first boot. There is no separate map import. Map coordinates assume the defaults, with X increasing east and Z increasing south. The plaza floor is at Y 76.
 
 | Area | World | X, Z | Rules |
 | --- | --- | --- | --- |
-| New arrivals | warden_haven | 0, 3 | Safe from damage. First join grants the starter kit with a diamond pickaxe. |
+| New arrivals | warden_haven | 0, 29 | Arrive at Y 84. Safe from damage. First join grants the starter kit with a diamond pickaxe. |
 | Supply and Elite crates | warden_haven | −6, −12 and 6, −12 | Left-click to open with a matching key. Right-click for chances. |
 | Forge and Mystic crates | warden_haven | −6, −19 and 6, −19 | Trapped chest for tools and buckets, purple shulker for potions and supplies. |
 | Royal crate | warden_haven | 0, −22 | Beacon with armor and weapons. |
-| Outfitter and Provisions | warden_haven | −23, −17 and −17, −17 | Left-click an offer to buy, right-click to sell a matching quantity. Ender Chest between the merchants. |
+| Outfitter and Provisions | warden_haven | −23, −17 and −17, −17 | Left-click an offer to buy, right-click to sell a matching quantity, shift-right-click to sell all complete lots. Ender Chest between the merchants. |
 | Alchemist | warden_haven | −13, −17 | Trade 16 bones for Speed, eight blaze rods for Fire Resistance or six Wither Darts for Invisibility. |
 | End portal | warden_haven | 20, −17 | Step into the portal to visit The Reach. |
 | Crystal Mine | warden_haven | −20, 11 | Descend the timber stairs to Y 64. Use a suitable pickaxe with at least one free slot in Survival. Drops enter inventory and bedrock becomes ore again after five seconds. |
 | Duel cage | warden_haven | 20, 17 | Open the chest to choose an opponent at spawn. |
-| South Road | warden_haven | −4…4, 73…1500 | Construction protected. PvP allowed after personal protection ends. Eight default envoy points. |
-| The Reach | warden_reach | 192, −4 | Blazes to the west, skeletons to the east and wither skeletons to the north. Return portal at 192, 15. |
+| South Road | warden_haven | −6…6, 73…1500 | Construction protected. PvP allowed after personal protection ends. Eight default envoy points. |
+| The Reach | warden_reach | 192, −4 | The central landing is safe within nine blocks of 192, 0. Outside it PvP is enabled. Two spawners per chamber. Blazes at 142, 50. Skeletons at 242, 50. Wither skeletons at 142, −50. Return portal at 192, 15. |
 | Arena | warden_reach | −192, 0 | Separate from the farm island. Entry restricted to the active pair. |
 
 The spawn claim covers X and Z from −72 through 72. The road begins at the south gate. Wilderness starts beyond these claims, including on both sides of the road. The entire footprint of each new player claim must stay at least 100 blocks from the nearest road block. This applies to both the chunk and hoe methods. For example, alongside the road a chunk starting at X 112 clears the buffer, while the one starting at X 96 does not. Faction size, adjacency, price and border limits still apply. Warden draws nearby sections of red glass only for tagged players. Movement and teleport checks enforce the boundary.
 
-![Haven spawn map](crown.svg)
+![Overview from generated blocks with simplified colors](Sunharbor.png)
 
-Face north from the arrival plaza to enter the gold and timber palace. All five crates are inside the royal vault. The smithy, pantry and apothecary are west of the palace. The amethyst shrine is to the east. Palm trees and moored boats line the lagoon. The road generates with its chunks. The seven middle lanes remain clear. Copper inlays, low curbs and lamps frame sandstone and timber paving. Beyond the road, rolling grassland gives way to occasional large hills and rimmed craters. Oak, dark oak, birch, spruce and cherry trees grow in patches. Dig through dirt and varied stone into deepslate and bedrock. Three cave levels intersect ore veins. Coal and copper favor upper levels, while diamonds and redstone favor deeper ground. By default monsters require spawners. Passive animals can spawn, ordinary villagers and wandering traders are disabled, and Warden merchants and logout NPCs remain active. Edit **Mobs** under **All settings → Config**. End spawners require a difficulty that permits monsters. The Alchemist checks for the special Wither Dart item from The Reach.
+Face north from the terrace toward the resort and its striped lighthouse. Follow the center path down to the five crates. The smithy, pantry and apothecary are west of the palace. The amethyst shrine is to the east. Palm trees and moored boats line the lagoon. The road generates with its chunks. The eleven middle lanes remain clear. Copper inlays, low curbs and lamps frame sandstone and timber paving. Beyond the road, rolling grassland gives way to occasional large hills and rimmed craters. Oak, dark oak, birch, spruce, acacia, jungle and cherry trees grow in patches. Dig through dirt and varied stone into deepslate and bedrock. Three cave levels intersect ore veins. Coal and copper favor upper levels, while diamonds and redstone favor deeper ground. By default monsters require spawners. Passive animals can spawn, ordinary villagers and wandering traders are disabled, and Warden merchants and logout NPCs remain active. Edit **Mobs** under **All settings → Config**. End spawners require a difficulty that permits monsters. The Alchemist checks for the special Wither Dart item from The Reach.
+
+## Sunharbor loot
+
+Five stock crates each have 18 weighted rewards. Right-click a crate and use the arrows to see each page and its chances. Left-click the crate to spend a matching key. In free mode, open `/buy` to collect keys and choose a rank. Use `/daily` for the rank bundle.
+
+| Crate | Special reward | Use |
+| --- | --- | --- |
+| Supply and Royal | Switchers ×4 | Hit a Survival enemy with a snowball to exchange positions. Safe zones, allies with friendly fire off and protected players are excluded. |
+| Elite | Poison I | In your own inventory, pick up the book and left-click an ordinary sword or axe. A damaging hit poisons a player for four seconds. |
+| Elite | Triple Shot I | Left-click an ordinary bow with the book. Each shot launches three arrows. The two side arrows cannot be picked up. |
+| Elite | Fireticker | A Flame I blaze rod. Strike a player to ignite them for three seconds. Five-second cooldown. |
+| Forge | Batty | A rare Sharpness IV, Unbreaking III diamond axe. |
+| Mystic | Grappler | In Survival, shoot a block within 96 blocks to launch toward the impact. A white trail and a nearby sound mark the pull. The arrow is spent. |
+
+Keep a free inventory slot in the mine. A white spiral marks a bonus ore for six seconds. Mine it in time to receive Haste IV and Speed IV for one minute. Only the registered ore cells are breakable. Staff are also subject to this protection.
 
 ## Playing
 
@@ -41,11 +56,17 @@ The system color changes the primary accent, including the sidebar, plugin prefi
 
 **Installation settings** apply on startup. To skip map creation on a fresh install, set `FRONTIER.ENABLED` to false before the first run. Once Warden owns the worlds, it restores them at boot so saved player locations and claims remain readable. Preserve the marker files, all Warden worlds and state together. Do not copy state without matching worlds. The feature makes Warden's new spawn the destination for first joins and respawns, including when upgrading an existing Warden installation.
 
+## Upgrading from Haven
+
+For a beta.6 world, stop the server and back up the entire world directory, Warden.jar and plugins/Warden together. For the one-time Sunharbor rebuild, copy `plugins/Warden/warden_haven.owned` to `plugins/Warden/rebuild-haven.flag` without changing the contents. Install the new JAR and start the server. Warden checks the world identifier and checks for conflicting claims, then rebuilds the protected spawn, expanded road and Reach island. Custom builds there will be replaced. The duel arena and existing wilderness remain. Tree changes appear in newly generated terrain. The flag is consumed after the rebuild. Omit the flag to keep an existing beta.6 map.
+
+Stock loot, branding and storage defaults migrate automatically. Review custom pools and prices if you changed the defaults. Restore the entire backup together to roll back.
+
 ## Upgrading from the Crown
 
 Stop the server, back up all worlds and the Warden folder together, replace Warden.jar and restart. Keep the existing worlds and ownership markers. Warden creates `warden_haven` with new terrain settings, moves the Warden spawn and road envoy points, and reuses `warden_reach`. It keeps `warden_crown` loaded with its original blocks, builds, homes and claims. Existing terrain stays unchanged. Use `/spawn` or `/warden spawn` to get to Haven.
 
-Factions with Crown land may start a disconnected first claim in Haven. Existing claims still count toward the claim limit. Administrators can adjust the limit in **Server settings → All settings → Config → Faction claim**. The upgrade backs up migrated stock configurations as `*.before-v6.yml`. Review custom crate pools and prices after upgrading. On a fresh Haven, try X 145, Z 165 for a hill and X 530, Z 192 for a crater.
+Factions with Crown land may start a disconnected first claim in Haven. Existing claims still count toward the claim limit. Administrators can adjust the limit in **Server settings → All settings → Config → Faction claim**. The upgrade backs up migrated stock configurations as `*.before-v7.yml`. Review custom crate pools and prices after upgrading. On a fresh Haven, try X 145, Z 165 for a hill and X 530, Z 192 for a crater.
 
 ## Upgrading from the Frontier
 
@@ -53,7 +74,7 @@ Back up all server worlds and Warden data before replacing the JAR. Existing `wa
 
 ## Store
 
-`/buy` starts in **FREE** mode. Scout and Champion have prefixes, five or six chest rows, kill effects and different daily bundles via `/daily`. Base storage defaults to four rows. The first 27 slots mirror the vanilla chest. Extra slots are saved per UUID. Reducing the row count hides higher slots until the rows are restored. Each of the five loot keys is free on its own cooldown. The Patron badge and Style key are also free in this mode. A Style key unlocks one selected kill effect permanently.
+`/buy` starts in **FREE** mode. Scout and Champion have prefixes, five or six chest rows, kill effects and different daily bundles via `/daily`. Base storage defaults to three rows. The remaining rows show glowing glass with the rank needed to open each one. The first 27 slots mirror the vanilla chest. Extra slots are saved per UUID. Reducing the row count hides higher slots until the rows are restored. Each of the five loot keys is free on its own cooldown. The Patron badge and Style key are also free in this mode. A Style key unlocks one selected kill effect permanently.
 
 For a real shop use a verified online-mode server or correctly authenticated proxy, and the official Tebex delivery plugin. Configure one-off packages, limit each to one per payment and use [Tebex package commands](https://docs.tebex.io/creators/command-management/an-introduction-to-commands) after the buyer has joined at least once.
 

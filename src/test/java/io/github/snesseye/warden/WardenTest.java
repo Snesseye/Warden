@@ -112,7 +112,14 @@ class WardenTest {
       var block = org.bukkit.Material.valueOf(config.getString(root + "BLOCK"));
       assertTrue(Rewards.crateBlock(block));
       assertTrue(blocks.add(block.name()));
-      Rewards.validatePool(config.getStringList(root + "REWARDS"));
+      var stock = config.getStringList(root + "REWARDS");
+      assertEquals(18, stock.size());
+      Rewards.validatePool(
+          stock,
+          name -> {
+            org.bukkit.Material.valueOf(name);
+            return 64;
+          });
     }
     for (String name : Items.PARTS) assertTrue(config.getInt("FACTION_SHOP.ITEMS." + name) > 0);
     for (char code : "0123456789abcdef".toCharArray())
@@ -307,7 +314,7 @@ class WardenTest {
         count++;
       }
     }
-    assertEquals(244, count);
+    assertEquals(260, count);
     assertThrows(Denied.class, () -> Market.total(1, 2, 1));
     assertThrows(Denied.class, () -> Market.total(5, 0, 64));
     assertThrows(Denied.class, () -> Market.total(-1, 32, 64));
@@ -326,6 +333,64 @@ class WardenTest {
         assertTrue(config.getInt("FACTION_SHOP.BUY.RESOURCES." + kind) > 0, kind);
       }
     }
+  }
+
+  @Test
+  void harborCollections() throws Exception {
+    var config = file("config");
+    var used = new java.util.HashSet<String>();
+    for (String name : keys(config, "CRATES.TYPES")) {
+      var tokens = new java.util.HashSet<String>();
+      for (String entry : config.getStringList("CRATES.TYPES." + name + ".REWARDS")) {
+        String token = entry.split(" ")[0];
+        assertTrue(tokens.add(token));
+        if (token.startsWith("@")) used.add(token.substring(1));
+      }
+    }
+    assertTrue(used.containsAll(HarborLoot.catalog.keySet()));
+    assertTrue(used.containsAll(Relics.TOKENS));
+    assertEquals(29, HarborLoot.catalog.size());
+    var old = file("stock-v6").getConfigurationSection("config");
+    var y = new YamlConfiguration();
+    Warden.leaves(old).forEach(y::set);
+    y.set("CRATES.TYPES.forge.REWARDS", List.of("DIAMOND 1 4"));
+    assertTrue(Warden.upgrade("config", y, config, old));
+    assertEquals(18, y.getStringList("CRATES.TYPES.royal.REWARDS").size());
+    assertEquals(List.of("DIAMOND 1 4"), y.getStringList("CRATES.TYPES.forge.REWARDS"));
+    assertFalse(Warden.upgrade("config", y, config, old));
+  }
+
+  @Test
+  void supplyHints() throws Exception {
+    for (String key : keys(file("config"), "FACTION_SHOP.SUPPLIES")) {
+      if (List.of(
+              "GLASS",
+              "REDSTONE_BLOCK",
+              "PISTON",
+              "LEVER",
+              "REPEATER",
+              "OAK_LOG",
+              "STICKY_PISTON",
+              "STRING",
+              "STONE",
+              "STONE_BRICKS")
+          .contains(key)) assertNotEquals("Use for faction construction.", Market.builderHint(key));
+    }
+    assertEquals("Strength", Market.effectName("INCREASE_DAMAGE"));
+    assertEquals("Resistance", Market.effectName("DAMAGE_RESISTANCE"));
+  }
+
+  @Test
+  void reefDoesNotFloodMine() {
+    int wet = 0;
+    for (int x = -72; x <= 72; x++)
+      for (int z = -72; z <= 72; z++) {
+        int depth = Citadel.depth(x, z);
+        if (depth > 0) wet++;
+        if (x >= -32 && x <= -8 && z >= 10 && z <= 48) assertEquals(0, depth, x + "," + z);
+        if (Math.abs(x) == 72 || Math.abs(z) == 72) assertEquals(0, depth);
+      }
+    assertTrue(wet > 3600);
   }
 
   @Test
@@ -506,5 +571,42 @@ class WardenTest {
                 "helpop",
                 "broadcast",
                 "workbench")));
+  }
+
+  @Test
+  void relicBooksOnlyBindCompatibleWeapons() {
+    assertTrue(Relics.accepts("POISON", org.bukkit.Material.IRON_SWORD));
+    assertTrue(Relics.accepts("POISON", org.bukkit.Material.DIAMOND_AXE));
+    assertFalse(Relics.accepts("POISON", org.bukkit.Material.DIAMOND_PICKAXE));
+    assertTrue(Relics.accepts("TRIPLE_SHOT", org.bukkit.Material.BOW));
+    assertFalse(Relics.accepts("TRIPLE_SHOT", org.bukkit.Material.CROSSBOW));
+  }
+
+  @Test
+  void borderedShopPages() {
+    for (int count = 1; count <= 28; count++) {
+      var slots = new java.util.HashSet<Integer>();
+      int rows = (count + 6) / 7 + 2;
+      for (int i = 0; i < count; i++) {
+        int slot = Panel.centered(i, count);
+        assertTrue(slots.add(slot));
+        assertTrue(slot % 9 >= 1 && slot % 9 <= 7 && slot / 9 > 0 && slot / 9 < rows - 1);
+      }
+    }
+  }
+
+  @Test
+  void islandHasSmoothCombatTerrain() {
+    int max = 0;
+    for (int x = -88; x <= 88; x++)
+      for (int z = -88; z <= 88; z++) {
+        int h = Realm.reachHeight(x, z);
+        max = Math.max(h, max);
+        if (Math.hypot(x, z) < 19 || Math.hypot(Math.abs(x) - 50, Math.abs(z) - 50) < 9)
+          assertEquals(0, h);
+        assertTrue(Math.abs(Realm.reachHeight(x + 1, z) - h) <= 1);
+        assertTrue(Math.abs(Realm.reachHeight(x, z + 1) - h) <= 1);
+      }
+    assertTrue(max > 4);
   }
 }
