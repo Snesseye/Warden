@@ -1,8 +1,12 @@
 # Warden
 
-A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay described by the supplied Lazarus 0.4.2 resources. It has 78 top-level commands, seven kits per mode, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
+I started Warden out of boredom. It’s the HCF plugin I wish I’d had when I was younger. Now I’m sharing it so you can build your own.
 
-[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.9) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
+— **OofJoa**
+
+Warden is an open-source Java 21 HCF and UHCF plugin for Bukkit-compatible servers. It has 78 top-level commands, seven kits per mode, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
+
+[Latest beta](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.9) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
 
 [Map and store setup](FRONTIER.md) · [Vapor comparison](VAPOR.md)
 
@@ -150,3 +154,7 @@ python tools/check_api.py
 ```
 
 Use `target/Warden.jar`. The smaller `original-Warden.jar` is an intermediate artifact without the packaged MongoDB driver. The API checker downloads published Spigot API snapshots to `target/apis` unless an alternate cache path is supplied. See [third-party credits](src/main/resources/THIRD-PARTY.txt).
+
+## License
+
+OofJoa’s original Warden code is available under the [MIT License](LICENSE). Third-party libraries and adapted resources retain their existing terms. See the [credits](src/main/resources/THIRD-PARTY.txt).
