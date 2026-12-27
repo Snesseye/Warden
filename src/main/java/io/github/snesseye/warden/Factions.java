@@ -771,6 +771,13 @@ final class Factions extends Base {
           !x.isEmpty()
               ? resolve(x)
               : t.isEmpty() && s instanceof Player viewer ? at(viewer.getLocation()) : t;
+      if (x.isEmpty()
+          && s instanceof Player viewer
+          && w.preview.inspecting.containsKey(viewer.getUniqueId())) {
+        w.preview.clear(viewer);
+        say(viewer, "Claim", "Claim glass hidden.");
+        return true;
+      }
       check(!target.isEmpty(), "Stand in a claim or use /f show <faction>.");
       show(s, target);
       if (s instanceof Player viewer && !op.equals("lives")) w.preview.claims(viewer, target);

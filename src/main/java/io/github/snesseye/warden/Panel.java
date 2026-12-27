@@ -533,6 +533,20 @@ final class Panel extends Base {
         "Shop prices",
         () -> browse(p, "config", "FACTION_SHOP", 0, () -> adminHome(p)));
     if (admin(p))
+      m.button(
+          40,
+          Material.REPEATER,
+          "GitHub updates",
+          () -> browse(p, "config", "UPDATES", 0, () -> adminHome(p)),
+          "&7" + w.updates.status);
+    if (admin(p))
+      m.button(
+          42,
+          Material.CLOCK,
+          "Check for updates",
+          () -> w.updates.checkNow(p),
+          "&7" + w.updates.status);
+    if (admin(p))
       m.button(43, Material.REPEATER, "Reload configuration", () -> command(p, "admin", "reload"));
     m.navigate(p, "admin", () -> adminHome(p));
   }
@@ -842,13 +856,17 @@ final class Panel extends Base {
     }
     List<String> options =
         switch (key) {
+          case "UPDATES.MODE" -> Updates.MODES;
           case "STORE.MODE" -> List.of("FREE", "TEBEX");
           case "LEGACY.KNOCKBACK_PROFILE" -> List.of("COMBO", "CLASSIC");
           case "COMBAT_STYLE" -> List.of("MODERN", "LEGACY");
           case "SERVER_MODE" -> List.of("HCF", "UHCF");
           case "KILL_EFFECTS.EFFECT" -> Store.EFFECTS;
           case "DATASTORE" -> List.of("JSON", "YAML", "MONGO");
-          default -> List.of();
+          default ->
+              key.startsWith("CRATES.TYPES.") && key.endsWith(".STYLE")
+                  ? CrateStyle.choices
+                  : List.of();
         };
     if (!options.isEmpty()) {
       choose(
@@ -941,6 +959,8 @@ final class Panel extends Base {
     if ((key.startsWith("LEGACY.COMBO.") || key.startsWith("PVP_KNOCKBACK."))
         && value instanceof Number number)
       check(number.doubleValue() >= 0 && number.doubleValue() <= 1, "Use a value between 0 and 1.");
+    if (key.equals("FRONTIER.RUSH_EFFICIENCY")) num(value.toString(), 1, 30);
+    if (key.equals("CLAIM_PREVIEW.SHOW_SECONDS")) num(value.toString(), 1, 600);
     if (key.equals("TIMEZONE")) ZoneId.of(value.toString());
     if (key.endsWith("INVENTORY_SIZE")) {
       int n = (int) value;

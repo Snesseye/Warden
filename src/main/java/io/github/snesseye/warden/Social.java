@@ -219,11 +219,54 @@ final class Social extends Base {
             });
   }
 
+  static boolean fullInfo(CommandSender s) {
+    return admin(s) || s.hasPermission("warden.about");
+  }
+
+  static boolean discovery(String command) {
+    String key = low(command.trim()).split("\\s+", 2)[0].replaceFirst("^/+", "");
+    return Set.of("pl", "plugins", "about", "version", "ver", "icanhasbukkit")
+        .contains(key.substring(key.lastIndexOf(':') + 1));
+  }
+
+  void about(CommandSender s) {
+    direct(s, "&c&l" + w.getName() + " &f" + w.getDescription().getVersion());
+    if (fullInfo(s)) {
+      direct(s, "&7Author &f" + String.join(", ", w.getDescription().getAuthors()));
+      direct(s, "&b&n" + Updates.REPO);
+    }
+  }
+
+  @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+  void infoCommand(PlayerCommandPreprocessEvent e) {
+    if (!discovery(e.getMessage())) return;
+    boolean full = fullInfo(e.getPlayer());
+    String[] words = low(e.getMessage().trim()).split("\\s+", 3);
+    String root = words[0].substring(words[0].lastIndexOf(':') + 1).replace("/", "");
+    if (full
+        && !(root.equals("about") && words.length == 1
+            || Set.of("about", "version", "ver").contains(root)
+                && words.length > 1
+                && words[1].equals("warden"))) return;
+    e.setCancelled(true);
+    about(e.getPlayer());
+  }
+
+  @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+  void infoComplete(org.bukkit.event.server.TabCompleteEvent e) {
+    if (!fullInfo(e.getSender()) && discovery(e.getBuffer())) e.setCompletions(List.of());
+  }
+
+  @EventHandler
+  void suggestions(org.bukkit.event.player.PlayerCommandSendEvent e) {
+    if (!fullInfo(e.getPlayer())) e.getCommands().removeIf(n -> n.contains(":"));
+  }
+
   @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
   void preprocess(PlayerCommandPreprocessEvent e) {
     Player p = e.getPlayer();
     String cmd = low(e.getMessage().trim()).split(" ")[0];
-    if (p.hasPermission("warden.bypass")) return;
+    if (p.hasPermission("warden.bypass") || fullInfo(p) && discovery(e.getMessage())) return;
     String bare = cmd.substring(cmd.lastIndexOf(':') + 1).replace("/", "");
     boolean blocked =
         on("BLOCKED_COMMANDS.DISABLE_COLON") && cmd.contains(":")

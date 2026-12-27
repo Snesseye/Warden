@@ -1,8 +1,10 @@
 name: Warden
 main: io.github.snesseye.warden.Warden
-version: 1.2.0-beta.9
+version: 1.2.0-beta.10
 api-version: '1.21'
-author: Snesseye
+author: OofJoa
+website: https://github.com/Snesseye/Warden
+description: Open-source HCF and UHCF by OofJoa
 softdepend:
 - Vault
 - Essentials
@@ -199,6 +201,9 @@ commands:
   shop:
     description: Buy sets or sell resources
 permissions:
+  warden.about:
+    default: op
+    description: See full Warden credits and normal server plugin information
   auctionhouse.use:
     default: true
   auctionhouse.sell:

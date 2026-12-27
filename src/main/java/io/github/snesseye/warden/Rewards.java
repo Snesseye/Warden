@@ -162,7 +162,15 @@ final class Rewards extends Base {
     prize(p, title(n), number + " × Crate key");
   }
 
+  CrateStyle style(String n) {
+    return CrateStyle.of(n, w.getConfig().getString(crate(n) + "STYLE"));
+  }
+
   void open(Player p, String n) {
+    open(p, n, p.getLocation().add(0, .8, 0));
+  }
+
+  void open(Player p, String n, Location source) {
     check(on("CRATES.ENABLED") && !w.social.locked(p) && !tagged(p), "Crates unavailable.");
     ItemStack reward = roll(n);
     var inv = p.getInventory();
@@ -173,8 +181,7 @@ final class Rewards extends Base {
       if (k.getAmount() == 1) inv.setItem(i, null);
       else k.setAmount(k.getAmount() - 1);
       give(p, reward);
-      if (!d.getBoolean(user(p) + "off.sounds"))
-        p.playSound(p.getLocation(), "entity.player.levelup", .6f, 1.3f);
+      style(n).award(w, p, source, on("CRATES.PARTICLES"), !d.getBoolean(user(p) + "off.sounds"));
       won(p, title(n), reward);
       return;
     }
@@ -184,7 +191,9 @@ final class Rewards extends Base {
   void preview(Player p, String n) {
     String mode = w.items.mode();
     List<Prize> pool = prizes(n);
-    int rows = previewRows(pool.size());
+    var theme = style(n);
+    int rows = theme.rows(pool.size());
+    var slots = theme.slots(pool.size());
     Screen m = new Screen(title(n), rows);
     int total = pool.stream().mapToInt(Prize::weight).sum(), i = 0;
     for (var prize : pool) {
@@ -195,7 +204,7 @@ final class Rewards extends Base {
           color(String.format(Locale.ROOT, "&7Chance &f%.2f%%", 100d * prize.weight / total)));
       meta.setLore(details);
       item.setItemMeta(meta);
-      m.inv.setItem(previewSlot(i++, pool.size()), item);
+      m.inv.setItem(slots.get(i++), item);
     }
     m.button(
         rows * 9 - 5,
@@ -498,7 +507,24 @@ final class Rewards extends Base {
 
   final Map<String, org.bukkit.entity.TextDisplay> labels = new LinkedHashMap<>();
 
+  record DisplaySite(Location center, CrateStyle style) {}
+
+  final List<DisplaySite> visible = new ArrayList<>();
+  int frame;
+
+  void animate() {
+    if (visible.isEmpty() || !on("CRATES.PARTICLES") || !on("CRATES.ENABLED")) return;
+    frame = (frame + 1) % 24000;
+    for (var site : visible) {
+      var at = site.center;
+      var world = at.getWorld();
+      if (world != null && world.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4))
+        site.style.ambient(at, frame);
+    }
+  }
+
   void visuals() {
+    visible.clear();
     var remaining = new java.util.HashSet<>(labels.keySet());
     if (on("CRATES.ENABLED"))
       for (String id : keys("crateBlocks")) {
@@ -516,17 +542,7 @@ final class Rewards extends Base {
         String type = bound(world.getBlockAt(x, y, z));
         if (!types().contains(type)) continue;
         if (on("CRATES.PARTICLES"))
-          for (int j = 0; j < 12; j++) {
-            double a = Math.PI * j / 6 + now() * .4;
-            world.spawnParticle(
-                Particle.END_ROD,
-                at.clone().add(.77 * Math.cos(a), -.8 + .25 * Math.sin(a * 2), .77 * Math.sin(a)),
-                1,
-                0,
-                0,
-                0,
-                .012);
-          }
+          visible.add(new DisplaySite(at.clone().subtract(0, .78, 0), style(type)));
         if (!on("CRATES.LABELS")) continue;
         remaining.remove(id);
         var tag = labels.get(id);
@@ -610,7 +626,7 @@ final class Rewards extends Base {
           }
           String n = drop(b);
           if (n.isEmpty()) {
-            if (leftClick) open(p, bound(b));
+            if (leftClick) open(p, bound(b), b.getLocation().add(.5, .8, .5));
             else preview(p, bound(b));
             return;
           }

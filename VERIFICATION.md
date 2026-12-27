@@ -1,8 +1,8 @@
-# Warden 1.2.0-beta.9 verification
+# Warden 1.2.0-beta.10 verification
 
-Published JAR SHA-256 `8c5f8c53f31b738bfffb5f42345265d873c5ec0f18e2c7bf83548ed4e36358b5`
+Published JAR SHA-256 `69d8e415356f7515fda01998171ee448b97610987e6107506331f4347c221b36`
 
-All 61 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback, landform distribution, road clearance, custom setting preservation, reward references, text width, particle height, command collisions, menu ancestry, road distance, price limits, catalog materials, Bard supplies, book compatibility, island slopes bordered inventory pages, auction price bounds, single-screen crate slots and mixed cabin coordinates.
+All 66 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback, landform distribution, road clearance, custom setting preservation, reward references, text width, particle height, command collisions, menu ancestry, road distance, price limits, catalog materials, Bard supplies, book compatibility, island slopes bordered inventory pages, auction price bounds, single-screen crate slots and mixed cabin coordinates.
 
 ## Paper server checks
 
@@ -30,14 +30,15 @@ The same JAR was checked by SHA-256 in each isolated server. Each booted on loop
 
 ## API coverage
 
-All 1,176 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
+All 1,195 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
 
 ## Gameplay checks
 
-- A temporary test plugin on 26.4.1 generated pre-beach columns on one side of a cabin and current columns on the other. The roof changed from air on the old side to matching copper stairs. Water returned to the pool. A planted diamond block survived. Within the sampled 19-block radius and 11 layers, the repaired side matched the new generator outside that edited column.
-- Two protocol clients on 1.21.8 exercised the 18-reward Royal preview in a 45-slot menu. An operator created an Essentials warp, traveled via the menu and removed it. Native Tools and Warden UHCF Diamond both worked via the kit command. A non-operator with limited Essentials permissions traveled to the test warp and received Bard. The same account was denied Archer.
-- A seller listed five diamonds for $125. The buyer's balance fell from $1,000 to $875. A stale cancellation failed. The seller collected $125 exactly once. A second sale completed while the seller was offline. After restart the seller collected $70, reaching $195, and the other player could still retrieve a separate unsold five-diamond stack.
-- The EssentialsX development build used for the integration checks reported 1.21.8 as unsupported. The standalone 1.21.8 server check ran separately. Claims, combat and End cleanup are covered in the [beta.8 report](https://github.com/Snesseye/Warden/blob/v1.2.0-beta.8/VERIFICATION.md).
+- Two protocol clients on 1.21.8 saw 11 and zero glass blocks respectively on the same border segment after one ran `/f show`. Repeating it cleared the glass. A new inspection cleared itself by the 31-second check.
+- Five distinct reward patterns showed all 18 rewards and the key button. The client received splash, electric spark, small flame, reverse portal and end rod particles alongside colored dust. Summoning a cow and zombie inside Sunharbor left the three shopkeepers visible and neither summoned mob visible.
+- A marked ore awarded the mine rush. The server reported 145 mining efficiency. The next diamond ore changed to bedrock on the first dig packet. The attribute returned to zero after spawn travel.
+- An ordinary player received the name and version from plugin queries. An operator received the author and project URL. A standalone check downloaded the preceding GitHub release, validated its digest and metadata, staged it in a temporary directory, and rejected another write over that pending file. On Paper 26.4.1 the update folder replaced beta.9 with the tested beta.10 binary at boot.
+- See the [beta.9 report](https://github.com/Snesseye/Warden/blob/v1.2.0-beta.9/VERIFICATION.md) for prior auction, beach and kit checks.
 
 ## Limits
 

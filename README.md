@@ -6,7 +6,7 @@ I started Warden out of boredom. It’s the HCF plugin I wish I’d had when I w
 
 Warden is an open-source Java 21 HCF and UHCF plugin for Bukkit-compatible servers. It has 78 top-level commands, seven kits per mode, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
 
-[Latest beta](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.9) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
+[Latest beta](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.10) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
 
 [Map and store setup](FRONTIER.md) · [Vapor comparison](VAPOR.md)
 
@@ -17,6 +17,12 @@ Warden is an open-source Java 21 HCF and UHCF plugin for Bukkit-compatible serve
 3. Allow extra startup time for terrain generation. Warden creates `warden_haven` and `warden_reach` and records its regions in `plugins/Warden/`. A new player arrives in the safe citadel. Existing players can use the compass in `/warden` to return there. Read the [map guide](FRONTIER.md) before upgrading an existing server.
 4. Check `/admin status`. Open **/admin** to select combat, game mode, color, regional tools and rewards. Configure your footer under Sidebar. Use All settings or search for individual settings. Some install-time values require a restart.
 5. The store starts free. Test ranks and keys with `/buy`, then use `/daily`. Read the [store guide](FRONTIER.md#store) before setting up Tebex. Keep gameplay rewards free.
+
+## About and updates
+
+- Ordinary players see the Warden name and version on `/about`, `/warden about`, `/plugins`, `/version` and their common aliases. Staff with `warden.about` or `warden.admin` see OofJoa and the [GitHub link](https://github.com/Snesseye/Warden) on `/about`. Their normal plugin and version commands still use server permissions. This changes command output only. Plugins may still identify themselves through commands, messages or network behavior.
+- Administrators can use **/admin → GitHub updates** or `/admin update`. Warden contacts the public GitHub releases API 30 seconds after startup and then every six hours. Manual checks share a one-minute cooldown. **NOTIFY** is the default. **OFF** disables checks. **AUTO** stages a verified JAR for the next regular restart. Set **Include betas** to false for stable releases only.
+- Automatic installation trusts maintainers of [Snesseye/Warden](https://github.com/Snesseye/Warden/releases). The checker compares numeric versions, ignores drafts and requires a GitHub SHA-256 digest for the exact `Warden.jar` asset. It checks the download size, digest, plugin name, main class and version. Keep the installed file named `Warden.jar`. Check the server update folder if a pending file already exists. Warden never restarts the server to apply an update. Keep backups before restarting.
 
 ## Mode switches
 
@@ -75,7 +81,7 @@ After stopping the server and backing it up, replace the JAR. Stock beta.4 profi
 
 ## Play
 
-- **Factions** — Start with `/f help`, `/f create <name>`, `/f invite <player>` and `/f join <name>`. At default prices, use `/f claim chunk` for $128 to buy the 16×16 chunk underfoot. A captain or leader can also use `/f claim` with two empty slots. Right-click the Eye to buy this chunk or left- and right-click corners with the hoe, then sneak-left-click or run `/f claim confirm`. Right-click air with the hoe to reset the corners. Every block must be at least 100 blocks from the road. Claims use the faction bank first. If that cannot cover the full price, your personal account pays the full amount. If neither can pay, you keep the tools to retry. The tools cannot enter containers. Both tools clear on successful purchase, cancellation with `/f claim cancel`, drop, death, world change, disconnect or five-minute timeout. Set a home inside the claim. Use `/f map` for nearby bounds. Use `/f show` for your faction or `/f show <faction>` for another. Unaffiliated players can stand inside a claim and use `/f show`. Each viewer sees glass along nearby edges for 90 seconds by default. Light blue marks edges, lime marks corners and yellow marks chunk seams. The outline follows the viewer and never edits terrain. The saved claim covers the full height of its X/Z footprint.
+- **Factions** — Start with `/f help`, `/f create <name>`, `/f invite <player>` and `/f join <name>`. At default prices, use `/f claim chunk` for $128 to buy the 16×16 chunk underfoot. A captain or leader can also use `/f claim` with two empty slots. Right-click the Eye to buy this chunk or left- and right-click corners with the hoe, then sneak-left-click or run `/f claim confirm`. Right-click air with the hoe to reset the corners. Every block must be at least 100 blocks from the road. Claims use the faction bank first. If that cannot cover the full price, your personal account pays the full amount. If neither can pay, you keep the tools to retry. The tools cannot enter containers. Both tools clear on successful purchase, cancellation with `/f claim cancel`, drop, death, world change, disconnect or five-minute timeout. Set a home inside the claim. Use `/f map` for nearby bounds. Use `/f show` for your faction or `/f show <faction>` for another. Unaffiliated players can stand inside a claim and use `/f show`. Claim glass is private. Repeat `/f show` to hide it or wait 30 seconds. Set `CLAIM_PREVIEW.SHOW_SECONDS` separately from the wand selection duration. Light blue marks edges, lime marks corners and yellow marks chunk seams. The outline follows the viewer and never edits terrain. The saved claim covers the full height of its X/Z footprint.
 - **Death and DTR** — A solo faction starts with 1.1 deaths till raidable. At zero or positive DTR, members retain control of the claim. Outsiders, including allies, cannot build, break blocks or use containers. Only negative DTR opens a player claim to raiding. Protection returns at zero. Independent restrictions such as PvP timers, public regions and server explosion rules still apply. The default freeze lasts 45 minutes. Standard deathbans last 180 minutes. A banned player with a life can reconnect twice within 30 seconds to spend one. Staff can use `/deathban check|revive|rollback <player>`. A rollback needs an empty inventory and an unexpired snapshot. Check for dropped items first.
 - **Combat** — New players receive PvP protection. Use `/pvp time` or `/pvp enable`. Damage cancels warmups. A combat disconnect leaves a temporary zombie wearing the player's armor. Use `/logout` outside combat.
 - **Classes** — Equip full leather for Archer, golden armor for Bard, iron for Miner or chainmail for Rogue. Class warmups, limits, passive effects, Bard energy costs, clickable items and Miner rewards are configurable. Use `/minereffect` to see thresholds.
@@ -112,6 +118,7 @@ Aim at each corner and use **/staff → Claims & events → Mark region** before
 
 | Permission | Grants |
 | --- | --- |
+| `warden.about` | See author and project details on the about screen |
 | `warden.admin` | All plugin administration, including configuration reload and server controls |
 | `warden.configure` | Trusted settings editor, including executable reward commands. Some world actions need the corresponding additional permission. |
 | `warden.mine.admin`, `warden.crate.admin`, `warden.envoy.admin` | Manage individual resource systems |

@@ -685,4 +685,106 @@ class WardenTest {
       for (int z = 1039; z <= 1046; z++)
         assertEquals(site, Cove.site((x & ~15) + 8, (z & ~15) + 8));
   }
+
+  @Test
+  void rushAndOutlineSettings() throws Exception {
+    var config = file("config");
+    assertEquals(30, config.getInt("CLAIM_PREVIEW.SHOW_SECONDS"));
+    assertEquals(90, config.getInt("CLAIM_PREVIEW.SECONDS"));
+    assertEquals(145, Realm.efficiencyBonus(config.getInt("FRONTIER.RUSH_EFFICIENCY")));
+  }
+
+  @Test
+  void crateSignatures() throws Exception {
+    var c = file("config");
+    var layouts = new java.util.HashSet<List<Integer>>();
+    var particles = new java.util.HashSet<String>();
+    var sounds = new java.util.HashSet<String>();
+    for (var style : CrateStyle.values()) {
+      assertEquals(style.name(), c.getString("CRATES.TYPES." + style.type + ".STYLE"));
+      assertTrue(layouts.add(style.slots(18)));
+      assertTrue(particles.add(style.particle.name()));
+      assertTrue(sounds.add(style.sound));
+      for (int n = 1; n <= 45; n++) {
+        var slots = style.slots(n);
+        assertEquals(n, slots.size());
+        assertEquals(n, new java.util.HashSet<>(slots).size());
+        for (int slot : slots) {
+          assertTrue(slot >= 0 && slot < 9 * (style.rows(n) - 1));
+          if (n <= 28) assertTrue(slot >= 10 && slot % 9 != 0 && slot % 9 != 8);
+        }
+      }
+      for (int time = 0; time < 240; time++)
+        for (int i = 0; i < 4; i++) {
+          var point = style.point(time, i);
+          assertTrue(Math.hypot(point.x(), point.z()) < 1.01);
+          assertTrue(point.y() < .76 && point.y() > -.3);
+        }
+    }
+  }
+
+  @Test
+  void aboutAndDiscovery() throws Exception {
+    var y = file("plugin");
+    assertEquals("OofJoa", y.getString("author"));
+    assertEquals(Updates.REPO, y.getString("website"));
+    for (String cmd :
+        List.of(
+            "/pl",
+            "/plugins",
+            "/about Warden",
+            "/BUKKIT:VER Essentials",
+            "/paper:plugins",
+            "/version",
+            "/icanhasbukkit")) assertTrue(Social.discovery(cmd));
+    assertFalse(Social.discovery("/f show"));
+    assertFalse(Social.discovery("/warp pl"));
+  }
+
+  static String release(String tag, boolean beta, boolean draft) {
+    return """
+    {"tag_name":"%s","draft":%s,"prerelease":%s,"assets":[{"name":"Warden.jar","size":1000,"state":"uploaded","digest":"sha256:%s"}]}
+    """
+        .formatted(tag, draft, beta, "a".repeat(64));
+  }
+
+  @Test
+  void releaseOrder() {
+    String json =
+        "["
+            + String.join(
+                ",",
+                release("v1.2.0-beta.9", true, false),
+                release("v1.2.0-beta.10", true, false),
+                release("v1.1.9", false, false),
+                release("v2.0.0", false, true),
+                release("main", false, false))
+            + "]";
+    assertEquals("v1.2.0-beta.10", Updates.latest(json, "1.2.0-beta.9", true).tag());
+    assertNull(Updates.latest(json, "1.2.0-beta.9", false));
+    assertNull(Updates.latest(json, "1.2.0", true));
+    assertEquals(
+        "v1.2.0",
+        Updates.latest("[" + release("v1.2.0", false, false) + "]", "1.2.0-beta.10", false).tag());
+    assertNull(Updates.latest(json.replace("sha256:", "other:"), "1.0.0", true));
+  }
+
+  @Test
+  void refuseInvalidJar(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+    byte[] bad = "bad".getBytes();
+    var wrong =
+        new Updates.Release("v1.2.0", Updates.Version.parse("1.2.0"), bad.length, "0".repeat(64));
+    assertThrows(java.io.IOException.class, () -> Updates.stage(wrong, bad, dir));
+    var corrupt =
+        new Updates.Release(
+            "v1.2.0",
+            wrong.version(),
+            bad.length,
+            java.util.HexFormat.of()
+                .formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bad)));
+    assertThrows(java.io.IOException.class, () -> Updates.stage(corrupt, bad, dir));
+    try (var files = java.nio.file.Files.list(dir)) {
+      assertEquals(0, files.count());
+    }
+  }
 }

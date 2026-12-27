@@ -45,9 +45,15 @@ final class Preview extends Base {
   }
 
   void claims(Player p, String team) {
+    var old = inspecting.get(p.getUniqueId());
     clear(p);
     if (!on("CLAIM_PREVIEW.ENABLED")) return;
-    outline(p, team, now() + Math.max(3, cfg("CLAIM_PREVIEW.SECONDS")), true);
+    if (old != null && old.team.equals(team)) {
+      say(p, "Claim", "Claim glass hidden.");
+      return;
+    }
+    int seconds = Math.clamp(cfg("CLAIM_PREVIEW.SHOW_SECONDS"), 1, 600);
+    outline(p, team, now() + seconds, true);
   }
 
   void outline(Player p, String team, long expires, boolean announce) {
@@ -90,7 +96,9 @@ final class Preview extends Base {
               + nearest.Z()
               + (blocks.isEmpty()
                   ? " &7• Move closer to the boundary to see glass."
-                  : " &7• Glass visible only to you."));
+                  : " &7• Private glass for &f"
+                      + (expires - now())
+                      + "s&7. Repeat &f/f show &7to hide."));
     inspecting.put(p.getUniqueId(), new Inspection(team, here));
     views.put(p.getUniqueId(), new View(blocks, expires));
     render(p, blocks);

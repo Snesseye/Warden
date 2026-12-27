@@ -21,7 +21,7 @@ The spawn claim covers X and Z from −72 through 72. The road begins at the sou
 
 ![Overview from generated blocks with simplified colors](Sunharbor.png)
 
-Face north from the terrace toward the resort and its striped lighthouse. Follow the center path down to the five crates. The smithy, pantry and apothecary are west of the palace. The amethyst shrine is to the east. Palm trees and moored boats line the lagoon. The road generates with its chunks. The eleven middle lanes remain clear. Copper inlays, low curbs and lamps frame sandstone and timber paving. Beyond the road, rolling grassland gives way to occasional large hills and rimmed craters. Oak, dark oak, birch, spruce, acacia, jungle and cherry trees grow in patches. Dig through dirt and varied stone into deepslate and bedrock. Three cave levels intersect ore veins. Coal and copper favor upper levels, while diamonds and redstone favor deeper ground. By default monsters require spawners. Passive animals can spawn, ordinary villagers and wandering traders are disabled, and Warden merchants and logout NPCs remain active. Edit **Mobs** under **All settings → Config**. End spawners require a difficulty that permits monsters. The Alchemist checks for the special Wither Dart item from The Reach.
+Face north from the terrace toward the resort and its striped lighthouse. Follow the center path down to the five crates. The smithy, pantry and apothecary are west of the palace. The amethyst shrine is to the east. Palm trees and moored boats line the lagoon. The road generates with its chunks. The eleven middle lanes remain clear. Copper inlays, low curbs and lamps frame sandstone and timber paving. Beyond the road, rolling grassland gives way to occasional large hills and rimmed craters. Oak, dark oak, birch, spruce, acacia, jungle and cherry trees grow in patches. Dig through dirt and varied stone into deepslate and bedrock. Three cave levels intersect ore veins. Coal and copper favor upper levels, while diamonds and redstone favor deeper ground. At spawn, the game blocks new mobs, including animals, spawn eggs and summoned mobs. Warden shopkeepers remain available. In the wilderness, monsters require spawners by default. Passive animals can spawn, ordinary villagers and wandering traders are disabled, and Warden merchants and logout NPCs remain active. Edit **Mobs** under **All settings → Config**. End spawners require a difficulty that permits monsters. The Alchemist checks for the special Wither Dart item from The Reach.
 
 The default world border is centered at 0, 0 with a radius of 3,000 blocks. Change `BORDER_SIZE.OVERWORLD` and run `/admin reload` to adjust it. New wilderness chunks include sandy coves, some with small timber huts. Try X 432, Z 426 for a beach and X 423, Z 676 for a hut on a fresh default map.
 
@@ -37,7 +37,17 @@ The farm previews and Sunharbor overview are simplified projections of generated
 
 ## Sunharbor loot
 
-Five stock crates each have 18 weighted rewards. Right-click a crate to see every reward and its chance. The 18 default rewards occupy three centered rows inside a five-row menu. Custom pools through 28 items retain the full border. Larger pools use the side and top slots as needed, up to 45 items. Left-click the crate to spend a matching key. In free mode, open `/buy` to collect keys and choose a rank. Use `/daily` for the rank bundle.
+Five stock crates each have 18 weighted rewards. Right-click a crate to see every reward and its chance. The 18 default rewards form a different pattern for each crate inside a six-row menu. Custom pools through 28 items retain the full border. Larger pools use the side and top slots as needed, up to 45 items. Left-click the crate to spend a matching key. In free mode, open `/buy` to collect keys and choose a rank. Use `/daily` for the rank bundle.
+
+Choose **/admin → All settings → Config → Crates → Types → [crate] → Style**. Changing the style keeps the reward weights and keys. Each style also has its own sound and opening animation.
+
+| Crate | Style | Appearance |
+| --- | --- | --- |
+| Supply | Tide | Turquoise waves and splashes |
+| Elite | Rift | Blue electric ring |
+| Forge | Anvil | Rising orange sparks and an anvil layout |
+| Mystic | Vortex | Violet portal spiral |
+| Royal | Crown | Gold peaks and white light |
 
 | Crate | Special reward | Use |
 | --- | --- | --- |
@@ -48,7 +58,7 @@ Five stock crates each have 18 weighted rewards. Right-click a crate to see ever
 | Forge | Batty | A rare Sharpness IV, Unbreaking III diamond axe. |
 | Mystic | Grappler | In Survival, shoot a block within 96 blocks to launch toward the impact. A white trail and a nearby sound mark the pull. The arrow is spent. |
 
-Keep a free inventory slot in the mine. A white spiral marks a bonus ore for six seconds. Mine it in time to receive Haste IV and Speed IV for one minute. Only the registered ore cells are breakable. Staff are also subject to this protection.
+Keep a free inventory slot in the mine. A white spiral marks a bonus ore for six seconds. Mine it in time to receive Haste IV, Speed IV and an Efficiency XII mining bonus for one minute. Use a suitable pickaxe for instant breaks on marked mine cells. The efficiency boost ends when you leave the underground mine area, die or disconnect. The tool itself stays unchanged. Adjust the bonus under `FRONTIER.RUSH_EFFICIENCY`. Only the registered ore cells are breakable. Staff are also subject to this protection.
 
 ## Playing
 
@@ -84,7 +94,7 @@ Stock loot, branding and storage defaults migrate automatically. Review custom p
 
 Stop the server, back up all worlds and the Warden folder together, replace Warden.jar and restart. Keep the existing worlds and ownership markers. Warden creates `warden_haven` with new terrain settings, moves the Warden spawn and road envoy points, and reuses `warden_reach`. It keeps `warden_crown` loaded with its original blocks, builds, homes and claims. Existing terrain stays unchanged. Use `/spawn` or `/warden spawn` to get to Haven.
 
-Factions with Crown land may start a disconnected first claim in Haven. Existing claims still count toward the claim limit. Administrators can adjust the limit in **Server settings → All settings → Config → Faction claim**. The upgrade backs up migrated stock configurations as `*.before-v9.yml`. Review custom crate pools and prices after upgrading. On a fresh Haven, try X 145, Z 165 for a hill and X 530, Z 192 for a crater.
+Factions with Crown land may start a disconnected first claim in Haven. Existing claims still count toward the claim limit. Administrators can adjust the limit in **Server settings → All settings → Config → Faction claim**. The upgrade backs up migrated stock configurations as `*.before-v10.yml`. Review custom crate pools and prices after upgrading. On a fresh Haven, try X 145, Z 165 for a hill and X 530, Z 192 for a crater.
 
 ## Upgrading from the Frontier
 

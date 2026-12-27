@@ -42,8 +42,12 @@ final class Realm extends Base {
   World main, end, previous, oldEnd, crown;
   boolean maintainCoast;
 
+  final org.bukkit.NamespacedKey rushKey;
+  final Map<UUID, org.bukkit.scheduler.BukkitTask> rushes = new HashMap<>();
+
   Realm(Warden w) {
     super(w);
+    rushKey = new org.bukkit.NamespacedKey(w, "mine_rush");
   }
 
   static class Frontier extends ChunkGenerator {
@@ -655,6 +659,75 @@ final class Realm extends Base {
   final Map<Block, Integer> hot = new HashMap<>();
   int clock;
 
+  static int efficiencyBonus(int level) {
+    return level * level + 1;
+  }
+
+  org.bukkit.attribute.AttributeInstance mining(Player p) {
+    var attr =
+        org.bukkit.Registry.ATTRIBUTE.get(org.bukkit.NamespacedKey.minecraft("mining_efficiency"));
+    if (attr == null)
+      attr =
+          org.bukkit.Registry.ATTRIBUTE.get(
+              org.bukkit.NamespacedKey.minecraft("player.mining_efficiency"));
+    return attr == null ? null : p.getAttribute(attr);
+  }
+
+  void boost(Player p) {
+    stopRush(p);
+    for (String effect : List.of("haste", "speed"))
+      p.addPotionEffect(new org.bukkit.potion.PotionEffect(Items.effect(effect), 1200, 3));
+    int level = Math.clamp(cfg("FRONTIER.RUSH_EFFICIENCY"), 1, 30);
+    var instance = mining(p);
+    if (instance != null)
+      instance.addModifier(
+          new org.bukkit.attribute.AttributeModifier(
+              rushKey,
+              efficiencyBonus(level),
+              org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER,
+              org.bukkit.inventory.EquipmentSlotGroup.ANY));
+    rushes.put(p.getUniqueId(), Bukkit.getScheduler().runTaskLater(w, () -> stopRush(p), 1200));
+    prize(p, "&c&lMine rush", "&fEfficiency " + level + " + Haste IV + Speed IV • 60s");
+  }
+
+  void stopRush(Player p) {
+    var task = rushes.remove(p.getUniqueId());
+    if (task != null) task.cancel();
+    var instance = mining(p);
+    if (instance != null)
+      for (var modifier : instance.getModifiers())
+        if (rushKey.equals(modifier.getKey())) instance.removeModifier(modifier);
+  }
+
+  @EventHandler
+  void joinRush(org.bukkit.event.player.PlayerJoinEvent e) {
+    stopRush(e.getPlayer());
+  }
+
+  @EventHandler
+  void deathRush(org.bukkit.event.entity.PlayerDeathEvent e) {
+    stopRush(e.getEntity());
+  }
+
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+  void leaveRush(org.bukkit.event.player.PlayerTeleportEvent e) {
+    if (rushes.containsKey(e.getPlayer().getUniqueId())
+        && (e.getTo() == null || !inside(e.getTo()) || e.getTo().getY() > Y - 5))
+      stopRush(e.getPlayer());
+  }
+
+  @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+  void rushDamage(org.bukkit.event.block.BlockDamageEvent e) {
+    var b = e.getBlock();
+    if (!rushes.containsKey(e.getPlayer().getUniqueId())
+        || b.getWorld() != main
+        || !b.getType().name().endsWith("_ORE")
+        || !e.getItemInHand().getType().name().endsWith("_PICKAXE")
+        || w.social.locked(e.getPlayer())
+        || !d.getBoolean("crown.ore." + b.getX() + "_" + (b.getY() - Y) + "_" + b.getZ())) return;
+    if (!b.getDrops(e.getItemInHand(), e.getPlayer()).isEmpty()) e.setInstaBreak(true);
+  }
+
   void glitter() {
     if (main == null || cells.isEmpty()) return;
     if (++clock % 50 == 0) {
@@ -724,10 +797,7 @@ final class Realm extends Base {
               b.setType(BEDROCK, false);
               for (ItemStack item : drops) give(p, item);
               if (bonus && hot.remove(b) != null) {
-                for (String effect : List.of("haste", "speed"))
-                  p.addPotionEffect(
-                      new org.bukkit.potion.PotionEffect(Items.effect(effect), 1200, 3));
-                prize(p, "&c&lMine rush", "&fHaste IV + Speed IV • 60s");
+                if (p.isOnline() && !p.isDead() && inside(p.getLocation())) boost(p);
               }
               Bukkit.getScheduler()
                   .runTaskLater(
@@ -827,6 +897,8 @@ final class Realm extends Base {
   void pulse() {
     glitter();
     for (Player p : Bukkit.getOnlinePlayers()) {
+      if (rushes.containsKey(p.getUniqueId())
+          && (!inside(p.getLocation()) || p.getLocation().getY() > Y - 5)) stopRush(p);
       if (maintainCoast
           && inside(p.getLocation())
           && w.getConfig().getBoolean("FRONTIER.SUNNY_SPAWN", true)) {
@@ -874,11 +946,13 @@ final class Realm extends Base {
 
   @EventHandler
   void quit(PlayerQuitEvent e) {
+    stopRush(e.getPlayer());
     restoreSky(e.getPlayer());
     walls.remove(e.getPlayer().getUniqueId());
   }
 
   void close() {
+    Bukkit.getOnlinePlayers().forEach(this::stopRush);
     Bukkit.getOnlinePlayers().forEach(this::restoreSky);
     walls.forEach(
         (id, blocks) -> {

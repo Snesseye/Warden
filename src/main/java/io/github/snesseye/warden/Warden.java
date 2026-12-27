@@ -35,6 +35,7 @@ public final class Warden extends JavaPlugin {
   Market market;
   EssentialsMenus menus;
   Auctions auctions;
+  Updates updates;
   Wallet wallet;
   Realm realm;
   EndBuilds endBuilds;
@@ -139,7 +140,10 @@ public final class Warden extends JavaPlugin {
         boolean migration = upgrade(n, y, defaults, stock.getConfigurationSection(n));
         migration |=
             n.equals("config")
-                && (!y.contains("FACTION_SHOP.BUY") || !y.contains("AUCTION_HOUSE.ENABLED"));
+                && (!y.contains("FACTION_SHOP.BUY")
+                    || !y.contains("AUCTION_HOUSE.ENABLED")
+                    || !y.contains("CLAIM_PREVIEW.SHOW_SECONDS")
+                    || !y.contains("UPDATES.MODE"));
         migration |= upgrade(n, y, defaults, previous.getConfigurationSection(n));
         migration |= upgrade(n, y, defaults, haven.getConfigurationSection(n));
         migration |= n.equals("config") && !y.contains("FRONTIER.SUNNY_SPAWN");
@@ -178,9 +182,9 @@ public final class Warden extends JavaPlugin {
                 && (!n.endsWith("kits") || !existing.contains(path.split("[.]")[0])))
               y.set(path, defaults.get(path));
           if (migration) {
-            var backup = f.toPath().resolveSibling(n + ".before-v9.yml");
+            var backup = f.toPath().resolveSibling(n + ".before-v10.yml");
             if (!java.nio.file.Files.exists(backup)) java.nio.file.Files.copy(f.toPath(), backup);
-            var temp = f.toPath().resolveSibling(n + ".v9.tmp");
+            var temp = f.toPath().resolveSibling(n + ".v10.tmp");
             y.save(temp.toFile());
             java.nio.file.Files.move(
                 temp,
@@ -231,6 +235,7 @@ public final class Warden extends JavaPlugin {
       market = new Market(this);
       wallet = Wallet.open(this);
       auctions = new Auctions(this);
+      updates = new Updates(this);
       menus = new EssentialsMenus(this);
       modules =
           List.of(
@@ -257,6 +262,7 @@ public final class Warden extends JavaPlugin {
       items.load();
       realm.start();
       menus.bind();
+      Bukkit.getScheduler().runTaskTimer(this, rewards::animate, 1, 4);
       if (realm.main != null) new CoveRepair(this).start();
       Bukkit.getScheduler().runTaskTimer(this, combat::spiral, 1, 1);
       rules.recipes();
@@ -271,6 +277,7 @@ public final class Warden extends JavaPlugin {
               2);
       Bukkit.getScheduler().runTaskTimer(this, mines::fill, 1, 1);
       loaded = true;
+      updates.start();
       Bukkit.getOnlinePlayers().forEach(combat::join);
       Bukkit.getScheduler()
           .runTaskTimer(
@@ -332,6 +339,7 @@ public final class Warden extends JavaPlugin {
       endBuilds.close();
       realm.close();
       rewards.labels.values().forEach(org.bukkit.entity.Entity::remove);
+      updates.closed = true;
       menus.close();
       market.shutdown();
       panel.shutdown();
@@ -375,7 +383,16 @@ public final class Warden extends JavaPlugin {
       boolean management = c.equals("admin");
       if (management || c.equals("warden")) {
         String op = low(arg(a, 0));
+        if (op.equals("about")) {
+          social.about(s);
+          return true;
+        }
         if (management) {
+          if (op.equals("update")) {
+            items.permit(s, "admin");
+            updates.checkNow(s);
+            return true;
+          }
           check(
               admin(s) || staff(s) || s.hasPermission("warden.configure"),
               items.lang("NO_PERMISSION"));
@@ -396,7 +413,7 @@ public final class Warden extends JavaPlugin {
         } else if (!console) {
           check(
               op.isBlank() || op.equals("spawn") || op.equals("kits"),
-              "Use /warden, /warden kits or /warden spawn.");
+              "Use /warden, /warden kits, /warden about or /warden spawn.");
           if (op.equals("kits"))
             check(
                 !Set.of("create", "edit", "delay", "setdelay", "give", "remove")
@@ -510,10 +527,12 @@ public final class Warden extends JavaPlugin {
             case "shopkeeper" -> List.of("create", "admin", "list", "remove", "edit");
             case "duel" -> List.of("accept", "leave", "deny");
             case "trade" -> List.of("accept", "deny", "cancel");
-            case "warden" -> List.of("kits", "spawn");
+            case "warden" -> List.of("kits", "spawn", "about");
             case "admin" ->
                 admin(s) || s.hasPermission("warden.configure")
-                    ? List.of("items", "kits", "status", "reload")
+                    ? (admin(s)
+                        ? List.of("items", "kits", "status", "reload", "update")
+                        : List.of("items", "kits", "status", "reload"))
                     : staff(s) ? List.of("items") : List.of();
             case "koth" ->
                 List.of(

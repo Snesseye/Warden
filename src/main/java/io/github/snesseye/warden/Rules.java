@@ -655,6 +655,12 @@ final class Rules extends Base {
         || e.getEntity()
             .getPersistentDataContainer()
             .has(new NamespacedKey(w, "logger"), PersistentDataType.BYTE)) return;
+    if (e.getEntity() instanceof org.bukkit.entity.Mob
+        && (w.realm.inside(e.getLocation())
+            || "warden_spawn".equals(w.teams.at(e.getLocation())))) {
+      e.setCancelled(true);
+      return;
+    }
     if ((n.equals("VILLAGER") || n.equals("WANDERING_TRADER")) && !on("MOBS.ALLOW_VILLAGERS")) {
       e.setCancelled(true);
       return;
