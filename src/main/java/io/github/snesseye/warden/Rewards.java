@@ -182,16 +182,12 @@ final class Rewards extends Base {
   }
 
   void preview(Player p, String n) {
-    preview(p, n, 0);
-  }
-
-  void preview(Player p, String n, int page) {
     String mode = w.items.mode();
-    Screen m = new Screen(title(n), 3);
     List<Prize> pool = prizes(n);
+    int rows = previewRows(pool.size());
+    Screen m = new Screen(title(n), rows);
     int total = pool.stream().mapToInt(Prize::weight).sum(), i = 0;
-    var visible = pool.stream().skip(page * 7L).limit(7).toList();
-    for (var prize : visible) {
+    for (var prize : pool) {
       var item = prize.item;
       var meta = item.getItemMeta();
       List<String> details = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
@@ -199,10 +195,10 @@ final class Rewards extends Base {
           color(String.format(Locale.ROOT, "&7Chance &f%.2f%%", 100d * prize.weight / total)));
       meta.setLore(details);
       item.setItemMeta(meta);
-      m.inv.setItem(Panel.centered(i++, visible.size()), item);
+      m.inv.setItem(previewSlot(i++, pool.size()), item);
     }
     m.button(
-        22,
+        rows * 9 - 5,
         Material.TRIPWIRE_HOOK,
         "Use one key",
         () -> {
@@ -210,11 +206,25 @@ final class Rewards extends Base {
           open(p, n);
           p.closeInventory();
         });
-    if (page > 0) m.button(20, Material.ARROW, "Previous", () -> preview(p, n, page - 1));
-    if (pool.size() > (page + 1) * 7)
-      m.button(24, Material.ARROW, "Next", () -> preview(p, n, page + 1));
+    m.navigate(p, "crate:" + n, () -> preview(p, n));
+  }
 
-    m.navigate(p, "crate:" + n, () -> preview(p, n, page));
+  static int previewRows(int count) {
+    return Math.min(6, 2 + Math.ceilDiv(count, 7));
+  }
+
+  // The normal bordered layout fits 28. Larger custom pools still fit on one screen.
+  static int previewSlot(int index, int total) {
+    if (total <= 28) return Panel.centered(index, total);
+    int rows = Math.ceilDiv(total, 9);
+    int base = total / rows, extra = total % rows;
+    for (int r = 0; r < rows; r++) {
+      int n = base + (r < extra ? 1 : 0);
+      if (index < n)
+        return 9 * (r + 5 - rows) + (9 - n) / 2 + index + (n % 2 == 0 && index >= n / 2 ? 1 : 0);
+      index -= n;
+    }
+    throw new IllegalArgumentException();
   }
 
   void catalog(Player p, int page) {

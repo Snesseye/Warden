@@ -301,7 +301,7 @@ final class Panel extends Base {
 
   void home(Player p) {
     prompts.remove(p.getUniqueId());
-    Screen m = new Screen("Warden  ·  " + (w.uhcf() ? "UHCF" : "HCF"), 3);
+    Screen m = new Screen("Warden  ·  " + (w.uhcf() ? "UHCF" : "HCF"), 4);
     m.button(
         10,
         Material.SHIELD,
@@ -315,7 +315,7 @@ final class Panel extends Base {
     m.button(15, Material.PAPER, "Statistics", () -> w.items.gui(p, false, user(p)));
     m.button(16, Material.COMPARATOR, "My settings", () -> w.items.gui(p, true, user(p)));
     m.button(
-        18,
+        19,
         Material.COMPASS,
         "Return to spawn",
         () -> {
@@ -329,6 +329,14 @@ final class Panel extends Base {
     m.button(23, Material.GOLD_INGOT, "Faction shop", () -> w.market.factionShop(p));
     m.button(24, Material.GOLDEN_SWORD, "Duels", () -> w.duels.menu(p));
 
+    m.button(
+        22,
+        Material.CHEST,
+        "Auction house",
+        () -> w.auctions.browse(p, false, 0),
+        "&7Buy from players or sell your held stack.");
+    if (w.menus.warps != null)
+      m.button(25, Material.ENDER_PEARL, "Warps", () -> w.menus.warps.open(p, 0));
     m.navigate(p, "main", () -> home(p));
   }
 
@@ -397,6 +405,9 @@ final class Panel extends Base {
 
     if (page > 0) m.button(48, Material.ARROW, "Previous", () -> kits(p, page - 1));
     if (start + 45 < entries.size()) m.button(50, Material.ARROW, "Next", () -> kits(p, page + 1));
+    if (w.menus.kits != null)
+      m.button(
+          m.inv.getSize() - 5, Material.CHEST, "Essentials kits", () -> w.menus.kits.open(p, 0));
     m.navigate(p, "kits", () -> kits(p, page));
   }
 
@@ -503,6 +514,11 @@ final class Panel extends Base {
         "Trading",
         () -> browse(p, "config", "TRADING", 0, () -> adminHome(p)));
 
+    m.button(
+        38,
+        Material.BARREL,
+        "Auction house",
+        () -> browse(p, "config", "AUCTION_HOUSE", 0, () -> adminHome(p)));
     m.button(31, Material.SPYGLASS, "Search settings", () -> search(p));
     m.button(
         37,

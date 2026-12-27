@@ -1,12 +1,12 @@
-# Warden 1.2.0-beta.8 verification
+# Warden 1.2.0-beta.9 verification
 
-Published JAR SHA-256 `5cd7ad0c5c561ced2245833596767f8ebf65b4d35b3a3941256c2b8af3fd99e9`
+Published JAR SHA-256 `8c5f8c53f31b738bfffb5f42345265d873c5ec0f18e2c7bf83548ed4e36358b5`
 
-All 58 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback, landform distribution, road clearance, custom setting preservation, reward references, text width, particle height, command collisions, menu ancestry, road distance, price limits, catalog materials, Bard supplies, book compatibility, island slopes and bordered inventory pages.
+All 61 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback, landform distribution, road clearance, custom setting preservation, reward references, text width, particle height, command collisions, menu ancestry, road distance, price limits, catalog materials, Bard supplies, book compatibility, island slopes bordered inventory pages, auction price bounds, single-screen crate slots and mixed cabin coordinates.
 
 ## Paper server checks
 
-The same JAR was checked by SHA-256 in each isolated server. Each booted on loopback, loaded Warden, reported 77 commands, returned status and kit listings, reloaded the configuration, switched to legacy and modern combat, selected UHCF and HCF and shut down. Server Java was 21 for the 1.21 series and 25 for 26.x.
+The same JAR was checked by SHA-256 in each isolated server. Each booted on loopback, loaded Warden, reported 78 commands, returned status and kit listings, reloaded the configuration, switched to legacy and modern combat, selected UHCF and HCF and shut down. Server Java was 21 for the 1.21 series and 25 for 26.x.
 
 | Game | Paper build | Startup and reload |
 | --- | --- | --- |
@@ -30,15 +30,14 @@ The same JAR was checked by SHA-256 in each isolated server. Each booted on loop
 
 ## API coverage
 
-All 1,156 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
+All 1,176 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
 
 ## Gameplay checks
 
-- Fresh maps on 1.21.8 and 26.4.1 matched the road layout through Z 1800 with zero blocked lanes. Both had a 6,000-block world border, advancement broadcasts off, two spawners per farm, 395 bone blocks in the fossil, a working portal block, 629 visible mine ores and sandy coves with and without a hut. The 26.4.1 fresh scan triggered a watchdog report under concurrent load. Its isolated rerun passed. The beta.7 upgrade check also found zero road obstructions.
-- On 1.21.8 two protocol clients tested the staff catalog and claims. Staff took Batty and Grappler. The non-staff client could not use the catalog. An unfunded claim retained both tools and a transfer to storage was blocked. A $128 claim reduced an EssentialsX balance from $500.75 to $372.75. Following a $150 deposit the next claim used the faction bank and left the personal account at $222.75. The EssentialsX development build reported 1.21.8 as unsupported during this separate integration test. The standalone 1.21.8 run passed without EssentialsX.
-- The client reached home instantly from owned land and returned to spawn from the overworld and the End. Stone placed on the Reach was still present before the 15-second deadline and had disappeared by the next check at 16 seconds.
-
-The [beta.7 report](https://github.com/Snesseye/Warden/blob/v1.2.0-beta.7/VERIFICATION.md) records earlier relic, shop and mine checks.
+- A temporary test plugin on 26.4.1 generated pre-beach columns on one side of a cabin and current columns on the other. The roof changed from air on the old side to matching copper stairs. Water returned to the pool. A planted diamond block survived. Within the sampled 19-block radius and 11 layers, the repaired side matched the new generator outside that edited column.
+- Two protocol clients on 1.21.8 exercised the 18-reward Royal preview in a 45-slot menu. An operator created an Essentials warp, traveled via the menu and removed it. Native Tools and Warden UHCF Diamond both worked via the kit command. A non-operator with limited Essentials permissions traveled to the test warp and received Bard. The same account was denied Archer.
+- A seller listed five diamonds for $125. The buyer's balance fell from $1,000 to $875. A stale cancellation failed. The seller collected $125 exactly once. A second sale completed while the seller was offline. After restart the seller collected $70, reaching $195, and the other player could still retrieve a separate unsold five-diamond stack.
+- The EssentialsX development build used for the integration checks reported 1.21.8 as unsupported. The standalone 1.21.8 server check ran separately. Claims, combat and End cleanup are covered in the [beta.8 report](https://github.com/Snesseye/Warden/blob/v1.2.0-beta.8/VERIFICATION.md).
 
 ## Limits
 

@@ -1,8 +1,8 @@
 # Warden
 
-A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay described by the supplied Lazarus 0.4.2 resources. It has 77 top-level commands, seven kits per mode, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
+A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay described by the supplied Lazarus 0.4.2 resources. It has 78 top-level commands, seven kits per mode, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
 
-[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.8) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
+[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.9) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
 
 [Map and store setup](FRONTIER.md) · [Vapor comparison](VAPOR.md)
 
@@ -40,6 +40,21 @@ New worlds start on the seaside terrace. Existing Haven servers need the [one-ti
 - **Player ranks** in `/admin` and `/rank` open the assignment menu. Select a known player or run `/rank <player> scout|champion|patron|remove|reset`. Scout and Champion assign a tier. Patron toggles the badge. Remove clears local ranks and locks self-selection. Reset releases the tier override to permissions and the store. A downgrade hides extra chest rows without deleting their contents. Set `STORE.FREE_RANK_SELECTION` to false for staff-controlled ranks across the server.
 - Regular PvP deaths drop a skull by default. Broadcasts include the killer's remaining HP, the weapon when available, kill counts and underlined teammates. Faction members receive their updated DTR. Practice duels retain their own rules.
 - The sidebar centers its address using estimated Minecraft font widths. The tab list and sidebar use small-cap Unicode characters. Resource packs, language and client settings can change their appearance. Change the IP in Sidebar. Unmodified older tab templates upgrade automatically.
+
+## Auctions
+
+- Open `/ah` or **/warden → Auction house** to browse. A price buys the entire displayed stack. Click an offer to review it, then confirm. Make room for one stack first.
+- Hold the item and use **Sell held stack** or `/ah sell 125` to list the entire stack for $125. The stack leaves your hand immediately. Use `/ah mine` to review and cancel unsold listings.
+- Sales work while you are offline. Use **Collect** or `/ah collect` to transfer proceeds to your account. Any excess over your balance limit stays available for later collection.
+- Open **/admin → Auction house** for listing limits and whole-dollar price bounds. Defaults allow ten active listings and $1 to $1,000,000 per stack, subject to the server balance limit. Pausing sales leaves cancellations and collection available. Listings and proceeds use Warden's snapshot storage. Back up the worlds and economy together. Avoid installing a second plugin that owns `/ah`. There is no import of third-party auction data.
+
+## EssentialsX menus
+
+Warden extends the EssentialsX commands when EssentialsX is enabled. It keeps its own kit data in the selected mode. No Essentials files are rewritten.
+
+- Stand at the destination and use EssentialsX `/setwarp <name>`. Use `/warp` to see accessible destinations. Clicking one uses EssentialsX travel checks, costs and delays. Direct `/warp <name>` and `/delwarp <name>` stay with EssentialsX. Grant `essentials.warp`, `essentials.warp.list` and, with per-warp permissions, `essentials.warps.<name>`.
+- Use `/kit` or `/kits` to browse class loadouts and open **Essentials kits** for native kits. Use `/kit diamond` for the current Diamond loadout, or `/kit tools` for the standard Essentials kit. A visible native kit takes precedence on a name collision. Use `/warden kits <name>` to select the Warden version directly. The commands share the same Warden class cooldowns.
+- Grant `essentials.kit` to use the Essentials command and either `warden.kit.<name>` or `essentials.kits.<name>` for a Warden class. KitMap rules still apply. Without EssentialsX, use `/warden kits`.
 
 ## Kits and healing
 
@@ -84,7 +99,7 @@ Aim at each corner and use **/staff → Claims & events → Mark region** before
 ## New tools
 
 - **Mines** — Use **/staff → Mines → Mark region** on each corner, choose **Create mine** and confirm. Use `/mine edit <name>` to set the palette and timer.
-- **Crates** — Use `/buy` to claim keys, `/crate` to see the five crates, or `/crate key <player> <type> <amount>` to distribute keys as staff. Left-click a block to spend a key, right-click for a 27-slot preview. Types are `basic`, `rare`, `forge`, `mystic` and `royal`. Bind an empty chest, trapped chest, ender chest, shulker box, barrel or beacon with `/crate bind <type>`. The [Sunharbor loot guide](FRONTIER.md#sunharbor-loot) lists the special items and book controls. Stock Elite and Royal pools include higher-tier Protection III armor and a Power IV, Flame I bow. Edit blocks, particles, labels and reward weights in **Crates**. A reward such as `@HEAL 1 25` grants one mode-specific healing supply at weight 25. `@SWORD 1 20` grants the enchanted sword. Plain entries like `DIAMOND 3 10` still work. Envoy pickups and crate wins give both a title and a chat receipt.
+- **Crates** — Use `/buy` to claim keys, `/crate` to see the five crates, or `/crate key <player> <type> <amount>` to distribute keys as staff. Left-click a block to spend a key, right-click for a single preview that expands with the reward pool. Types are `basic`, `rare`, `forge`, `mystic` and `royal`. Bind an empty chest, trapped chest, ender chest, shulker box, barrel or beacon with `/crate bind <type>`. The [Sunharbor loot guide](FRONTIER.md#sunharbor-loot) lists the special items and book controls. Stock Elite and Royal pools include higher-tier Protection III armor and a Power IV, Flame I bow. Edit blocks, particles, labels and reward weights in **Crates**. A reward such as `@HEAL 1 25` grants one mode-specific healing supply at weight 25. `@SWORD 1 20` grants the enchanted sword. Plain entries like `DIAMOND 3 10` still work. Envoy pickups and crate wins give both a title and a chat receipt.
 - **Menus** — Use Escape or your inventory key to close a screen. Decorative panes follow the system color and have no tooltip. Editable containers, personal storage and real inventories keep their available slots.
 - **Envoys** — Look at a solid floor block and use `/envoy add` or `/envoy remove`. Staff can start or stop an event manually. The default map includes eight points on the protected PvP road.
 - **Markets** — Staff can create unlimited-stock merchants via Shopkeepers in the settings menu. Player stock is finite. A listing represents one whole stack. See [the map guide](FRONTIER.md) for buying, selling and trading.
@@ -99,6 +114,7 @@ Aim at each corner and use **/staff → Claims & events → Mark region** before
 | `warden.rank.admin` | Assign or revoke local ranks, including for previously joined offline players |
 | `warden.rank.scout`, `warden.rank.champion` | External rank assignments |
 | `warden.storage.5`, `warden.storage.6`, `warden.death.lightning` | Additional rows or permission-based kill effect |
+| `auctionhouse.use`, `auctionhouse.sell` | Browse, purchase and collect, or create a listing. Both default to true. |
 | `warden.staff` | Special item grants, staff mode, freeze, inventory inspection, staff chat, chat moderation, notes and staff-mode visibility |
 | `warden.bypass` | Bypass system region and command restrictions. Player claims still require membership or negative DTR. |
 | `warden.f.admin` | System factions, claim overrides, forced membership and faction value edits |

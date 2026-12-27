@@ -433,7 +433,7 @@ class WardenTest {
             "scoreboard",
             "tab")) assertFalse(file(f).getKeys(false).isEmpty());
     assertEquals("Warden", file("plugin").getString("name"));
-    assertEquals(77, keys(file("plugin"), "commands").size());
+    assertEquals(78, keys(file("plugin"), "commands").size());
   }
 
   @ParameterizedTest
@@ -646,5 +646,43 @@ class WardenTest {
           }
       }
     assertTrue(huts >= 10 && bare >= 10);
+  }
+
+  @Test
+  void auctionLimits() {
+    assertEquals(125, Auctions.price("125", 1, 1000));
+    for (String bad : List.of("0", "-1", "1.5", "1e3", "1001", "9999999999", "+2", "NaN"))
+      assertThrows(Denied.class, () -> Auctions.price(bad, 1, 1000));
+    assertEquals(5, Auctions.payout(15, 1000, 994.25));
+    assertEquals(0, Auctions.payout(15, 1000, 1000));
+    assertEquals(15, Auctions.payout(15, 1000, 50));
+    assertEquals(1000, Auctions.payout(Long.MAX_VALUE, 1000, 0));
+  }
+
+  @Test
+  void singleScreenCrates() {
+    for (int count = 1; count <= 45; count++) {
+      int rows = Rewards.previewRows(count);
+      var slots = new java.util.HashSet<Integer>();
+      for (int i = 0; i < count; i++) {
+        int slot = Rewards.previewSlot(i, count);
+        assertTrue(slots.add(slot));
+        assertTrue(slot >= 0 && slot < 9 * (rows - 1));
+        if (count <= 28) assertTrue(slot >= 10 && slot % 9 != 0 && slot % 9 != 8);
+      }
+    }
+    assertEquals(5, Rewards.previewRows(18));
+  }
+
+  @Test
+  void splitCabin() {
+    var site = Cove.site(176, 1030);
+    assertNotNull(site);
+    assertEquals(176, site.x());
+    assertEquals(1030, site.z());
+    assertEquals(0, site.style() % 2);
+    for (int x = 174; x <= 180; x++)
+      for (int z = 1039; z <= 1046; z++)
+        assertEquals(site, Cove.site((x & ~15) + 8, (z & ~15) + 8));
   }
 }

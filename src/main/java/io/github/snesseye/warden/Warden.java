@@ -33,6 +33,8 @@ public final class Warden extends JavaPlugin {
   Relics relics;
   Rewards rewards;
   Market market;
+  EssentialsMenus menus;
+  Auctions auctions;
   Wallet wallet;
   Realm realm;
   EndBuilds endBuilds;
@@ -135,7 +137,9 @@ public final class Warden extends JavaPlugin {
             YamlConfiguration.loadConfiguration(
                 new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
         boolean migration = upgrade(n, y, defaults, stock.getConfigurationSection(n));
-        migration |= n.equals("config") && !y.contains("FACTION_SHOP.BUY");
+        migration |=
+            n.equals("config")
+                && (!y.contains("FACTION_SHOP.BUY") || !y.contains("AUCTION_HOUSE.ENABLED"));
         migration |= upgrade(n, y, defaults, previous.getConfigurationSection(n));
         migration |= upgrade(n, y, defaults, haven.getConfigurationSection(n));
         migration |= n.equals("config") && !y.contains("FRONTIER.SUNNY_SPAWN");
@@ -174,9 +178,9 @@ public final class Warden extends JavaPlugin {
                 && (!n.endsWith("kits") || !existing.contains(path.split("[.]")[0])))
               y.set(path, defaults.get(path));
           if (migration) {
-            var backup = f.toPath().resolveSibling(n + ".before-v7.yml");
+            var backup = f.toPath().resolveSibling(n + ".before-v9.yml");
             if (!java.nio.file.Files.exists(backup)) java.nio.file.Files.copy(f.toPath(), backup);
-            var temp = f.toPath().resolveSibling(n + ".v7.tmp");
+            var temp = f.toPath().resolveSibling(n + ".v9.tmp");
             y.save(temp.toFile());
             java.nio.file.Files.move(
                 temp,
@@ -226,6 +230,8 @@ public final class Warden extends JavaPlugin {
       duels = new Duels(this);
       market = new Market(this);
       wallet = Wallet.open(this);
+      auctions = new Auctions(this);
+      menus = new EssentialsMenus(this);
       modules =
           List.of(
               panel,
@@ -238,6 +244,7 @@ public final class Warden extends JavaPlugin {
               rewards,
               relics,
               market,
+              auctions,
               teams,
               combat,
               events,
@@ -249,6 +256,8 @@ public final class Warden extends JavaPlugin {
       for (var module : modules) Bukkit.getPluginManager().registerEvents(module, this);
       items.load();
       realm.start();
+      menus.bind();
+      if (realm.main != null) new CoveRepair(this).start();
       Bukkit.getScheduler().runTaskTimer(this, combat::spiral, 1, 1);
       rules.recipes();
       fighting.sync();
@@ -323,6 +332,7 @@ public final class Warden extends JavaPlugin {
       endBuilds.close();
       realm.close();
       rewards.labels.values().forEach(org.bukkit.entity.Entity::remove);
+      menus.close();
       market.shutdown();
       panel.shutdown();
       for (var p : Bukkit.getOnlinePlayers()) {
@@ -349,6 +359,7 @@ public final class Warden extends JavaPlugin {
     String c = command.getName();
     String subject =
         switch (c) {
+          case "ah" -> "Auction";
           case "spawn", "fhome", "fstuck" -> "Teleport";
           case "f" ->
               switch (low(arg(a, 0))) {
@@ -473,6 +484,7 @@ public final class Warden extends JavaPlugin {
     if (a.length == 1) {
       Collection<String> choices =
           switch (command.getName()) {
+            case "ah" -> List.of("sell", "mine", "collect");
             case "f" ->
                 Arrays.asList(
                     ("help "

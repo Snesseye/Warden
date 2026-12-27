@@ -79,13 +79,17 @@ final class Vale extends ChunkGenerator {
 
   @Override
   public void generateNoise(WorldInfo world, Random ignored, int cx, int cz, ChunkData data) {
+    generate(world, cx, cz, data, true);
+  }
+
+  static void generate(WorldInfo world, int cx, int cz, ChunkData data, boolean coves) {
     int min = data.getMinHeight();
     Random rand = new Random(world.getSeed() ^ cx * 32165239L ^ cz * 138248947L);
     data.setRegion(0, min, 0, 16, min + 1, 16, BEDROCK);
     if (min < 0) data.setRegion(0, min + 1, 0, 16, 0, 16, DEEPSLATE);
     for (int i = 0; i < 16; i++)
       for (int j = 0; j < 16; j++) {
-        int x = cx * 16 + i, z = cz * 16 + j, h = height(x, z);
+        int x = cx * 16 + i, z = cz * 16 + j, h = coves ? height(x, z) : upland(x, z);
         boolean wild = Math.max(Math.abs(x), Math.abs(z)) > R + 4;
         boolean rock = wild && h > Y + 15 && Math.sin(.24 * x) + Math.cos(.22 * z) > 1.4;
         int soil = rock ? 0 : 3 + rand.nextInt(3);
@@ -101,7 +105,7 @@ final class Vale extends ChunkGenerator {
           data.setRegion(i, h - soil, j, i + 1, h, j + 1, DIRT);
           data.setBlock(i, h, j, GRASS_BLOCK);
         }
-        Cove coast = Cove.site(x, z);
+        Cove coast = coves ? Cove.site(x, z) : null;
         if (coast != null && coast.sand(data, i, j, x, z)) {
           // The cove surface replaces ground cover. Underground caves still continue through it.
         } else if (z > R && z <= ROAD && Math.abs(x) <= Road.HALF) Road.pave(data, i, j, x, z);
@@ -133,8 +137,8 @@ final class Vale extends ChunkGenerator {
         }
       }
     geology(data, rand);
-    Grove.grow(data, cx, cz, world.getSeed());
-    Cove.decorate(data, cx, cz);
+    Grove.grow(data, cx, cz, world.getSeed(), coves);
+    if (coves) Cove.decorate(data, cx, cz);
   }
 
   record Vein(Material shallow, Material deep, int bottom, int top, int tries, int size) {}

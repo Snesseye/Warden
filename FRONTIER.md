@@ -37,7 +37,7 @@ The farm previews and Sunharbor overview are simplified projections of generated
 
 ## Sunharbor loot
 
-Five stock crates each have 18 weighted rewards. Right-click a crate and use the arrows to see each page and its chances. Left-click the crate to spend a matching key. In free mode, open `/buy` to collect keys and choose a rank. Use `/daily` for the rank bundle.
+Five stock crates each have 18 weighted rewards. Right-click a crate to see every reward and its chance. The 18 default rewards occupy three centered rows inside a five-row menu. Custom pools through 28 items retain the full border. Larger pools use the side and top slots as needed, up to 45 items. Left-click the crate to spend a matching key. In free mode, open `/buy` to collect keys and choose a rank. Use `/daily` for the rank bundle.
 
 | Crate | Special reward | Use |
 | --- | --- | --- |
@@ -68,6 +68,12 @@ The system color changes the primary accent, including the sidebar, plugin prefi
 
 **Installation settings** apply on startup. To skip map creation on a fresh install, set `FRONTIER.ENABLED` to false before the first run. Once Warden owns the worlds, it restores them at boot so saved player locations and claims remain readable. Preserve the marker files, all Warden worlds and state together. Do not copy state without matching worlds. The feature makes Warden's new spawn the destination for first joins and respawns, including when upgrading an existing Warden installation.
 
+## Mixed beach terrain
+
+Haven checks for seams when pre-beach and beach chunks load together. It compares old surface columns against both generators, skips claimed columns and leaves mismatched blocks alone. This is a conservative repair. It cannot distinguish player edits identical to natural blocks. Entirely grassland sites stay unchanged until a neighboring beach is generated.
+
+To revisit a known split site on startup, back up the map and put the exact cove center X and Z on a line in `plugins/Warden/repair-coves.txt`, separated by a space. The plugin checks up to 16 sites, saves the world and removes the request. This does not require the spawn rebuild flag.
+
 ## Upgrading from Haven
 
 For a beta.6 or beta.7 world, stop the server and back up the entire world directory, Warden.jar and plugins/Warden together. For the one-time Sunharbor rebuild, copy `plugins/Warden/warden_haven.owned` to `plugins/Warden/rebuild-haven.flag` without changing the contents. Install the new JAR and start the server. Warden checks the world identifier and checks for conflicting claims, then rebuilds the protected spawn, expanded road and Reach island. Custom builds there will be replaced. The duel arena and existing wilderness remain. New coves and tree changes appear in newly generated terrain. The flag is consumed after the rebuild. Omit the flag to keep the existing map.
@@ -78,7 +84,7 @@ Stock loot, branding and storage defaults migrate automatically. Review custom p
 
 Stop the server, back up all worlds and the Warden folder together, replace Warden.jar and restart. Keep the existing worlds and ownership markers. Warden creates `warden_haven` with new terrain settings, moves the Warden spawn and road envoy points, and reuses `warden_reach`. It keeps `warden_crown` loaded with its original blocks, builds, homes and claims. Existing terrain stays unchanged. Use `/spawn` or `/warden spawn` to get to Haven.
 
-Factions with Crown land may start a disconnected first claim in Haven. Existing claims still count toward the claim limit. Administrators can adjust the limit in **Server settings → All settings → Config → Faction claim**. The upgrade backs up migrated stock configurations as `*.before-v7.yml`. Review custom crate pools and prices after upgrading. On a fresh Haven, try X 145, Z 165 for a hill and X 530, Z 192 for a crater.
+Factions with Crown land may start a disconnected first claim in Haven. Existing claims still count toward the claim limit. Administrators can adjust the limit in **Server settings → All settings → Config → Faction claim**. The upgrade backs up migrated stock configurations as `*.before-v9.yml`. Review custom crate pools and prices after upgrading. On a fresh Haven, try X 145, Z 165 for a hill and X 530, Z 192 for a crater.
 
 ## Upgrading from the Frontier
 

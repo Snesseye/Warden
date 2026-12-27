@@ -314,12 +314,23 @@ final class Items extends Base {
     return items;
   }
 
+  boolean canEquip(Player p, String n) {
+    Kit k = kits().get(n);
+    return k != null
+        && (k.type.equals("KITMAP") && on("KITMAP_MODE.ENABLED")
+            || admin(p)
+            || p.hasPermission("warden.kit." + n)
+            || w.menus.kits != null
+                && p.hasPermission("essentials.kit")
+                && p.hasPermission("essentials.kits." + n));
+  }
+
   void equip(Player p, String n, boolean force) {
     Kit k = kits().get(n);
     check(k != null, "Unknown kit. Use /warden kits.");
     if (!force) {
       check(!tagged(p) && !w.social.locked(p), "Unavailable right now.");
-      if (!k.type.equals("KITMAP") || !on("KITMAP_MODE.ENABLED")) permit(p, "kit." + n);
+      check(canEquip(p, n), lang("NO_PERMISSION"));
       String path = user(p) + "kits." + n;
       ready(path);
       timer(path, k.delay < 0 ? 315360000L : k.delay);

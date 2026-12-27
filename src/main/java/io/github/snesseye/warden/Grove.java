@@ -12,9 +12,13 @@ import org.bukkit.generator.ChunkGenerator.ChunkData;
  * Recompute adjacent tree origins from the world seed so crowns cross chunk seams in either load
  * order.
  */
-record Grove(ChunkData data, int originX, int originZ) {
-  static void grow(ChunkData data, int cx, int cz, long seed) {
-    var grove = new Grove(data, cx << 4, cz << 4);
+record Grove(ChunkData data, int originX, int originZ, boolean coves) {
+  int height(int x, int z) {
+    return coves ? Vale.height(x, z) : Vale.upland(x, z);
+  }
+
+  static void grow(ChunkData data, int cx, int cz, long seed, boolean coves) {
+    var grove = new Grove(data, cx << 4, cz << 4, coves);
     for (int gx = cx - 1; gx <= cx + 1; gx++)
       for (int gz = cz - 1; gz <= cz + 1; gz++) {
         Random r = new Random(seed + gx * 73428767L + gz * 91293141L);
@@ -24,9 +28,9 @@ record Grove(ChunkData data, int originX, int originZ) {
         if (Math.abs(x - grove.originX - 8) > 15 || Math.abs(z - grove.originZ - 8) > 15) continue;
         if (Math.max(Math.abs(x), Math.abs(z)) <= R + 10
             || Math.abs(x) <= Road.HALF + 8 && z > 0 && z <= ROAD + 9) continue;
-        var coast = Cove.site(x, z);
+        var coast = coves ? Cove.site(x, z) : null;
         if (coast != null && coast.radius(x, z) < 29) continue;
-        int y = Vale.height(x, z);
+        int y = grove.height(x, z);
         if (y < Y - 9 || y > Y + 15) continue;
         grove.tree(x, y, z, r);
       }
@@ -50,7 +54,7 @@ record Grove(ChunkData data, int originX, int originZ) {
               || i > 15
               || j < 0
               || j > 15
-              || y + c <= Vale.height(x + a, z + b) + 2
+              || y + c <= height(x + a, z + b) + 2
               || !data.getType(i, y + c, j).isAir()) continue;
           leaves.setDistance(Math.clamp(Math.abs(a) + Math.abs(b) + Math.abs(c), 1, 6));
           data.setBlock(i, y + c, j, leaves);
@@ -63,7 +67,7 @@ record Grove(ChunkData data, int originX, int originZ) {
         boolean core = i >= 0 && i < 2 && j >= 0 && j < 2;
         if (!core && (i != 0 && i != 1) && (j != 0 && j != 1)) continue;
         int top = y + (core ? height - i - j : 1 + Math.floorMod(x + z + i - j, 2));
-        for (int k = Vale.height(x + i, z + j) + 1; k <= top; k++) log(x + i, k, z + j, wood);
+        for (int k = height(x + i, z + j) + 1; k <= top; k++) log(x + i, k, z + j, wood);
       }
   }
 
