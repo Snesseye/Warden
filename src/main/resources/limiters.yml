@@ -3,7 +3,7 @@ ENCHANTMENT_LIMITER:
   flame: 0
   infinity: -1
   punch: 1
-  sharpness: 1
+  sharpness: 3
   bane_of_arthropods: -1
   smite: -1
   efficiency: -1

@@ -175,7 +175,9 @@ final class Combat extends Base {
       if (!on("KITMAP_MODE.ENABLED")) timer(u + "pvp", cfg("PVP_PROTECTION.DURATION"));
       if (on("KITS.FIRST_JOIN_KIT_ENABLED"))
         w.items.equip(p, low(w.getConfig().getString("KITS.FIRST_JOIN_KIT")), true);
-      if (w.realm.main != null && !p.getInventory().contains(Material.IRON_PICKAXE))
+      if (w.realm.main != null
+          && !p.getInventory().contains(Material.IRON_PICKAXE)
+          && !p.getInventory().contains(Material.DIAMOND_PICKAXE))
         give(p, new ItemStack(Material.IRON_PICKAXE));
     }
     Zombie z = loggers.remove(id(p));

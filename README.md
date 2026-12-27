@@ -2,7 +2,7 @@
 
 A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay described by the supplied Lazarus 0.4.2 resources. It has 76 top-level commands, seven kits per mode, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
 
-[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.4) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
+[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.5) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
 
 [Map and store setup](FRONTIER.md) · [Vapor comparison](VAPOR.md)
 
@@ -27,7 +27,7 @@ In legacy mode, rod hits release the player immediately and use the same faction
 ## The Crown
 
 - `/spawn` uses an eight-second countdown with a gold spiral. `/warden spawn` works if EssentialsSpawn owns the short command. `/f home` has a green spiral. Movement, damage or combat interrupts travel.
-- `/shop` sells four armor sets and buys minerals and blocks. Left-click a resource to sell one, right-click to sell all. Price lists are in **All settings → Config → Faction shop**.
+- `/shop` opens the market. Choose **Kit items** to buy individual items, including separate armor pieces. Click **Class supplies** for class and construction items. Each purchase grants the displayed stack. The King event stick stays exclusive to that event. Left-click a resource to sell one, right-click to sell all. Price lists are in **All settings → Config → Faction shop**.
 - `/perks` lets ranked players pick Lightning, Soul, Hearts, Frost, Phoenix, Void or Blossom and toggle kill effects, chat prefix and the spawn aura. `/lff [skills]` shows the player's visible badge and optional skills.
 - **Player ranks** in `/warden admin` and `/rank` open the assignment menu. Select a known player or run `/rank <player> scout|champion|patron|remove|reset`. Scout and Champion assign a tier. Patron toggles the badge. Remove clears local ranks and locks self-selection. Reset releases the tier override to permissions and the store. A downgrade hides extra chest rows without deleting their contents. Set `STORE.FREE_RANK_SELECTION` to false for staff-controlled ranks across the server.
 - Regular PvP deaths drop a skull by default. Broadcasts include the killer's remaining HP, the weapon when available, kill counts and underlined teammates. Faction members receive their updated DTR. Practice duels retain their own rules.
@@ -37,17 +37,14 @@ In legacy mode, rod hits release the player immediately and use the same faction
 
 Use `/warden kits` to right-click a preview or left-click to equip a kit. Players need the associated permission unless KitMap grants access. `/mapkit` shows the current map preview. `/daily` grants the rank bundle and keys. Staff can open **/warden admin → Kit settings** to edit either profile or change the UHCF apple cooldown.
 
-| Default UHCF kit | Regular golden apples |
-| --- | ---: |
-| Starter | 2 |
-| Builder | 4 |
-| Archer, Bard, Rogue | 6 |
-| Diamond | 8 |
-| King | 12 |
+All seven stock loadouts share a Sharpness III, Unbreaking III diamond sword, rod, enchanted bow, 32 arrows, diamond pickaxe, axe and shovel, 64 steak, one water bucket, one lava bucket, 16 pearls and one each of Speed, Fire Resistance and Invisibility. Class armor and ability items vary by role. Starter gets the common loadout without armor.
 
-Switching mode changes future grants and previews. It leaves issued items and existing kit cooldowns in place. UHCF kits exclude drinkable, splash and lingering potions. The normal apple cooldown in UHCF starts at five seconds and is tracked separately from HCF. Survival items and unrelated loot are unaffected.
+- **UHCF** gives 32 golden apples. The default cooldown is five seconds.
+- **HCF** provides individual splash potions of Healing II. The Diamond loadout has 20. Class equipment takes priority over extra splashes. Repeated items share one preview icon with a count.
+- **Daily rewards** give Scout the Archer loadout and one Supply key. Champion receives Diamond and two Elite keys. Make space first. The timer only starts when the full bundle fits.
+- **Mode changes** affect new grants, previews, shop offers, default crate and envoy pools, and killstreak supplies. Issued gear and cooldowns stay in place.
 
-Warden keeps the supplied HCF kit data and class equipment. The [HCF Diamond guide](https://hcf-wiki.com/index.php/Diamond_class) covers the frontline role. [Build UHC player loadouts](https://www.badlion.net/forum/thread/94696) informed the rod, bucket, block and golden apple choices. Some [UHCF servers](https://www.planetminecraft.com/server/ultra-hardcore-factions/) allow both healing potions and apples. The potion-free kits and quantities above are Warden defaults.
+After stopping the server and backing it up, replace the JAR. Stock beta.4 profiles upgrade in place with `*.before-v5.yml` copies. Warden preserves modified kit sections and saved inventory overrides. Compare these with the defaults before applying custom changes. Read the [map upgrade notes](FRONTIER.md) for existing terrain.
 
 ## Play
 
@@ -55,7 +52,7 @@ Warden keeps the supplied HCF kit data and class equipment. The [HCF Diamond gui
 - **Death and DTR** — A solo faction starts with 1.1 deaths till raidable. At zero or positive DTR, members retain control of the claim. Outsiders, including allies, cannot build, break blocks or use containers. Only negative DTR opens a player claim to raiding. Protection returns at zero. Independent restrictions such as PvP timers, public regions and server explosion rules still apply. The default freeze lasts 45 minutes. Standard deathbans last 180 minutes. A banned player with a life can reconnect twice within 30 seconds to spend one. Staff can use `/deathban check|revive|rollback <player>`. A rollback needs an empty inventory and an unexpired snapshot. Check for dropped items first.
 - **Combat** — New players receive PvP protection. Use `/pvp time` or `/pvp enable`. Damage cancels warmups. A combat disconnect leaves a temporary zombie wearing the player's armor. Use `/logout` outside combat.
 - **Classes** — Equip full leather for Archer, golden armor for Bard, iron for Miner or chainmail for Rogue. Class warmups, limits, passive effects, Bard energy costs, clickable items and Miner rewards are configurable. Use `/minereffect` to see thresholds.
-- **Kits** — Archer, Bard, Builder, Diamond, Rogue, King and Starter are defined in [kits.yml](src/main/resources/kits.yml) and [uhcf-kits.yml](src/main/resources/uhcf-kits.yml). Slots 0–35 are storage, 36–39 run from boots to helmet, and 40 is offhand. `/warden kits create <name> <seconds>` and `/warden kits edit <name>` copy the administrator's current inventory. A negative delay is treated as a long one-time cooldown. In-game kit overrides take precedence over the file for the active mode. Extra HCF kit names carry over to UHCF unless removed or overridden there. When converting an extra kit, Warden replaces its potion supply with six apples if the kit has no regular apples.
+- **Kits** — Archer, Bard, Builder, Diamond, Rogue, King and Starter are defined in [kits.yml](src/main/resources/kits.yml) and [uhcf-kits.yml](src/main/resources/uhcf-kits.yml). Slots 0–35 are storage, 36–39 run from boots to helmet, and 40 is offhand. `/warden kits create <name> <seconds>` and `/warden kits edit <name>` copy the administrator's current inventory. A negative delay is treated as a long one-time cooldown. In-game kit overrides take precedence over the file for the active mode. Extra HCF kit names carry over to UHCF unless removed or overridden there. When converting an extra kit, Warden replaces its healing potions with 32 apples if the kit has no regular apples.
 - **Player tools** — Try `/settings`, `/stats`, `/filter`, `/trade`, `/storage`, `/bottle`, `/lives`, `/f chat`, `/tl`, `/focus`, `/report`, `/shopkeeper`, `/duel`, `/crate` and `/envoy`.
 - **Signs** — On separate lines write `[Buy]` or `[Sell]`, a modern material, quantity and dollar price. For kit signs use `[Kit]` and the kit name. Use `[Elevator]` with `up` or `down`. Attach a wall sign marked `[Subclaim]` to a chest and list names or a role such as `captains`, `coleaders` or `leader`. The faction leader always has access.
 
@@ -77,7 +74,8 @@ Select two corners with `/wand` before setting an event area. Event regions incl
 ## New tools
 
 - **Mines** — Select a box with `/wand`, run `/mine create <name>` and confirm. Use `/mine edit <name>` to set the palette and timer.
-- **Crates** — Look at an empty chest, then use `/crate bind basic` or `/crate bind rare`. Issue keys with `/crate key <player> <type> <amount>`. Open one with `/crate open <type>`. Left-click a crate to open or right-click for a 27-slot preview. Toggle floating labels and particles in Crates. Envoy pickups and crate wins give both a title and a chat receipt.
+- **Crates** — Use `/buy` to claim keys, `/crate` to see the five crates, or `/crate key <player> <type> <amount>` to distribute keys as staff. Left-click a block to spend a key, right-click for a 27-slot preview. Types are `basic`, `rare`, `forge`, `mystic` and `royal`. Bind an empty chest, trapped chest, ender chest, shulker box, barrel or beacon with `/crate bind <type>`. Edit blocks, particles, labels and reward weights in **Crates**. A reward such as `@HEAL 1 25` grants one mode-specific healing supply at weight 25. `@SWORD 1 20` grants the enchanted sword. Plain entries like `DIAMOND 3 10` still work. Envoy pickups and crate wins give both a title and a chat receipt.
+- **Menus** — Use Escape or your inventory key to close a screen. Decorative panes follow the system color and have no tooltip. Editable containers, personal storage and real inventories keep their available slots.
 - **Envoys** — Look at a solid floor block and use `/envoy add` or `/envoy remove`. Staff can start or stop an event manually. The default map includes eight points on the protected PvP road.
 - **Markets** — Staff can create unlimited-stock merchants via Shopkeepers in the settings menu. Player stock is finite. A listing represents one whole stack. See [the map guide](FRONTIER.md) for buying, selling and trading.
 

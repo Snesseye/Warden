@@ -55,7 +55,51 @@ public final class Warden extends JavaPlugin {
     return files.get(name);
   }
 
+  // Compare entire stock kits, not individual slots. Filling holes in a custom kit can corrupt it.
+  static boolean upgrade(
+      String n,
+      YamlConfiguration y,
+      YamlConfiguration defaults,
+      org.bukkit.configuration.ConfigurationSection old) {
+    if (old == null) return false;
+    boolean changed = false;
+    if (n.endsWith("kits")) {
+      for (String kit : old.getKeys(false)) {
+        var section = y.getConfigurationSection(kit);
+        if (section != null && leaves(section).equals(leaves(old.getConfigurationSection(kit)))) {
+          y.set(kit, null);
+          for (var e : leaves(defaults.getConfigurationSection(kit)).entrySet())
+            y.set(kit + "." + e.getKey(), e.getValue());
+          changed = true;
+        }
+      }
+    } else {
+      for (var e : leaves(old).entrySet()) {
+        String key = e.getKey();
+        if (java.util.Objects.equals(y.get(key), e.getValue())
+            && !java.util.Objects.equals(defaults.get(key), e.getValue())) {
+          y.set(key, defaults.get(key));
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  }
+
+  static Map<String, Object> leaves(org.bukkit.configuration.ConfigurationSection section) {
+    Map<String, Object> result = new java.util.TreeMap<>();
+    for (String key : section.getKeys(true))
+      if (!section.isConfigurationSection(key)) result.put(key, section.get(key));
+    return result;
+  }
+
   void configure() throws Exception {
+    YamlConfiguration stock;
+    try (var stream = getResource("stock-v4.yml")) {
+      stock =
+          YamlConfiguration.loadConfiguration(
+              new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+    }
     var next = new HashMap<String, YamlConfiguration>();
     for (String n :
         List.of(
@@ -76,6 +120,7 @@ public final class Warden extends JavaPlugin {
         var defaults =
             YamlConfiguration.loadConfiguration(
                 new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+        boolean migration = upgrade(n, y, defaults, stock.getConfigurationSection(n));
         if (n.equals("tab")
             && y.getStringList("HEADER")
                 .equals(List.of("&3&lWARDEN &8• &f<online> online", "&b<faction> &7| DTR &f<dtr>"))
@@ -96,9 +141,23 @@ public final class Warden extends JavaPlugin {
           y = defaults;
           y.save(f);
         } else {
+          var existing = Set.copyOf(y.getKeys(false));
           for (String path : defaults.getKeys(true))
-            if (!defaults.isConfigurationSection(path) && !y.contains(path))
+            if (!defaults.isConfigurationSection(path)
+                && !y.contains(path)
+                && (!n.endsWith("kits") || !existing.contains(path.split("[.]")[0])))
               y.set(path, defaults.get(path));
+          if (migration) {
+            var backup = f.toPath().resolveSibling(n + ".before-v5.yml");
+            if (!java.nio.file.Files.exists(backup)) java.nio.file.Files.copy(f.toPath(), backup);
+            var temp = f.toPath().resolveSibling(n + ".v5.tmp");
+            y.save(temp.toFile());
+            java.nio.file.Files.move(
+                temp,
+                f.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+          }
         }
       }
       if (n.equals("config")) y.set("CHAT_FORMAT.TIMESTAMPS", null);
@@ -269,6 +328,7 @@ public final class Warden extends JavaPlugin {
           items.permit(s, "admin");
           configure();
           items.load();
+          realm.crates();
           fighting.sync();
           say(s, "Configuration reloaded.");
         } else

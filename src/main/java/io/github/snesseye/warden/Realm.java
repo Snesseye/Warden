@@ -225,6 +225,8 @@ final class Realm extends Base {
       d.set("crown.built", true);
       w.save();
     }
+    crates();
+    for (var chunk : main.getLoadedChunks()) Road.refresh(w, chunk);
     for (String key : keys("crown.ore")) {
       String[] coords = key.split("_");
       Block cell =
@@ -329,6 +331,71 @@ final class Realm extends Base {
     return id;
   }
 
+  @EventHandler
+  void road(org.bukkit.event.world.ChunkLoadEvent event) {
+    if (event.getWorld() == main && !event.isNewChunk()) Road.refresh(w, event.getChunk());
+  }
+
+  void crates() {
+    if (main == null) return;
+    boolean first = !d.getBoolean("crown.cratesV5");
+    if (first) {
+      for (String n : keys("shops")) {
+        String root = w.market.root(n);
+        Location at = d.getLocation(root + "at");
+        if (at == null
+            || !main.equals(at.getWorld())
+            || at.getBlockZ() != -17
+            || !"server".equals(d.getString(root + "owner"))) continue;
+        if (at.getBlockX() == -17) {
+          adapt(root, 0, COOKED_BEEF, 8, "STEAK", 80);
+          adapt(root, 1, ENDER_PEARL, 8, "PEARLS", 320);
+          adapt(root, 2, GOLDEN_APPLE, 8, "HEAL", 50);
+        }
+        if (at.getBlockX() == -23) {
+          adapt(root, 1, DIAMOND_PICKAXE, 1, "PICK", 450);
+          adapt(root, 2, DIAMOND_SWORD, 1, "SWORD", 500);
+        }
+      }
+    }
+    for (var site :
+        List.of(
+            new Site("basic", -7, -6),
+            new Site("rare", 7, -6),
+            new Site("forge", -12, -5),
+            new Site("mystic", 12, -5),
+            new Site("royal", 0, -16))) {
+      if (!w.rewards.types().contains(site.type)) continue;
+      Block base = block(main, site.x, 1, site.z), top = block(main, site.x, 2, site.z);
+      String key = "crateBlocks." + w.rules.blockId(top);
+      Material material = w.rewards.blockType(site.type);
+      if (site.type.equals(d.getString(key)) && Rewards.crateBlock(top.getType())) {
+        if (top.getType() == material) continue;
+        if (top.getState() instanceof org.bukkit.block.Container container
+            && !container.getInventory().isEmpty()) continue;
+      } else if (first && top.isEmpty() && base.isEmpty() && !d.contains(key)) {
+        base.setType(CHISELED_STONE_BRICKS, false);
+        d.set(key, site.type);
+      } else continue;
+      top.setType(material, false);
+      if (top.getBlockData() instanceof org.bukkit.block.data.Directional dir
+          && dir.getFaces().contains(org.bukkit.block.BlockFace.SOUTH)) {
+        dir.setFacing(org.bukkit.block.BlockFace.SOUTH);
+        top.setBlockData(dir, false);
+      }
+    }
+    d.set("crown.cratesV5", true);
+  }
+
+  record Site(String type, int x, int z) {}
+
+  private void adapt(String root, int slot, Material type, int amount, String part, int price) {
+    String path = root + "slots." + slot + ".";
+    if (!new ItemStack(type, amount).equals(d.getItemStack(path + "item"))) return;
+    d.set(path + "part", part);
+    d.set(path + "price", price);
+  }
+
   void build() {
     new Citadel(this).build();
     booth(-20, -17, RED_WOOL);
@@ -370,12 +437,6 @@ final class Realm extends Base {
           m == GOLDEN_APPLE ? 400 : m == ENDER_PEARL ? 160 : 32);
     put(main, -20, 1, -17, ENDER_CHEST);
     label(main, -20, 3.2, -12, "&6&lMARKET\n&fBuy & sell • Storage");
-    for (int x : new int[] {-7, 7}) {
-      String n = x < 0 ? "basic" : "rare";
-      put(main, x, 1, -6, CHISELED_STONE_BRICKS);
-      put(main, x, 2, -6, CHEST);
-      d.set("crateBlocks." + w.rules.blockId(block(main, x, 2, -6)), n);
-    }
     portal(main, 20, -17, "The Reach");
     booth(20, 17, RED_WOOL);
     for (int x = 15; x <= 25; x++)

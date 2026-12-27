@@ -199,17 +199,16 @@ KITMAP_KILLSTREAK:
   KILLS:
     '3':
     - econ give <player> 250
-    - give <player> golden_apple 3
+    - kititem HEAL
     '5':
     - econ give <player> 500
-    - minecraft:give <player> splash_potion[potion_contents={potion:"minecraft:poison"}]
-    - minecraft:give <player> splash_potion[potion_contents={potion:"minecraft:slowness"}]
+    - kititem SPEED
     '10':
     - econ give <player> 750
     - minecraft:effect give <player> invisibility 300 0
     '15':
     - econ give <player> 1000
-    - give <player> enchanted_golden_apple 1
+    - kititem PEARLS
     '20':
     - econ give <player> 2000
     - minecraft:effect give <player> regeneration 300 0
@@ -680,23 +679,60 @@ ENVOY:
   MAX_CRATES: 20
   PICKUP_DELAY: 15
   TIERS:
-  - basic 75
-  - rare 25
+  - basic 35
+  - rare 20
+  - forge 20
+  - mystic 15
+  - royal 10
 CRATES:
   ENABLED: true
   TYPES:
     basic:
-      NAME: '&aSupply crate'
+      NAME: '&cSupply crate'
+      BLOCK: CHEST
       REWARDS:
-      - IRON_INGOT 8 55
-      - GOLDEN_APPLE 2 35
-      - DIAMOND 3 10
+      - '@STEAK 1 25'
+      - '@ARROWS 1 20'
+      - '@ROD 1 10'
+      - '@HEAL 1 30'
+      - '@PEARLS 1 15'
     rare:
-      NAME: '&dElite crate'
+      NAME: '&cElite crate'
+      BLOCK: ENDER_CHEST
       REWARDS:
-      - DIAMOND 5 60
-      - ENDER_PEARL 8 30
-      - NETHERITE_INGOT 1 10
+      - '@SWORD 1 20'
+      - '@BOW 1 20'
+      - '@HEAL 1 25'
+      - '@PEARLS 1 25'
+      - '@CHEST 1 10'
+    forge:
+      NAME: '&cForge crate'
+      BLOCK: TRAPPED_CHEST
+      REWARDS:
+      - '@PICK 1 30'
+      - '@AXE 1 20'
+      - '@SHOVEL 1 20'
+      - '@LAVA 1 15'
+      - '@WATER 1 15'
+    mystic:
+      NAME: '&cMystic crate'
+      BLOCK: PURPLE_SHULKER_BOX
+      REWARDS:
+      - '@FIRE 1 25'
+      - '@SPEED 1 25'
+      - '@INVIS 1 20'
+      - '@HEAL 1 20'
+      - '@PEARLS 1 10'
+    royal:
+      NAME: '&cRoyal crate'
+      BLOCK: BEACON
+      REWARDS:
+      - '@HELMET 1 18'
+      - '@CHEST 1 16'
+      - '@LEGS 1 16'
+      - '@BOOTS 1 18'
+      - '@SWORD 1 16'
+      - '@BOW 1 16'
   PARTICLES: true
   LABELS: true
 SYSTEM_COLOR: c
@@ -732,12 +768,9 @@ RANKS:
     KEY: basic
     COUNT: 1
     KIT:
-    - IRON_PICKAXE 1
-    - COOKED_BEEF 16
+    - '@kit archer'
     UHCF_KIT:
-    - IRON_PICKAXE 1
-    - COOKED_BEEF 16
-    - GOLDEN_APPLE 2
+    - '@kit archer'
   champion:
     PREFIX: '&c&lChampion &r'
     ROWS: 6
@@ -745,13 +778,9 @@ RANKS:
     KEY: rare
     COUNT: 2
     KIT:
-    - DIAMOND_PICKAXE 1
-    - GOLDEN_APPLE 3
-    - COOKED_BEEF 32
+    - '@kit diamond'
     UHCF_KIT:
-    - DIAMOND_PICKAXE 1
-    - COOKED_BEEF 32
-    - GOLDEN_APPLE 4
+    - '@kit diamond'
 PVP_KNOCKBACK:
   LEGACY: true
   MODERN: true
@@ -803,8 +832,44 @@ FACTION_SHOP:
     IRON: 400
     GOLDEN: 600
     LEATHER: 200
+    CHAINMAIL: 800
   BARTER:
     BONES: 16
     RODS: 8
     DARTS: 6
+  ITEMS:
+    SWORD: 500
+    ROD: 40
+    BOW: 150
+    HEAL: 50
+    WATER: 40
+    LAVA: 60
+    PEARLS: 320
+    PICK: 450
+    STEAK: 80
+    ARROWS: 32
+    AXE: 390
+    SHOVEL: 170
+    FIRE: 140
+    SPEED: 140
+    INVIS: 250
+  SUPPLIES:
+    ARCHER_BOW: 260
+    BLAZE_POWDER: 180
+    SUGAR: 100
+    IRON_INGOT: 960
+    MAGMA_CREAM: 180
+    FEATHER: 100
+    SPIDER_EYE: 120
+    GOLDEN_SWORD: 100
+    REPEATER: 500
+    REDSTONE_BLOCK: 1950
+    STONE_BRICKS: 160
+    STONE: 160
+    STRING: 180
+    STICKY_PISTON: 850
+    OAK_LOG: 160
+    LEVER: 120
+    PISTON: 600
+    GLASS: 140
 SPAWN_WARMUP: 8

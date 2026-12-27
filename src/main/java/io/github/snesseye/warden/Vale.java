@@ -22,7 +22,7 @@ final class Vale extends ChunkGenerator {
             Math.max(Math.abs(x), Math.abs(z)) - R,
             Math.max(Math.abs(x) - 6, Math.max(-z, z - ROAD)));
     double fade = Math.clamp(d / 52d, 0., 1.);
-    return Y + (int) Math.round(hill * fade * fade * (3 - 2 * fade));
+    return Y + (int) Math.round((hill + landform(x, z)) * fade * fade * (3 - 2 * fade));
   }
 
   @Override
@@ -50,6 +50,27 @@ final class Vale extends ChunkGenerator {
     };
   }
 
+  // One offset feature in each large region. The edge falls to zero before the next region.
+  static double landform(int x, int z) {
+    int cell = 384, a = Math.floorDiv(x, cell), b = Math.floorDiv(z, cell);
+    long key = (a * 319391L + b * 91771L) ^ ((long) a * b * 7351L);
+    int dx = Math.floorMod(x, cell) - 145 - Math.floorMod(key, 95);
+    int dz = Math.floorMod(z, cell) - 165 - Math.floorMod(key * 61, 73);
+    if (Math.abs(dx) > 95 || Math.abs(dz) > 95) return 0;
+    double radius = Math.hypot(dx + 5 * Math.sin(.08 * dz), dz + 4 * Math.sin(.07 * dx));
+    if (Math.floorMod(a + 2 * b, 3) == 1) {
+      double t = Math.min(1, radius / 32);
+      double rim = Math.max(0, 1 - Math.abs(radius - 34) / 15);
+      return -16 * (1 - t * t) * (1 - t * t) + 5 * rim * rim * (3 - 2 * rim);
+    }
+    double t = Math.min(1, radius / (74 + Math.floorMod(key, 15)));
+    return (27 + Math.floorMod(key, 9)) * (1 - t * t) * (1 - t * t);
+  }
+
+  static final Material[] BLOOMS = {
+    DANDELION, POPPY, OXEYE_DAISY, CORNFLOWER, AZURE_BLUET, ALLIUM, WHITE_TULIP
+  };
+
   @Override
   public void generateNoise(WorldInfo world, Random ignored, int cx, int cz, ChunkData data) {
     int min = data.getMinHeight();
@@ -59,61 +80,89 @@ final class Vale extends ChunkGenerator {
     for (int i = 0; i < 16; i++)
       for (int j = 0; j < 16; j++) {
         int x = cx * 16 + i, z = cz * 16 + j, h = height(x, z);
-        data.setRegion(i, Math.max(0, min + 1), j, i + 1, h - 3, j + 1, STONE);
-        data.setRegion(i, h - 3, j, i + 1, h, j + 1, DIRT);
-        data.setBlock(i, h, j, GRASS_BLOCK);
-        if (z > R && z <= ROAD && Math.abs(x) <= 4) {
-          int a = Math.abs(x);
+        boolean wild = Math.max(Math.abs(x), Math.abs(z)) > R + 4;
+        boolean rock = wild && (h > Y + 15 || h < Y - 10) && rand.nextInt(5) != 0;
+        int soil = rock ? 0 : 3 + rand.nextInt(3);
+        data.setRegion(i, Math.max(0, min + 1), j, i + 1, h - soil, j + 1, STONE);
+        if (min < 0) {
+          data.setRegion(i, min, j, i + 1, min + 1 + rand.nextInt(4), j + 1, BEDROCK);
+          data.setRegion(i, 0, j, i + 1, 1 + rand.nextInt(7), j + 1, DEEPSLATE);
+        }
+        if (rock)
           data.setBlock(
-              i,
-              h,
-              j,
-              a == 4
-                  ? POLISHED_ANDESITE
-                  : a == 3
-                      ? STONE_BRICKS
-                      : z % 32 == 0
-                          ? POLISHED_DEEPSLATE
-                          : rand.nextInt(5) == 0 ? ANDESITE : COBBLESTONE);
-          if (z % 32 == 0 && a == 4) {
-            data.setBlock(i, h + 1, j, CHISELED_STONE_BRICKS);
-            data.setRegion(i, h + 2, j, i + 1, h + 5, j + 1, SPRUCE_FENCE);
-            data.setBlock(i, h + 5, j, OCHRE_FROGLIGHT);
-            data.setBlock(i, h + 6, j, DEEPSLATE_TILE_SLAB);
+              i, h, j, rand.nextInt(6) == 0 ? GRAVEL : rand.nextBoolean() ? STONE : ANDESITE);
+        else {
+          data.setRegion(i, h - soil, j, i + 1, h, j + 1, DIRT);
+          data.setBlock(i, h, j, GRASS_BLOCK);
+        }
+        if (z > R && z <= ROAD && Math.abs(x) <= 4) Road.pave(data, i, j, x, z);
+        else if (wild && !rock) {
+          double patch = Math.sin(.14 * x) + Math.cos(.17 * z) + Math.sin(.067 * (x - z));
+          double roll = rand.nextDouble();
+          if (roll < .007 + (patch > 1.75 ? .13 : 0))
+            data.setBlock(
+                i,
+                h + 1,
+                j,
+                BLOOMS[
+                    Math.floorMod(
+                        Math.floorDiv(x, 20) + Math.floorDiv(z, 17) * 3 + rand.nextInt(2),
+                        BLOOMS.length)]);
+          else if (roll < .22 + patch * .055) data.setBlock(i, h + 1, j, SHORT_GRASS);
+        }
+        if (wild) {
+          for (int level : new int[] {34, 6, -29}) {
+            int y = level + (int) (6 * Math.sin(.042 * x + level) + 5 * Math.cos(.047 * z - level));
+            double channel =
+                Math.abs(
+                    Math.cos(x * .054 + level)
+                        + Math.sin(z * .072 - level)
+                        + .3 * Math.sin((x + z) * .12));
+            if (channel < .22 && y > min + 5 && y + 7 < h - soil)
+              data.setRegion(i, y, j, i + 1, y + 3 + (int) (13 * (.22 - channel)), j + 1, AIR);
           }
-        } else if (Math.max(Math.abs(x), Math.abs(z)) > R + 4
-            && Math.abs(x) > 8
-            && rand.nextInt(39) == 0)
-          data.setBlock(i, h + 1, j, rand.nextBoolean() ? SHORT_GRASS : DANDELION);
-        if (Math.max(Math.abs(x), Math.abs(z)) > R + 6) {
-          int y = 24 + (int) (7 * Math.sin(.047 * x) + 4 * Math.cos(.045 * z));
-          if (Math.abs(Math.cos(x * .063) + Math.sin(z * .067)) < .2)
-            data.setRegion(i, y, j, i + 1, y + 4, j + 1, AIR);
         }
       }
-    for (int v = 0; v < 95; v++) {
-      int x = rand.nextInt(2, 14), z = rand.nextInt(2, 14), y = rand.nextInt(min + 5, 57);
-      Material ore =
-          y < 0
-              ? (rand.nextInt(6) == 0
-                  ? DEEPSLATE_DIAMOND_ORE
-                  : rand.nextBoolean() ? DEEPSLATE_REDSTONE_ORE : DEEPSLATE_GOLD_ORE)
-              : rand.nextBoolean() ? IRON_ORE : COAL_ORE;
-      for (int k = 0; k < 6; k++) {
-        int i = x + rand.nextInt(-1, 2), j = z + rand.nextInt(-1, 2), h = y + rand.nextInt(2);
-        if (data.getType(i, h, j) == STONE || data.getType(i, h, j) == DEEPSLATE)
-          data.setBlock(i, h, j, ore);
+    geology(data, rand);
+    Grove.grow(data, cx, cz, world.getSeed());
+  }
+
+  record Vein(Material shallow, Material deep, int bottom, int top, int tries, int size) {}
+
+  static final List<Vein> VEINS =
+      List.of(
+          new Vein(ANDESITE, TUFF, -55, 78, 11, 45),
+          new Vein(GRANITE, TUFF, -54, 74, 8, 36),
+          new Vein(DIORITE, CALCITE, 0, 75, 7, 30),
+          new Vein(GRAVEL, GRAVEL, -53, 59, 6, 36),
+          new Vein(DIRT, TUFF, 8, 67, 5, 26),
+          new Vein(COAL_ORE, DEEPSLATE_COAL_ORE, 1, 100, 23, 12),
+          new Vein(COPPER_ORE, DEEPSLATE_COPPER_ORE, -8, 76, 15, 10),
+          new Vein(IRON_ORE, DEEPSLATE_IRON_ORE, -44, 93, 26, 8),
+          new Vein(IRON_ORE, DEEPSLATE_IRON_ORE, 5, 36, 7, 7),
+          new Vein(LAPIS_ORE, DEEPSLATE_LAPIS_ORE, -48, 42, 7, 6),
+          new Vein(GOLD_ORE, DEEPSLATE_GOLD_ORE, -57, 25, 9, 7),
+          new Vein(REDSTONE_ORE, DEEPSLATE_REDSTONE_ORE, -59, 13, 14, 9),
+          new Vein(DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE, -59, 12, 6, 5),
+          new Vein(DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE, -59, -39, 3, 4),
+          new Vein(EMERALD_ORE, DEEPSLATE_EMERALD_ORE, 36, 92, 3, 3));
+
+  static void geology(ChunkData data, Random rand) {
+    for (Vein vein : VEINS)
+      for (int k = 0; k < vein.tries; k++) {
+        int x = rand.nextInt(16), y = rand.nextInt(vein.bottom, vein.top), z = rand.nextInt(16);
+        for (int step = 0; step < vein.size; step++) {
+          if (y <= data.getMinHeight() || y >= data.getMaxHeight()) break;
+          var hit = data.getType(x, y, z);
+          if (hit == STONE || hit == DEEPSLATE)
+            data.setBlock(x, y, z, hit == STONE ? vein.shallow : vein.deep);
+          int delta = rand.nextBoolean() ? 1 : -1;
+          switch (rand.nextInt(3)) {
+            case 0 -> x = Math.clamp(x + delta, 0, 15);
+            case 1 -> z = Math.clamp(z + delta, 0, 15);
+            default -> y += delta;
+          }
+        }
       }
-    }
-    if (rand.nextInt(4) == 0) return;
-    int i = rand.nextInt(3, 13), j = rand.nextInt(3, 13), x = cx * 16 + i, z = cz * 16 + j;
-    if (Math.max(Math.abs(x), Math.abs(z)) <= R + 8 || Math.abs(x) <= 12 && z > 0 && z <= ROAD + 5)
-      return;
-    int y = height(x, z);
-    for (int h = 3; h <= 6; h++)
-      for (int a = -2; a <= 2; a++)
-        for (int b = -2; b <= 2; b++)
-          if (a * a + b * b <= (h >= 5 ? 2 : 5)) data.setBlock(i + a, y + h, j + b, OAK_LEAVES);
-    data.setRegion(i, y + 1, j, i + 1, y + 6, j + 1, OAK_LOG);
   }
 }

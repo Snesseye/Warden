@@ -63,13 +63,39 @@ final class Panel extends Base {
       action(slot, named(icon, "&f" + text, lore), click -> run.run());
     }
 
-    void back(Runnable run) {
-      button(inv.getSize() - 9, Material.ARROW, "&7Back", run);
-    }
-
     void show(Player p) {
+      fill(inv);
       p.openInventory(inv);
     }
+  }
+
+  static Material pane(String code) {
+    String dye =
+        switch (code) {
+          case "0" -> "BLACK";
+          case "1", "9" -> "BLUE";
+          case "2" -> "GREEN";
+          case "3" -> "CYAN";
+          case "4", "c" -> "RED";
+          case "5" -> "PURPLE";
+          case "6" -> "ORANGE";
+          case "7" -> "LIGHT_GRAY";
+          case "8" -> "GRAY";
+          case "a" -> "LIME";
+          case "b" -> "LIGHT_BLUE";
+          case "d" -> "MAGENTA";
+          case "e" -> "YELLOW";
+          default -> "WHITE";
+        };
+    return Material.valueOf(dye + "_STAINED_GLASS_PANE");
+  }
+
+  static void fill(Inventory inv) {
+    var pane = new ItemStack(pane(accent));
+    var meta = pane.getItemMeta();
+    meta.setHideTooltip(true);
+    pane.setItemMeta(meta);
+    for (int i = 0; i < inv.getSize(); i++) if (inv.getItem(i) == null) inv.setItem(i, pane);
   }
 
   record Input(Consumer<String> send, Runnable cancel, long expires) {}
@@ -264,13 +290,13 @@ final class Panel extends Base {
       int apples = 0, potions = 0;
       for (var item : kit.contents())
         if (item != null) {
-          if (Items.potion(item.getType())) potions += item.getAmount();
+          if (Items.healing(item)) potions += item.getAmount();
           if (item.getType() == Material.GOLDEN_APPLE) apples += item.getAmount();
         }
       String healing =
           apples > 0
               ? "&6" + apples + " golden apples"
-              : potions > 0 ? "&d" + potions + " potions" : "&7Utility kit";
+              : potions > 0 ? "&d" + potions + " healing splashes" : "&7Utility kit";
       m.action(
           entries.size() <= 7 ? i + 10 : i - start,
           named(
@@ -291,9 +317,7 @@ final class Panel extends Base {
                 return;
               }
               Screen view = new Screen(mode + "  ·  " + pretty(name), 6);
-              for (int j = 0; j < current.contents().length; j++)
-                view.inv.setItem(j, current.contents()[j]);
-              view.back(() -> kits(p, page));
+              Items.preview(view.inv, current.contents());
               view.show(p);
             } else {
               w.items.equip(p, name, false);
@@ -301,7 +325,7 @@ final class Panel extends Base {
             }
           });
     }
-    m.back(() -> home(p));
+
     if (page > 0) m.button(48, Material.ARROW, "Previous", () -> kits(p, page - 1));
     if (start + 45 < entries.size()) m.button(50, Material.ARROW, "Next", () -> kits(p, page + 1));
     m.show(p);
@@ -322,7 +346,7 @@ final class Panel extends Base {
       m.button(i - start, icon, v, () -> choose.accept(v));
     }
     if (options.isEmpty()) m.inv.setItem(22, named(Material.PAPER, "&7Nothing here yet"));
-    m.back(back);
+
     if (page > 0)
       m.button(
           48,
@@ -409,7 +433,7 @@ final class Panel extends Base {
         Material.GOLD_INGOT,
         "Trading",
         () -> browse(p, "config", "TRADING", 0, () -> adminHome(p)));
-    m.back(() -> home(p));
+
     m.button(31, Material.SPYGLASS, "Search settings", () -> search(p));
     m.show(p);
   }
@@ -432,7 +456,7 @@ final class Panel extends Base {
         Material.CLOCK,
         "Healing & cooldowns",
         () -> browse(p, "config", "UHCF", 0, () -> kitSettings(p)));
-    m.back(() -> adminHome(p));
+
     m.show(p);
   }
 
@@ -469,7 +493,7 @@ final class Panel extends Base {
             adminHome(p);
           });
     }
-    m.back(() -> adminHome(p));
+
     m.show(p);
   }
 
@@ -608,7 +632,7 @@ final class Panel extends Base {
             else command(p, parts[0], parts[1]);
           });
     }
-    m.back(() -> adminHome(p));
+
     m.show(p);
   }
 
@@ -655,7 +679,7 @@ final class Panel extends Base {
               else edit(p, file, key, here);
             });
     }
-    m.back(back);
+
     if (page > 0)
       m.button(48, Material.ARROW, "Previous", () -> browse(p, file, root, page - 1, back));
     m.inv.setItem(
@@ -785,7 +809,7 @@ final class Panel extends Base {
                   update.accept(copy);
                 },
                 back));
-    m.back(back);
+
     m.show(p);
   }
 
@@ -821,7 +845,11 @@ final class Panel extends Base {
       check(Set.of("LEGACY", "MODERN").contains(value.toString()), "Select a combat style.");
 
     if (key.equals("MINES.PALETTE")) Mines.palette((List<?>) value);
-    if (key.endsWith(".REWARDS")) Rewards.pool((List<?>) value);
+    if (key.endsWith(".REWARDS")) Rewards.validatePool((List<?>) value);
+    if (key.startsWith("CRATES.TYPES.") && key.endsWith(".BLOCK"))
+      check(
+          Rewards.crateBlock(mat(value.toString())),
+          "Choose a chest, barrel, shulker box or beacon.");
     if (value instanceof Number n
         && (key.contains("INTERVAL")
             || key.endsWith("SECONDS")
@@ -840,8 +868,6 @@ final class Panel extends Base {
         tmp = target.resolveSibling(file + ".tmp");
     try {
       validate(key, value);
-      if (file.equals("uhcf-kits") && key.endsWith(".material"))
-        check(!Items.potion(mat(value.toString())), "Use a golden apple for UHCF.");
       c.set(key, value);
       if (file.equals("config"))
         for (String category :
@@ -862,6 +888,7 @@ final class Panel extends Base {
       if (file.equals("config")) w.reloadConfig();
       Base.accent = w.getConfig().getString("SYSTEM_COLOR", "c");
       Base.prefix = w.file("language").getString("PREFIX");
+      if (key.startsWith("CRATES.TYPES.") && key.endsWith(".BLOCK")) w.realm.crates();
       if (key.equals("COMBAT_STYLE") || key.startsWith("LEGACY.")) w.fighting.sync();
     } catch (Exception e) {
       c.set(key, before);

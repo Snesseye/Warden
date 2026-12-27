@@ -328,6 +328,10 @@ abstract class Base implements Listener {
 
   void run(List<String> commands, Player p) {
     for (String command : commands) {
+      if (command.startsWith("kititem ")) {
+        give(p, w.items.part(command.substring(8)));
+        continue;
+      }
       if (command.startsWith("econ give <player> ")) {
         w.wallet.adjust(p, amount(command.substring(19)));
         continue;

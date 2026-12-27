@@ -45,18 +45,37 @@ final class Rewards extends Base {
     if (!d.contains("airdrop.next")) schedule();
   }
 
-  static List<Prize> pool(List<?> entries) {
+  static void validatePool(List<?> entries) {
     check(!entries.isEmpty() && entries.size() <= 45, "Provide 1–45 rewards.");
-    List<Prize> out = new ArrayList<>();
     for (Object line : entries) {
-      String[] s = line.toString().trim().split(" +");
-      check(s.length == 3, "Use ITEM quantity weight.");
-      Material type = mat(s[0]);
-      out.add(
-          new Prize(
-              new ItemStack(type, num(s[1], 1, type.getMaxStackSize())), num(s[2], 1, 100000)));
+      String[] parts = line.toString().trim().split(" +");
+      check(parts.length == 3, "Use ITEM quantity weight.");
+      if (parts[0].startsWith("@")) {
+        Items.slot(parts[0].substring(1));
+        num(parts[1], 1, 1);
+      } else num(parts[1], 1, mat(parts[0]).getMaxStackSize());
+      num(parts[2], 1, 100000);
     }
-    return out;
+  }
+
+  static boolean crateBlock(Material m) {
+    return switch (m) {
+      case CHEST, TRAPPED_CHEST, ENDER_CHEST, BARREL, BEACON, SHULKER_BOX -> true;
+      default -> m.name().endsWith("_SHULKER_BOX");
+    };
+  }
+
+  Material blockType(String n) {
+    var m = mat(w.getConfig().getString(crate(n) + "BLOCK", "CHEST"));
+    check(crateBlock(m), "Unsupported crate block.");
+    return m;
+  }
+
+  void won(Player p, String name, ItemStack reward) {
+    String message = "&cYou won &f" + reward.getAmount() + " × " + Items.label(reward);
+    p.sendTitle(
+        color(message), color("&c" + org.bukkit.ChatColor.stripColor(color(name))), 5, 45, 10);
+    direct(p, name + " &8» " + message);
   }
 
   Set<String> types() {
@@ -69,7 +88,18 @@ final class Rewards extends Base {
   }
 
   List<Prize> prizes(String n) {
-    return pool(w.getConfig().getStringList(crate(n) + "REWARDS"));
+    var entries = w.getConfig().getStringList(crate(n) + "REWARDS");
+    validatePool(entries);
+    List<Prize> out = new ArrayList<>();
+    for (String line : entries) {
+      String[] a = line.trim().split(" +");
+      ItemStack item =
+          a[0].startsWith("@")
+              ? w.items.part(a[0].substring(1))
+              : new ItemStack(mat(a[0]), Integer.parseInt(a[1]));
+      out.add(new Prize(item, Integer.parseInt(a[2])));
+    }
+    return out;
   }
 
   ItemStack roll(String n) {
@@ -113,7 +143,7 @@ final class Rewards extends Base {
       give(p, reward);
       if (!d.getBoolean(user(p) + "off.sounds"))
         p.playSound(p.getLocation(), "entity.player.levelup", .6f, 1.3f);
-      prize(p, title(n), reward.getAmount() + " × " + Panel.pretty(reward.getType().name()));
+      won(p, title(n), reward);
       return;
     }
     throw new Denied("You need a " + n + " key.");
@@ -124,6 +154,7 @@ final class Rewards extends Base {
   }
 
   void preview(Player p, String n, int page) {
+    String mode = w.items.mode();
     Screen m = new Screen(title(n), 3);
     List<Prize> pool = prizes(n);
     int total = pool.stream().mapToInt(Prize::weight).sum(), i = 0;
@@ -141,13 +172,14 @@ final class Rewards extends Base {
         Material.TRIPWIRE_HOOK,
         "Use one key",
         () -> {
+          check(mode.equals(w.items.mode()), "Mode changed. Reopen this preview.");
           open(p, n);
           p.closeInventory();
         });
     if (page > 0) m.button(20, Material.ARROW, "Previous", () -> preview(p, n, page - 1));
     if (pool.size() > (page + 1) * 18)
       m.button(24, Material.ARROW, "Next", () -> preview(p, n, page + 1));
-    m.back(() -> menu(p, false));
+
     m.show(p);
   }
 
@@ -163,7 +195,7 @@ final class Rewards extends Base {
     for (String type : types().stream().skip(page * 9L).limit(9).toList()) {
       m.action(
           slot++,
-          named(Material.CHEST, title(type), "&aLeft click = Open", "&eRight click = View"),
+          named(blockType(type), title(type), "&cLEFT CLICK &7= OPEN", "&cRIGHT CLICK &7= VIEW"),
           click -> {
             if (click.isRightClick()) preview(p, type);
             else {
@@ -198,7 +230,7 @@ final class Rewards extends Base {
       m.button(
           16,
           Material.BARREL,
-          "Bind targeted chest",
+          "Bind crate block",
           () ->
               w.panel.choose(
                   p,
@@ -248,11 +280,6 @@ final class Rewards extends Base {
           "Envoy settings",
           () -> w.panel.browse(p, "config", "ENVOY", 0, () -> menu(p, true)));
     }
-    m.back(
-        () -> {
-          if (manage) w.panel.adminHome(p);
-          else w.panel.home(p);
-        });
     m.show(p);
   }
 
@@ -418,7 +445,11 @@ final class Rewards extends Base {
                   });
           labels.put(id, tag);
         }
-        String message = color("&l" + title(type) + "\n&aLEFT CLICK = OPEN\n&eRIGHT CLICK = VIEW");
+        String message =
+            color(
+                "&c&l"
+                    + org.bukkit.ChatColor.stripColor(color(title(type)))
+                    + "\n&cLEFT CLICK &7= OPEN\n&cRIGHT CLICK &7= VIEW");
         if (!message.equals(tag.getText())) tag.setText(message);
       }
     for (String id : remaining) labels.remove(id).remove();
@@ -455,9 +486,7 @@ final class Rewards extends Base {
   }
 
   String bound(Block b) {
-    if (b.getType() != Material.CHEST
-        && b.getType() != Material.BARREL
-        && b.getType() != Material.ENDER_CHEST) return "";
+    if (!crateBlock(b.getType())) return "";
     return d.getString("crateBlocks." + w.rules.blockId(b), "");
   }
 
@@ -498,10 +527,7 @@ final class Rewards extends Base {
           ItemStack reward = roll(n);
           remove(key);
           give(p, reward);
-          prize(
-              p,
-              "&b&lEnvoy &f• " + title(n),
-              reward.getAmount() + " × " + Panel.pretty(reward.getType().name()));
+          won(p, "&cEnvoy • " + title(n), reward);
           timer(user(p) + "envoy", cfg("ENVOY.PICKUP_DELAY"));
           all("&bEnvoy &8» &f" + p.getName() + " &7claimed a " + n + " drop.");
           if (keys("airdrop.live").isEmpty()) finish();
@@ -530,8 +556,7 @@ final class Rewards extends Base {
   @EventHandler
   void hopper(InventoryMoveItemEvent e) {
     for (Inventory inv : List.of(e.getSource(), e.getDestination()))
-      if (inv.getHolder() instanceof Barrel b
-          && b.getPersistentDataContainer().has(dropKey, PersistentDataType.STRING))
+      if (inv.getHolder() instanceof Container container && protect(container.getBlock()))
         e.setCancelled(true);
   }
 
@@ -560,11 +585,8 @@ final class Rewards extends Base {
         case "bind", "unbind" -> {
           Block b = player(s).getTargetBlockExact(6);
           check(
-              b != null
-                  && Set.of(Material.CHEST, Material.BARREL, Material.ENDER_CHEST)
-                      .contains(b.getType())
-                  && drop(b).isEmpty(),
-              "Look at a chest or barrel.");
+              b != null && crateBlock(b.getType()) && drop(b).isEmpty(),
+              "Look at a chest, barrel, beacon or shulker box.");
           if (op.equals("bind")) {
             crate(n);
             if (b.getState() instanceof Container container)

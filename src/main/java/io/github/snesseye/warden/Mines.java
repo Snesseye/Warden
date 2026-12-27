@@ -200,7 +200,7 @@ final class Mines extends Base {
         Material.COMPARATOR,
         "Defaults",
         () -> w.panel.browse(p, "config", "MINES", 0, () -> menu(p)));
-    m.back(() -> w.panel.adminHome(p));
+
     m.show(p);
   }
 
@@ -270,7 +270,7 @@ final class Mines extends Base {
                 },
                 () -> edit(p, n)),
         "&7Leaves the blocks in place.");
-    m.back(() -> menu(p));
+
     m.show(p);
   }
 

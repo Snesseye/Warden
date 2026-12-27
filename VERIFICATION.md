@@ -1,8 +1,8 @@
-# Warden 1.2.0-beta.4 verification
+# Warden 1.2.0-beta.5 verification
 
-Published JAR SHA-256 `65bd65207d1e42e97efa59fe5d8466bef73e99a823572ae8cd269958273389bc`
+Published JAR SHA-256 `f47faacf8405ab51d5d8c00724e3cabd3d2bd4217c4c601afbf8606e72612377`
 
-All 40 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback, terrain height, text width, particle height and command collisions.
+All 43 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback, landform distribution, road clearance, custom setting preservation, reward references, text width, particle height and command collisions.
 
 ## Paper server checks
 
@@ -30,31 +30,22 @@ The same JAR was checked by SHA-256 in each isolated server. Each booted on loop
 
 ## API coverage
 
-All 910 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
+All 966 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
 
 ## Gameplay checks
 
-The gameplay runs used isolated loopback servers with two protocol clients. See the [previous verification](https://github.com/Snesseye/Warden/blob/v1.1.0-beta.3/VERIFICATION.md) for kit switching and claim protection checks.
+Two protocol clients connected to an upgraded Paper 1.21.8 server. The first client used the following features with the system color set to green.
 
-### Combat and ranks on Paper 1.21.8
+- The seven kit buttons and Diamond preview appeared. Both Diamond loadouts included a sword with two level III enchantments and three drinkable potions. UHCF granted 32 golden apples and HCF granted 20 splash potions. The HCF map kit showed one splash icon.
+- The Champion daily bundle delivered the UHCF loadout and two Elite keys. The second player received Scout's HCF loadout and one Supply key.
+- All five sites had the intended blocks. Right-clicks opened filled 27-slot previews, including the ender chest and beacon. The Elite block accepted a left click. The other four rewards were claimed via command. Every win sent chat and a title packet with green “You won” and white item text.
+- The Alchemist showed 16 bones, eight blaze rods and six darts in slots 2, 4 and 6, with the three potion results directly below. Trading bones gave Speed.
+- The updated road at Z 96 contained chiseled bricks, copper, mixed stone and a central froglight.
+- In a second session the shop rejected an old UHCF offer after a switch to HCF. The player then bought one Healing II splash, 32 sugar and, after switching back, 32 golden apples. The default Provisions NPC changed its healing offer in both modes.
 
-- On the level PvP road, measured Z changed from 95.50 to 97.98 after a normal hit and from 95.50 to 99.29 after a fresh sprint hit. The player was reset to the same position before each hit. Holding forward toward the attacker reduced the observed peak outward displacement to around 0.7–1.0 blocks. Modern mode kept its native attack cooldown and used the configured melee impulse.
-- A legacy rod cast on the road reduced the target from 20 to 19 HP, displaced it about 1.81 blocks and left no hook. Both players entered combat. The target's attempt to use `/spawn` was denied.
-- An operator selected Scout through the player rank menu and the recipient opened the 27-slot perk GUI. Removing the rank blocked access. A subsequent Champion assignment appeared in the two-client LFF broadcast above the optional skills line.
-- Distances are observations from Mineflayer on flat ground. Terrain, input, server settings and latency can change results. No private server settings were used.
+On a separate fresh Paper 1.21.10 installation, client chunk samples showed a hill at X 145, Z 165 with ground at Y 105 and a crater at X 530, Z 192 with ground at Y 59. Surrounding samples included grass, flowers, several log types, dirt, stone variants, deep ore veins and bedrock. A preliminary 1.21.1 protocol client reported item decoding warnings. Inventory verification used 1.21.8.
 
-### Travel, PvP deaths and drops on Paper 1.21.6
-
-- A player bought a claim, set home and returned to spawn. The eight-second spawn countdown emitted dust and end rods. Faction home returned the player after ten seconds. The client received dust and green villager particles. Walking interrupted a subsequent countdown.
-- The player collected an envoy barrel and received a title and item receipt. A sword kill then produced a weapon and HP broadcast, a direct health message and a faction notice with +0.10/1.10 DTR. A server entity check during testing found a named player head. The ordinary deathban kicked the victim.
-- The Alchemist exchanged eight blaze rods for Fire Resistance.
-
-### Economy, mine and End on 1.21.8 and 1.21.1
-
-- A crate preview occupied 27 slots. Opening a physical crate spent one Rare key, awarded five diamonds and sent a title and a chat line. The player sold 69 diamonds for $4,485, then purchased four diamond armor pieces.
-- A mined iron ore yielded raw iron in inventory. The block became bedrock and then gold ore. The Alchemist exchanged 16 bones for Speed, six tagged darts for Invisibility and eight rods for Fire Resistance.
-- The End portal and return route worked. All three chambers produced their intended mobs. A server-side kill of farm wither skeletons generated tagged Wither Darts. Six traded for Invisibility. The 1.21.1 protocol client reported item decoding warnings during the development run, so inventory and crate behavior were checked again on 1.21.8. The 1.21.8 run also completed all three exchanges.
-- During development an automatic envoy caused a server watchdog warning when it generated distant chunks synchronously. The release reserves distant drops and places them only in loaded chunks. A fresh 1.21.1 server started an event, served a barrel after the player travelled to the road and cleared it on stop.
+See the [beta.4 test report](https://github.com/Snesseye/Warden/blob/v1.2.0-beta.4/VERIFICATION.md) for previous combat, travel, mine and event testing.
 
 ## Limits
 

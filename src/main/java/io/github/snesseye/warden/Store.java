@@ -6,7 +6,6 @@ import io.github.snesseye.warden.Panel.Screen;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
@@ -66,6 +65,13 @@ final class Store extends Base {
     List<ItemStack> items = new ArrayList<>();
     for (String line : w.getConfig().getStringList(perk(p, w.uhcf() ? "UHCF_KIT" : "KIT"))) {
       String[] a = line.split(" +");
+      if (a[0].equals("@kit")) {
+        var kit = w.items.kits().get(arg(a, 1));
+        check(kit != null, "Missing daily kit.");
+        for (var item : kit.contents())
+          if (item != null && !item.getType().isAir()) items.add(item.clone());
+        continue;
+      }
       Material m = mat(a[0]);
       items.add(new ItemStack(m, num(arg(a, 1), 1, m.getMaxStackSize())));
     }
@@ -77,12 +83,30 @@ final class Store extends Base {
     items.add(
         w.rewards.key(
             w.getConfig().getString(perk(p, "KEY")), Math.clamp(cfg(perk(p, "COUNT")), 1, 64)));
-    check(
-        Arrays.stream(p.getInventory().getStorageContents()).filter(Objects::isNull).count()
-            >= items.size(),
-        "Free " + items.size() + " slots for your kit.");
+    // Stage armor in free equipment slots, then fit all remaining items and keys before charging
+    // the timer.
+    var inv = p.getInventory();
+    var stage = org.bukkit.Bukkit.createInventory(null, 36);
+    stage.setContents(
+        Arrays.stream(inv.getStorageContents())
+            .map(i -> i == null ? null : i.clone())
+            .toArray(ItemStack[]::new));
+    var armor = inv.getArmorContents();
+    for (var item : items) {
+      String type = item.getType().name();
+      int slot =
+          type.endsWith("_BOOTS")
+              ? 0
+              : type.endsWith("_LEGGINGS")
+                  ? 1
+                  : type.endsWith("_CHESTPLATE") ? 2 : type.endsWith("_HELMET") ? 3 : -1;
+      if (slot >= 0 && armor[slot] == null) armor[slot] = item;
+      else
+        check(stage.addItem(item.clone()).isEmpty(), "Make room for your daily kit and key first.");
+    }
     timer(k, Math.max(1, cfg("STORE.DAILY_SECONDS")));
-    items.forEach(i -> give(p, i));
+    inv.setArmorContents(armor);
+    inv.setStorageContents(stage.getContents());
     prize(
         p,
         "&6&lDaily rewards",
@@ -120,11 +144,12 @@ final class Store extends Base {
               + w.getConfig().getString(k + "KEY")
               + " key");
     }
-    for (String n : List.of("basic", "rare"))
+    int keySlot = 29;
+    for (String n : w.rewards.types().stream().limit(5).toList())
       if (w.rewards.types().contains(n))
         m.button(
-            n.equals("basic") ? 14 : 15,
-            Material.TRIPWIRE_HOOK,
+            keySlot++,
+            w.rewards.blockType(n),
             w.rewards.title(n) + " &7• Free",
             () -> {
               check(
@@ -183,7 +208,7 @@ final class Store extends Base {
           p.closeInventory();
         },
         "&7Next claim • " + fmt(left(u + "daily")));
-    m.back(() -> w.panel.home(p));
+
     m.show(p);
   }
 
@@ -290,7 +315,7 @@ final class Store extends Base {
             perks(p);
           });
     }
-    m.back(() -> w.panel.home(p));
+
     m.show(p);
   }
 
@@ -358,7 +383,7 @@ final class Store extends Base {
                       ? "&7Remove ranks and lock selection"
                       : "&7Assign this rank");
     }
-    m.back(() -> ranks(p));
+
     m.show(p);
   }
 

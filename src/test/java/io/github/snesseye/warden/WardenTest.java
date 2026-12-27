@@ -29,12 +29,76 @@ class WardenTest {
     for (int z = 0; z <= 1500; z++) {
       assertEquals(Realm.Y, Vale.height(-4, z));
       assertEquals(Realm.Y, Vale.height(4, z));
-      int y = Vale.height(192, z);
-      assertTrue(Math.abs(y - Vale.height(192, z + 1)) <= 1);
+      int y = Vale.height(72, z);
+      assertTrue(Math.abs(y - Vale.height(72, z + 1)) <= 1);
       low = Math.min(y, low);
       high = Math.max(y, high);
     }
     assertTrue(high - low > 5 && high - low <= 20);
+  }
+
+  @Test
+  void landmarksAreLocalAndLeaveTheRoadClear() {
+    int flat = 0, all = 0;
+    double high = 0, low = 0;
+    for (int x = -800; x < 800; x += 4)
+      for (int z = -800; z < 800; z += 4) {
+        double feature = Vale.landform(x, z);
+        if (feature == 0) flat++;
+        high = Math.max(high, feature);
+        low = Math.min(low, feature);
+        all++;
+      }
+    assertTrue(high > 25 && low < -14);
+    assertTrue(flat > .85 * all);
+    for (int x = -3; x <= 3; x++)
+      for (int z = 73; z <= 1500; z++) {
+        assertEquals(Realm.Y, Vale.height(x, z));
+        for (int y = 1; y <= 3; y++) assertEquals(org.bukkit.Material.AIR, Road.tile(x, z, y));
+      }
+  }
+
+  @Test
+  void themedCratesAndCatalog() throws Exception {
+    var config = file("config");
+    var blocks = new java.util.HashSet<String>();
+    assertEquals(5, keys(config, "CRATES.TYPES").size());
+    for (String type : keys(config, "CRATES.TYPES")) {
+      String root = "CRATES.TYPES." + type + ".";
+      var block = org.bukkit.Material.valueOf(config.getString(root + "BLOCK"));
+      assertTrue(Rewards.crateBlock(block));
+      assertTrue(blocks.add(block.name()));
+      Rewards.validatePool(config.getStringList(root + "REWARDS"));
+    }
+    for (String name : Items.PARTS) assertTrue(config.getInt("FACTION_SHOP.ITEMS." + name) > 0);
+    for (char code : "0123456789abcdef".toCharArray())
+      assertTrue(Panel.pane("" + code).name().endsWith("_STAINED_GLASS_PANE"));
+    assertThrows(Denied.class, () -> Rewards.validatePool(List.of("@SWORD 2 4")));
+    assertThrows(Denied.class, () -> Rewards.validatePool(List.of("@UNKNOWN 1 4")));
+    assertEquals(3, file("limiters").getInt("ENCHANTMENT_LIMITER.sharpness"));
+  }
+
+  @Test
+  void migrateStockAndKeepCustom() throws Exception {
+    for (String name : List.of("kits", "uhcf-kits", "config", "limiters")) {
+      var old = file("stock-v4").getConfigurationSection(name);
+      var current = new YamlConfiguration();
+      Warden.leaves(old).forEach(current::set);
+      current.set("custom.example", 55);
+      if (name.endsWith("kits")) current.set("archer.delay", 101);
+      if (name.equals("config")) current.set("CRATES.TYPES.rare.REWARDS", List.of("DIAMOND 1 1"));
+      assertTrue(Warden.upgrade(name, current, file(name), old));
+      if (name.endsWith("kits")) {
+        assertEquals(101, current.getInt("archer.delay"));
+        assertEquals(
+            Warden.leaves(file(name).getConfigurationSection("diamond")),
+            Warden.leaves(current.getConfigurationSection("diamond")));
+      }
+      if (name.equals("config"))
+        assertEquals(List.of("DIAMOND 1 1"), current.getStringList("CRATES.TYPES.rare.REWARDS"));
+      assertEquals(55, current.getInt("custom.example"));
+      assertFalse(Warden.upgrade(name, current, file(name), old));
+    }
   }
 
   @Test
@@ -76,13 +140,28 @@ class WardenTest {
     assertEquals(normal.getKeys(false), ultra.getKeys(false));
     for (String name : ultra.getKeys(false)) {
       String root = name + ".slots.";
-      boolean apple = false;
-      for (String slot : keys(ultra, name + ".slots")) {
-        var id = ultra.getString(root + slot + ".material");
-        assertFalse(id.contains("POTION"));
-        if (id.equals("GOLDEN_APPLE")) apple = true;
+      for (var file : List.of(ultra, normal)) {
+        assertEquals(3, file.getInt(root + "0.enchants.sharpness"));
+        assertEquals(3, file.getInt(root + "0.enchants.unbreaking"));
+        assertEquals(16, file.getInt(root + "6.amount"));
+        assertEquals(64, file.getInt(root + "8.amount"));
+        for (String part : Items.PARTS) {
+          String path = root + Items.slot(part);
+          assertTrue(file.contains(path + ".material"));
+          if (!part.equals("HEAL"))
+            assertEquals(
+                Warden.leaves(normal.getConfigurationSection(path)),
+                Warden.leaves(ultra.getConfigurationSection(path)));
+        }
+        assertEquals("FIRE_RESISTANCE", file.getString(root + "12.potion"));
+        assertEquals("SWIFTNESS", file.getString(root + "13.potion"));
+        assertEquals("INVISIBILITY", file.getString(root + "14.potion"));
       }
-      assertTrue(apple, name);
+      assertEquals("GOLDEN_APPLE", ultra.getString(root + "3.material"));
+      assertEquals(32, ultra.getInt(root + "3.amount"));
+      assertEquals("STRONG_HEALING", normal.getString(root + "3.potion"));
+      assertFalse(ultra.getValues(true).containsValue("SPLASH_POTION"));
+      assertFalse(normal.getValues(true).containsValue("GOLDEN_APPLE"));
       for (int i = 36; i <= 39; i++)
         assertEquals(
             normal.getString(root + i + ".material"),
@@ -245,7 +324,7 @@ class WardenTest {
         assertTrue(Integer.parseInt(slot) < 41);
         assertTrue(kits.getInt(n + ".slots." + slot + ".amount") >= 1);
       }
-    assertEquals(32, kits.getInt("starter.slots.0.amount"));
+    assertEquals(64, kits.getInt("starter.slots.8.amount"));
     assertEquals("STRONG_HEALING", kits.getString("archer.slots.3.potion"));
   }
 

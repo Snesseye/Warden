@@ -4,8 +4,10 @@ The JAR builds both worlds at first boot. There is no separate map import. Map c
 
 | Area | World | X, Z | Rules |
 | --- | --- | --- | --- |
-| New arrivals | warden_crown | 0, −4 | Safe from damage. First join grants the starter kit and an iron pickaxe. |
+| New arrivals | warden_crown | 0, −4 | Safe from damage. First join grants the starter kit with a diamond pickaxe. |
 | Supply and Elite crates | warden_crown | −7, −6 and 7, −6 | Left-click to open with a matching key. Right-click for chances. |
+| Forge and Mystic crates | warden_crown | −12, −5 and 12, −5 | Trapped chest for tools and buckets, purple shulker for potions and supplies. |
+| Royal crate | warden_crown | 0, −16 | Beacon with armor and weapons. |
 | Outfitter and Provisions | warden_crown | −23, −17 and −17, −17 | Left-click an offer to buy, right-click to sell a matching quantity. Ender Chest between the merchants. |
 | Alchemist | warden_crown | −13, −17 | Trade 16 bones for Speed, eight blaze rods for Fire Resistance or six Wither Darts for Invisibility. |
 | End portal | warden_crown | 20, −17 | Step into the portal to visit The Reach. |
@@ -19,13 +21,14 @@ The spawn claim covers X and Z from −72 through 72. The road begins at the sou
 
 ![Crown spawn map](crown.svg)
 
-The road generates with its chunks. Wilderness has rolling terrain, occasional trees and underground resources. By default monsters require spawners. Passive animals can spawn, ordinary villagers and wandering traders are disabled, and Warden merchants and logout NPCs remain active. Edit **Mobs** under **All settings → Config**. End spawners require a difficulty that permits monsters. The Alchemist checks for the special Wither Dart item from The Reach.
+The road generates with its chunks. The seven middle lanes remain clear. Copper inlays, low curbs and lamps frame weathered stone paving. Beyond the road, rolling grassland gives way to occasional large hills and rimmed craters. Oak, dark oak, birch, spruce and cherry trees grow in patches. Dig through dirt and varied stone into deepslate and bedrock. Three cave levels intersect ore veins. Coal and copper favor upper levels, while diamonds and redstone favor deeper ground. By default monsters require spawners. Passive animals can spawn, ordinary villagers and wandering traders are disabled, and Warden merchants and logout NPCs remain active. Edit **Mobs** under **All settings → Config**. End spawners require a difficulty that permits monsters. The Alchemist checks for the special Wither Dart item from The Reach.
 
 ## Playing
 
 - Use `/warden` for the main menu. The compass returns you to spawn after eight seconds without moving or taking damage. `/exit` uses the recorded exit for the current dimension. Use `/warden spawn` if another plugin owns `/spawn`.
 - Challenge someone with `/duel <name>` or the cage chest. Both players must be untagged Survival players inside spawn. The recipient can use `/duel accept` or `/duel deny`. The two players enter separate gatehouses with their current inventories.
 - Right-click either floating exit icon or chest, or use `/duel leave` during countdown. The oak portcullises lift in five steps. On death both players return, inventory and levels are retained, and normal faction DTR loss and deathbans are skipped. Consumables and durability spent during play stay spent. Disconnecting during a live fight forfeits it. Default timeout is ten minutes.
+- Open **/shop → Kit items** for individual purchases. The left group contains combat gear and supplies. The right group contains armor sold one piece at a time. Use **Class supplies** for the Archer bow, Bard materials, Rogue sword and building supplies. The Alchemist shows each payment above the potion it buys. Click the potion to exchange.
 - Use `/trade <name>` or sneak-right-click a nearby player. Accept with `/trade accept`. Select stacks in your own inventory and click the gold nugget to increase your offer. Right-click decreases it. Both parties must ready up and wait five seconds. Changing an offer resets readiness. Close to cancel.
 - `/shopkeeper create` opens a player shop in your claim. Click a stack to list it and type a price. Restock with matching items. Right-click to withdraw unsold stock. Collect proceeds before removal.
 - `/mine` opens the staff mine editor. Select opposite corners with the wand. Stand clear, name the mine and confirm. These additional mines fill empty cells on a schedule, skipping occupied blocks. Their weighted palette and reset timer are per mine. The built-in Crystal Mine has separate settings under Frontier.
@@ -38,13 +41,17 @@ The system color changes the primary accent, including the sidebar, plugin prefi
 
 **Installation settings** apply on startup. To skip map creation on a fresh install, set `FRONTIER.ENABLED` to false before the first run. Once Warden owns the worlds, it restores them at boot so saved player locations and claims remain readable. Preserve the marker files, all Warden worlds and state together. Do not copy state without matching worlds. The feature makes Warden's new spawn the destination for first joins and respawns, including when upgrading an existing Warden installation.
 
+## Upgrading a beta.4 Crown
+
+Stop the server and back up the map and Warden folder together. Replace the JAR and restart. Warden adds crates at clear sites, updates the original bound crates and refreshes matching old road blocks as their chunks load. It keeps existing wilderness chunks and builds. Explore beyond previously generated land to see the new terrain. There may be abrupt edges where old chunks meet large landforms. New worlds get the full terrain immediately. On a fresh Crown, try X 145, Z 165 for a hill and X 530, Z 192 for a crater.
+
 ## Upgrading from the Frontier
 
 Back up all server worlds and Warden data before replacing the JAR. Existing `warden_frontier` and `warden_gardens` worlds stay loaded when their ownership files are present. The upgrade creates a new pair of worlds, repoints Warden spawn and dimension exits, replaces the original road's default envoy points, and leaves saved faction land and homes in their original worlds. Players can use `/warden spawn` to reach the new citadel. Existing claims do not move. A faction may need a new claim plan if it uses the connected-claims rule. The new mining and farm mechanics apply to the new worlds.
 
 ## Store
 
-`/buy` starts in **FREE** mode. Scout and Champion have prefixes, five or six chest rows, kill effects and different daily bundles via `/daily`. Base storage defaults to four rows. The first 27 slots mirror the vanilla chest. Extra slots are saved per UUID. Reducing the row count hides higher slots until the rows are restored. Basic and Rare loot keys are free on a cooldown. The Patron badge and Style key are also free in this mode. A Style key unlocks one selected kill effect permanently.
+`/buy` starts in **FREE** mode. Scout and Champion have prefixes, five or six chest rows, kill effects and different daily bundles via `/daily`. Base storage defaults to four rows. The first 27 slots mirror the vanilla chest. Extra slots are saved per UUID. Reducing the row count hides higher slots until the rows are restored. Each of the five loot keys is free on its own cooldown. The Patron badge and Style key are also free in this mode. A Style key unlocks one selected kill effect permanently.
 
 For a real shop use a verified online-mode server or correctly authenticated proxy, and the official Tebex delivery plugin. Configure one-off packages, limit each to one per payment and use [Tebex package commands](https://docs.tebex.io/creators/command-management/an-introduction-to-commands) after the buyer has joined at least once.
 

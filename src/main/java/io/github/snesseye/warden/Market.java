@@ -139,6 +139,7 @@ final class Market extends Base {
       meta.setDisplayName(color("&d" + (i == 0 ? "Speed" : Panel.pretty(effect))));
       meta.setLore(List.of(color("&7Trade &f" + cost)));
       icon.setItemMeta(meta);
+      m.inv.setItem(2 + i * 2, payment.clone());
       m.action(
           11 + i * 2,
           icon,
@@ -158,41 +159,87 @@ final class Market extends Base {
   void factionShop(Player p) {
     check(available(p), "Shop unavailable during combat.");
     Screen m = new Screen("Faction Shop  ·  $" + w.wallet.display(p), 3);
-    m.button(3, Material.DIAMOND, "Sell ores & gems", () -> sell(p, true, 0));
-    m.button(5, Material.GRASS_BLOCK, "Sell blocks", () -> sell(p, false, 0));
-    m.button(13, Material.EMERALD, "Shopkeepers", () -> shops(p, false));
-    int slot = 19;
-    for (String material : List.of("DIAMOND", "IRON", "GOLDEN", "LEATHER")) {
-      String path = "FACTION_SHOP.SETS." + material;
-      int cost = cfg(path);
-      if (cost < 1) continue;
-      m.button(
-          slot,
-          mat(material + "_CHESTPLATE"),
-          Panel.pretty(material) + " set",
-          () ->
-              w.panel.confirm(
-                  p,
-                  "Buy for $" + cost + "?",
-                  () -> {
-                    check(available(p) && cost == cfg(path), "Reopen the shop.");
-                    check(
-                        Arrays.stream(p.getInventory().getStorageContents())
-                                .filter(java.util.Objects::isNull)
-                                .count()
-                            >= 4,
-                        "Free four inventory slots.");
-                    check(w.wallet.money(p) >= cost, "Insufficient funds.");
-                    w.wallet.adjust(p, -cost);
-                    for (String part : List.of("HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS"))
-                      give(p, new ItemStack(mat(material + "_" + part)));
-                    prize(p, "&aPurchase", Panel.pretty(material) + " armor set");
-                  },
-                  () -> factionShop(p)),
-          "&f$" + cost + " &7• Four armor pieces");
-      slot += 2;
+    m.button(10, Material.DIAMOND, "Sell ores & gems", () -> sell(p, true, 0));
+    m.button(12, Material.GRASS_BLOCK, "Sell blocks", () -> sell(p, false, 0));
+    m.button(
+        14,
+        Material.DIAMOND_SWORD,
+        "Kit items",
+        () -> parts(p),
+        "&7" + w.items.mode() + " • Buy individual items");
+    m.button(16, Material.EMERALD, "Shopkeepers", () -> shops(p, false));
+    m.show(p);
+  }
+
+  void parts(Player p) {
+    check(available(p), "Unavailable in combat.");
+    Screen m = new Screen(w.items.mode() + "  ·  Kit items  ·  $" + w.wallet.display(p), 6);
+    int slot = 0;
+    for (String name : Items.PARTS) {
+      part(m, p, slot / 3 * 9 + slot % 3, "diamond", name, "FACTION_SHOP.ITEMS." + name, 1);
+      slot++;
+    }
+    int row = 0;
+    for (String role : List.of("diamond", "builder", "bard", "archer", "rogue")) {
+      String material = w.items.part(role, "CHEST").getType().name().split("_")[0];
+      int first = row * 9 + 5;
+      for (int i = 0; i < 4; i++)
+        part(m, p, first + i, role, Items.ARMOR.get(3 - i), "FACTION_SHOP.SETS." + material, 4);
+      row++;
+    }
+    m.button(
+        49,
+        Material.BLAZE_POWDER,
+        "Class supplies",
+        () -> supplies(p),
+        "&7Archer, Bard, Rogue and Builder");
+    m.show(p);
+  }
+
+  void supplies(Player p) {
+    check(available(p), "Unavailable in combat.");
+    var m = new Screen(w.items.mode() + "  ·  Class supplies", 3);
+    int slot = 0;
+    for (String role : List.of("archer", "bard", "rogue", "builder")) {
+      if (role.equals("archer"))
+        part(m, p, slot++, role, "BOW", "FACTION_SHOP.SUPPLIES.ARCHER_BOW", 1);
+      if (role.equals("builder")) slot = 9;
+      for (var entry : w.items.supplies(role).entrySet())
+        part(m, p, slot++, role, entry.getKey(), "FACTION_SHOP.SUPPLIES." + entry.getKey(), 1);
     }
     m.show(p);
+  }
+
+  void part(Screen m, Player p, int slot, String role, String name, String path, int divisor) {
+    int price = cfg(path);
+    if (price <= 0) return;
+    String mode = w.items.mode();
+    int cost = Math.ceilDiv(price, divisor);
+    boolean supplies = path.startsWith("FACTION_SHOP.SUPPLIES.");
+    var goods = w.items.part(role, name);
+    var icon = goods.clone();
+    var meta = icon.getItemMeta();
+    String line = goods.getAmount() + " × " + Items.label(goods);
+    meta.setLore(List.of(color("&f" + line), color("&cClick to buy &7• &a$" + cost)));
+    icon.setItemMeta(meta);
+    m.action(
+        slot,
+        icon,
+        click -> {
+          check(
+              available(p)
+                  && mode.equals(w.items.mode())
+                  && cfg(path) == price
+                  && goods.equals(w.items.part(role, name)),
+              "Reopen the shop.");
+          check(p.getInventory().firstEmpty() >= 0, "Free an inventory slot.");
+          check(w.wallet.money(p) >= cost, "Insufficient funds.");
+          w.wallet.adjust(p, -cost);
+          give(p, goods.clone());
+          say(p, "Bought &f" + line + " &7for &a$" + cost + ".");
+          if (supplies) supplies(p);
+          else parts(p);
+        });
   }
 
   void sell(Player p, boolean minerals, int page) {
@@ -239,7 +286,7 @@ final class Market extends Base {
     if (page > 0) m.button(20, Material.ARROW, "Previous", () -> sell(p, minerals, page - 1));
     if (kinds.size() > (page + 1) * 18)
       m.button(24, Material.ARROW, "Next", () -> sell(p, minerals, page + 1));
-    m.back(() -> factionShop(p));
+
     m.show(p);
   }
 
@@ -253,7 +300,7 @@ final class Market extends Base {
         () -> create(p, false),
         "&7Stand inside your claim.");
     m.button(15, Material.GOLD_INGOT, "Trade", () -> nearby(p));
-    m.back(() -> w.panel.home(p));
+
     m.show(p);
   }
 
@@ -267,7 +314,7 @@ final class Market extends Base {
         Material.COMPARATOR,
         "Settings",
         () -> w.panel.browse(p, "config", "SHOPS", 0, () -> shopAdmin(p)));
-    m.back(() -> w.panel.adminHome(p));
+
     m.show(p);
   }
 
@@ -359,6 +406,7 @@ final class Market extends Base {
 
   void offer(String n, int i, ItemStack item, int price) {
     String k = root(n) + "slots." + i + ".";
+    d.set(k + "part", null);
     d.set(k + "item", item.clone());
     d.set(k + "price", price);
   }
@@ -379,7 +427,9 @@ final class Market extends Base {
     Screen m = new Screen(Panel.pretty(n) + "  ·  $" + w.wallet.display(p), 4);
     for (String slot : keys(k + "slots")) {
       String path = k + "slots." + slot + ".";
-      ItemStack goods = d.getItemStack(path + "item").clone();
+      ItemStack saved = d.getItemStack(path + "item").clone();
+      String part = d.getString(path + "part");
+      ItemStack goods = part == null ? saved.clone() : w.items.part(part);
       int cost = d.getInt(path + "price");
       ItemStack icon = goods.clone();
       ItemMeta meta = icon.getItemMeta();
@@ -395,7 +445,9 @@ final class Market extends Base {
           click -> {
             valid(p, n);
             check(
-                goods.equals(d.getItemStack(path + "item"))
+                saved.equals(d.getItemStack(path + "item"))
+                    && java.util.Objects.equals(part, d.getString(path + "part"))
+                    && (part == null || goods.equals(w.items.part(part)))
                     && cost == d.getInt(path + "price")
                     && cost > 0
                     && server == "server".equals(d.getString(k + "owner")),
@@ -425,7 +477,7 @@ final class Market extends Base {
           });
     }
     if (manager(p, n)) m.button(31, Material.WRITABLE_BOOK, "Manage shop", () -> edit(p, n));
-    m.back(() -> menu(p));
+
     m.show(p);
   }
 
@@ -539,7 +591,7 @@ final class Market extends Base {
                   d.set("shops." + n, null);
                 },
                 refresh));
-    m.back(() -> browse(p, n));
+
     m.show(p);
   }
 
@@ -704,6 +756,7 @@ final class Market extends Base {
           Material.BARRIER,
           done == 0 ? "Cancel" : "Cancel • " + fmt(done - now()),
           () -> stop("Trade cancelled."));
+      Panel.fill(m.inv);
     }
 
     void stop(String msg) {

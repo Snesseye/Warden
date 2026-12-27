@@ -50,13 +50,104 @@ final class Items extends Base {
     return w.uhcf() ? "uhcfKits" : "kits";
   }
 
+  static boolean healing(ItemStack i) {
+    return potion(i.getType())
+        && i.getItemMeta() instanceof PotionMeta meta
+        && (meta.getBasePotionType() == PotionType.HEALING
+            || meta.getBasePotionType() == PotionType.STRONG_HEALING);
+  }
+
+  static String label(ItemStack i) {
+    if (potion(i.getType())
+        && i.getItemMeta() instanceof PotionMeta meta
+        && meta.getBasePotionType() != null)
+      return switch (meta.getBasePotionType()) {
+        case STRONG_HEALING -> "Splash Healing II";
+        case SWIFTNESS -> "Speed Potion";
+        default -> Panel.pretty(meta.getBasePotionType().name()) + " Potion";
+      };
+    return i.getType() == Material.COOKED_BEEF ? "Steak" : Panel.pretty(i.getType().name());
+  }
+
+  static final List<String> PARTS =
+      List.of(
+          "SWORD", "ROD", "BOW", "HEAL", "WATER", "LAVA", "PEARLS", "PICK", "STEAK", "ARROWS",
+          "AXE", "SHOVEL", "FIRE", "SPEED", "INVIS");
+  static final List<String> ARMOR = List.of("BOOTS", "LEGS", "CHEST", "HELMET");
+
+  static int slot(String name) {
+    int i = PARTS.indexOf(name);
+    if (i >= 0) return i;
+    check(ARMOR.contains(name), "Unknown kit item " + name);
+    return 36 + ARMOR.indexOf(name);
+  }
+
+  // Read the original role slots before applying personal inventory overrides. Never sell custom
+  // admin items.
+  private final Map<String, ItemStack[]> catalog = new HashMap<>();
+
+  Map<String, ItemStack> supplies(String kit) {
+    Map<String, ItemStack> result = new LinkedHashMap<>();
+    var parts = catalog.get(mode() + "." + kit);
+    for (int i = PARTS.size(); i < 36; i++) {
+      var item = parts[i];
+      if (item == null || healing(item) || item.getType() == Material.STICK) continue;
+      if (kit.equals("archer") || kit.equals("rogue") && item.getType() != Material.GOLDEN_SWORD)
+        continue;
+      result.putIfAbsent(item.getType().name(), item);
+    }
+    return result;
+  }
+
+  ItemStack part(String kit, String name) {
+    if (!PARTS.contains(name) && !ARMOR.contains(name)) {
+      ItemStack item = supplies(kit).get(name);
+      check(item != null, "Unavailable class item.");
+      return item.clone();
+    }
+    ItemStack[] parts = catalog.get(mode() + "." + kit);
+    int slot = slot(name);
+    check(parts != null && parts[slot] != null, "Unavailable kit item.");
+    return parts[slot].clone();
+  }
+
+  ItemStack part(String name) {
+    return part("diamond", name);
+  }
+
+  static void preview(Inventory inv, ItemStack[] contents) {
+    Map<ItemStack, Integer> grouped = new LinkedHashMap<>();
+    for (var i : contents)
+      if (i != null && !i.getType().isAir()) {
+        var one = i.clone();
+        one.setAmount(1);
+        grouped.merge(one, i.getAmount(), Integer::sum);
+      }
+    int index = 0;
+    for (var entry : grouped.entrySet()) {
+      if (index == inv.getSize()) break;
+      var icon = entry.getKey().clone();
+      int count = entry.getValue();
+      if (count <= icon.getMaxStackSize()) icon.setAmount(count);
+      else {
+        var meta = icon.getItemMeta();
+        var lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<String>();
+        lore.add(color("&c× " + count + " &7in this kit"));
+        meta.setLore(lore);
+        icon.setItemMeta(meta);
+      }
+      inv.setItem(index++, icon);
+    }
+    Panel.fill(inv);
+  }
+
   static boolean potion(Material type) {
     return type == Material.POTION
         || type == Material.SPLASH_POTION
         || type == Material.LINGERING_POTION;
   }
 
-  // Replace the potion supply once per loadout. Never change the stored HCF inventory.
+  // Replace only healing potions once per loadout. Never change the stored HCF inventory.
   static ItemStack[] appleKit(ItemStack[] original) {
     ItemStack[] copy = original.clone();
     int first = -1;
@@ -65,12 +156,12 @@ final class Items extends Base {
       ItemStack item = copy[i];
       if (item == null) continue;
       if (item.getType() == Material.GOLDEN_APPLE) apples = true;
-      if (potion(item.getType())) {
+      if (healing(item)) {
         if (first < 0) first = i;
         copy[i] = null;
       }
     }
-    if (!apples && first >= 0) copy[first] = new ItemStack(Material.GOLDEN_APPLE, 6);
+    if (!apples && first >= 0) copy[first] = new ItemStack(Material.GOLDEN_APPLE, 32);
     return copy;
   }
 
@@ -132,6 +223,29 @@ final class Items extends Base {
   }
 
   void load() {
+    for (String n : List.of("kits", "uhcf-kits")) {
+      try (var stream = w.getResource(n + ".yml")) {
+        var stock =
+            org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+        for (String role : stock.getKeys(false)) {
+          var original = loadSlots(stock.getConfigurationSection(role));
+          var custom = w.file(n).getConfigurationSection(role);
+          if (custom != null) {
+            var selected = loadSlots(custom);
+            for (int i = 0; i < original.length; i++)
+              if (original[i] != null
+                  && selected[i] != null
+                  && original[i].getType() == selected[i].getType()
+                  && (!potion(original[i].getType())
+                      || label(original[i]).equals(label(selected[i])))) original[i] = selected[i];
+          }
+          catalog.put((n.equals("kits") ? "HCF." : "UHCF.") + role, original);
+        }
+      } catch (java.io.IOException e) {
+        throw new IllegalStateException(e);
+      }
+    }
     var normal = loadProfile("kits", "kits", Map.of());
     var ultra = loadProfile("uhcf-kits", "uhcfKits", normal);
     ultra.replaceAll((key, kit) -> new Kit(kit.type, kit.delay, appleKit(kit.contents)));
@@ -144,21 +258,7 @@ final class Items extends Base {
     var next = new LinkedHashMap<String, Kit>();
     for (String n : file.getKeys(false)) {
       var k = file.getConfigurationSection(n);
-      ItemStack[] items = new ItemStack[41];
-      for (String slot : keys(k, "slots")) {
-        var x = k.getConfigurationSection("slots." + slot);
-        Material m = mat(x.getString("material"));
-        ItemStack i = x.contains("name") ? named(m, x.getString("name")) : new ItemStack(m);
-        i.setAmount(x.getInt("amount", 1));
-        if (x.contains("potion")) {
-          PotionMeta meta = (PotionMeta) i.getItemMeta();
-          meta.setBasePotionType(PotionType.valueOf(x.getString("potion")));
-          i.setItemMeta(meta);
-        }
-        for (String key : keys(x, "enchants"))
-          i.addUnsafeEnchantment(ench(key), x.getInt("enchants." + key));
-        items[num(slot, 0, 40)] = i;
-      }
+      ItemStack[] items = loadSlots(k);
       next.put(name(n), new Kit(k.getString("type"), k.getInt("delay"), items));
     }
     fallback.forEach(next::putIfAbsent);
@@ -177,6 +277,25 @@ final class Items extends Base {
               d.contains(k + "inventory") ? read(k + "inventory", 41) : base.contents));
     }
     return next;
+  }
+
+  private ItemStack[] loadSlots(org.bukkit.configuration.ConfigurationSection k) {
+    ItemStack[] items = new ItemStack[41];
+    for (String slot : keys(k, "slots")) {
+      var x = k.getConfigurationSection("slots." + slot);
+      Material m = mat(x.getString("material"));
+      ItemStack i = x.contains("name") ? named(m, x.getString("name")) : new ItemStack(m);
+      i.setAmount(x.getInt("amount", 1));
+      if (x.contains("potion")) {
+        PotionMeta meta = (PotionMeta) i.getItemMeta();
+        meta.setBasePotionType(PotionType.valueOf(x.getString("potion")));
+        i.setItemMeta(meta);
+      }
+      for (String key : keys(x, "enchants"))
+        i.addUnsafeEnchantment(ench(key), x.getInt("enchants." + key));
+      items[num(slot, 0, 40)] = i;
+    }
+    return items;
   }
 
   void store(String path, ItemStack[] items) {
@@ -447,7 +566,7 @@ final class Items extends Base {
   void open(Player p, String path, String title, int size, boolean edit) {
     Inventory inv = new Menu(path, edit, size, title).inventory;
     inv.setContents(read(path, size));
-
+    if (!edit) Panel.fill(inv);
     p.openInventory(inv);
   }
 
@@ -486,6 +605,7 @@ final class Items extends Base {
       inv.setItem(cfg(prefix + "SLOT") - 1, settings ? mark(i, "option:" + field) : i);
     }
 
+    Panel.fill(inv);
     p.openInventory(inv);
   }
 
@@ -572,7 +692,8 @@ final class Items extends Base {
             !edit && !d.contains(path) && kits().containsKey("diamond")
                 ? java.util.Arrays.copyOf(kits().get("diamond").contents, size)
                 : read(path, size);
-        menu.setContents(!edit && w.uhcf() ? appleKit(contents) : contents);
+        if (edit) menu.setContents(contents);
+        else preview(menu, w.uhcf() ? appleKit(contents) : contents);
         player(s).openInventory(menu);
       }
       case "stats", "settings" -> {
