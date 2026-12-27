@@ -19,8 +19,13 @@ import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 
 final class Factions extends Base {
   static final String HELP =
@@ -155,7 +160,7 @@ final class Factions extends Base {
   }
 
   boolean war(Location l) {
-    if (l.getWorld() == w.realm.main) return false;
+    if (l.getWorld() == w.realm.main || l.getWorld() == w.realm.crown) return false;
     int r = cfg("WARZONE_RADIUS." + dim(l.getWorld()));
     return Math.max(Math.abs(l.getBlockX()), Math.abs(l.getBlockZ())) <= r;
   }
@@ -353,38 +358,164 @@ final class Factions extends Base {
             + d.getString(k + "announcement", ""));
   }
 
+  private final Map<String, Long> deadlines = new HashMap<>();
+
+  static int chunkMin(int block) {
+    return Math.floorDiv(block, 16) * 16;
+  }
+
+  static boolean clearOfRoad(Box plot, Box road) {
+    if (!road.world.equals(plot.world)) return true;
+    long dx = Math.max(0L, Math.max((long) road.x - plot.X, (long) plot.x - road.X));
+    long dz = Math.max(0L, Math.max((long) road.z - plot.Z, (long) plot.z - road.Z));
+    return dx >= 100 || dz >= 100 || dx * dx + dz * dz >= 10000;
+  }
+
+  boolean isClaimTool(ItemStack item) {
+    String key = tag(item);
+    return key.startsWith("claim:") || key.startsWith("chunk:");
+  }
+
+  void clearTools(Player p) {
+    deadlines.remove(id(p));
+    var inv = p.getInventory();
+    for (int i = 0; i < inv.getSize(); i++) if (isClaimTool(inv.getItem(i))) inv.setItem(i, null);
+    if (isClaimTool(p.getItemOnCursor())) p.setItemOnCursor(null);
+  }
+
+  @EventHandler
+  void dropTool(PlayerDropItemEvent e) {
+    if (!isClaimTool(e.getItemDrop().getItemStack())) return;
+    e.getItemDrop().remove();
+    w.preview.discard(e.getPlayer());
+  }
+
+  @EventHandler
+  void protectTool(org.bukkit.event.player.PlayerInteractEntityEvent e) {
+    if (isClaimTool(e.getPlayer().getInventory().getItem(e.getHand()))) e.setCancelled(true);
+  }
+
+  @EventHandler
+  void protectStand(org.bukkit.event.player.PlayerArmorStandManipulateEvent e) {
+    if (isClaimTool(e.getPlayerItem())) e.setCancelled(true);
+  }
+
+  @EventHandler
+  void swapTool(org.bukkit.event.player.PlayerSwapHandItemsEvent e) {
+    if (isClaimTool(e.getOffHandItem())) e.setCancelled(true);
+  }
+
+  @EventHandler
+  void transferTool(InventoryClickEvent e) {
+    var p = e.getWhoClicked();
+    int slot = e.getHotbarButton();
+    if (!(isClaimTool(e.getCurrentItem())
+        || isClaimTool(e.getCursor())
+        || slot >= 0 && isClaimTool(p.getInventory().getItem(slot))
+        || e.getClick() == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND
+            && isClaimTool(p.getInventory().getItemInOffHand()))) return;
+    if (e.getView().getType() != InventoryType.CRAFTING
+        || e.getClickedInventory() != p.getInventory()
+        || e.getSlot() == 40
+        || e.getClick() == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND
+        || e.getClick().isCreativeAction()
+        || e.getAction().name().contains("BUNDLE")) e.setCancelled(true);
+  }
+
+  @EventHandler
+  void dragTool(InventoryDragEvent e) {
+    if (isClaimTool(e.getOldCursor())) e.setCancelled(true);
+  }
+
+  void finishClaim(Player p, String t, boolean chunk) {
+    try {
+      check(!w.social.locked(p) && !w.duels.playing(p), "Claiming unavailable.");
+      if (chunk) {
+        var at = p.getLocation();
+        Location start =
+            new Location(
+                at.getWorld(), chunkMin(at.getBlockX()), at.getBlockY(), chunkMin(at.getBlockZ()));
+        selections.put(id(p), new Location[] {start, start.clone().add(15, 0, 15)});
+      }
+      buy(p, t);
+    } finally {
+      w.preview.discard(p);
+    }
+  }
+
   void wand(Player p, String t) {
-    String k = t.isEmpty() ? "SELECTION_WAND" : "CLAIM_WAND";
-    say(
-        p,
-        "&fLeft-click &7the first corner, &fright-click &7the second."
-            + (t.isEmpty() ? "" : " &a/f claim confirm &7to buy."));
+    if (!t.isEmpty()) {
+      check(!w.social.locked(p) && !w.duels.playing(p), "Claiming unavailable.");
+      w.preview.discard(p);
+      var inv = p.getInventory();
+      String rule = "&8&m" + " ".repeat(56) + "&r";
+      direct(
+          p,
+          rule
+              + "\n&c&lClaim &7» &f/f claim chunk &7or right-click the Eye here."
+              + "\n&7Hoe &fLeft + right corners &7• &fShift-left to buy"
+              + "\n&7Stay &f100 blocks &7from the road • &f/f claim cancel\n"
+              + rule);
+      check(
+          Arrays.stream(inv.getStorageContents())
+                  .filter(i -> i == null || i.getType().isAir())
+                  .count()
+              >= 2,
+          "Free two slots or use /f claim chunk.");
+      deadlines.put(id(p), now() + 300);
+      inv.addItem(
+          mark(
+              named(
+                  Material.GOLDEN_HOE,
+                  w.getConfig().getString("CLAIM_WAND.NAME"),
+                  w.getConfig().getStringList("CLAIM_WAND.LORE").toArray(String[]::new)),
+              "claim:" + t),
+          mark(
+              named(
+                  Material.ENDER_EYE,
+                  "&cClaim chunk",
+                  "&7Right-click to buy the 16 × 16 chunk underfoot.",
+                  "&7At least 100 blocks from the road."),
+              "chunk:" + t));
+      return;
+    }
+    say(p, "Left and right click opposite corners.");
     give(
         p,
         mark(
             named(
                 Material.GOLDEN_HOE,
-                w.getConfig().getString(k + ".NAME"),
-                w.getConfig().getStringList(k + ".LORE").toArray(String[]::new)),
-            t.isEmpty() ? "select" : "claim:" + t));
+                w.getConfig().getString("SELECTION_WAND.NAME"),
+                w.getConfig().getStringList("SELECTION_WAND.LORE").toArray(String[]::new)),
+            "select"));
   }
 
   @EventHandler
   void select(PlayerInteractEvent e) {
     Player p = e.getPlayer();
     String tool = tag(e.getItem());
-    if (e.getHand() != EquipmentSlot.HAND || !tool.equals("select") && !tool.startsWith("claim:"))
-      return;
+    if (!tool.equals("select") && !tool.startsWith("claim:") && !tool.startsWith("chunk:")) return;
     e.setCancelled(true);
+    if (e.getHand() != EquipmentSlot.HAND) return;
+    if (w.social.locked(p)) return;
     boolean left = e.getAction().name().startsWith("LEFT");
     try {
+      if (!tool.equals("select") && !deadlines.containsKey(id(p))) {
+        w.preview.discard(p);
+        return;
+      }
+      if (tool.startsWith("chunk:")) {
+        if (e.getAction().name().startsWith("RIGHT")) finishClaim(p, tool.substring(6), true);
+        return;
+      }
       if (p.isSneaking() && left && tool.startsWith("claim:")) {
-        buy(p, tool.substring(6));
+        finishClaim(p, tool.substring(6), false);
         return;
       }
       if (!e.hasBlock()) {
         if (!left) {
-          w.preview.discard(p);
+          w.preview.clear(p);
+          selections.remove(id(p));
           say(p, "Selection cleared.");
         }
         return;
@@ -425,7 +556,22 @@ final class Factions extends Base {
     String opt = "FACTION_CLAIM.";
     boolean sys = system(t);
     boolean connected = d.getStringList(k + "claims").isEmpty();
+    if (w.realm.crown != null && b.world.equals(w.realm.main.getName())) {
+      boolean oldLand = false, here = false;
+      for (var entry : claims.entrySet())
+        if (t.equals(entry.getValue())) {
+          oldLand |= entry.getKey().world.equals(w.realm.crown.getName());
+          here |= entry.getKey().world.equals(b.world);
+        }
+      connected |= oldLand && !here;
+    }
     for (var e : claims.entrySet()) {
+      if (!sys
+          && (e.getValue().equals("crown_road")
+              || system(e.getValue()) && e.getValue().contains("road")))
+        check(
+            clearOfRoad(b, e.getKey()),
+            "The entire claim must be at least 100 blocks from the road.");
       boolean own = t.equals(e.getValue());
       int gap =
           sys || own || on(opt + "CLAIM_BUFFER_IGNORE_ROADS") && e.getValue().contains("road")
@@ -444,6 +590,7 @@ final class Factions extends Base {
       int r = cfg("WARZONE_RADIUS." + dim(b.center().getWorld()));
       check(
           (b.center().getWorld() == w.realm.main
+                  || b.center().getWorld() == w.realm.crown
                   || !b.overlaps(new Box(b.world, -r, 0, -r, r, 0, r), 0))
               && !border(selections.get(id(p))[0])
               && !border(selections.get(id(p))[1]),
@@ -460,7 +607,6 @@ final class Factions extends Base {
     }
     list(k + "claims", b.encode(), true);
     index();
-    w.preview.discard(p);
     say(p, "Claim purchased for " + display(t) + ".");
   }
 
@@ -552,7 +698,7 @@ final class Factions extends Base {
             + "&7/f leave  •  kick  •  leader  •  promote  •  demote\n"
             + "&7/f uninvite  •  open  •  rename  •  disband",
         "&bTerritory and banking\n"
-            + "&7/f claim  •  unclaim  •  unclaimall  •  map\n"
+            + "&7/f claim [chunk]  •  unclaim  •  unclaimall  •  map\n"
             + "&7/f sethome  •  home  •  stuck  •  deposit  •  withdraw\n"
             + "&7/f lives  •  livesdeposit  •  liveswithdraw  •  livesrevive",
         "&bDiplomacy\n"
@@ -691,6 +837,12 @@ final class Factions extends Base {
         throw new Denied("No safe exit found.");
       }
     }
+    if (op.equals("claim") && x.equalsIgnoreCase("cancel")) {
+      w.preview.discard(p);
+      say(p, "Claim cancelled.");
+      return true;
+    }
+    if (op.equals("claim") && (t.isEmpty() || rank(p) < 2)) w.preview.discard(p);
     check(!t.isEmpty(), "Join or create a faction first.");
     int r = rank(p);
     boolean frozen = left(k + "freeze") > 0;
@@ -733,8 +885,12 @@ final class Factions extends Base {
         check(r >= 2, "Captain required.");
         switch (op) {
           case "claim" -> {
-            if (x.equals("confirm")) buy(p, t);
-            else wand(p, t);
+            switch (low(x)) {
+              case "chunk" -> finishClaim(p, t, true);
+              case "confirm" -> finishClaim(p, t, false);
+              case "" -> wand(p, t);
+              default -> throw new Denied("Use /f claim [chunk|confirm|cancel].");
+            }
           }
           case "invite", "uninvite", "deinvite" -> {
             String target = find(x);
@@ -821,6 +977,12 @@ final class Factions extends Base {
 
   @Override
   void tick() {
+    if (!deadlines.isEmpty())
+      for (Player p : Bukkit.getOnlinePlayers())
+        if (deadlines.getOrDefault(id(p), Long.MAX_VALUE) <= now()) {
+          w.preview.discard(p);
+          say(p, "Claim expired. Use /f claim to start again.");
+        }
     if (++seconds % 60 == 0)
       for (String t : keys("teams"))
         if (!system(t) && left(f(t) + "freeze") == 0) {

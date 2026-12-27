@@ -51,11 +51,30 @@ final class Rewards extends Base {
       String[] parts = line.toString().trim().split(" +");
       check(parts.length == 3, "Use ITEM quantity weight.");
       if (parts[0].startsWith("@")) {
-        Items.slot(parts[0].substring(1));
+        Items.slot(basePart(parts[0].substring(1)));
         num(parts[1], 1, 1);
       } else num(parts[1], 1, mat(parts[0]).getMaxStackSize());
       num(parts[2], 1, 100000);
     }
+  }
+
+  static String basePart(String token) {
+    if (!token.startsWith("ELITE_")) return token;
+    String part = token.substring(6);
+    check(part.equals("BOW") || Items.ARMOR.contains(part), "Choose elite armor or bow.");
+    return part;
+  }
+
+  ItemStack prizePart(String token) {
+    String part = basePart(token);
+    ItemStack item = w.items.part(part);
+    if (!part.equals(token)) {
+      if (part.equals("BOW")) {
+        item.addUnsafeEnchantment(Items.ench("power"), 4);
+        item.addUnsafeEnchantment(Items.ench("flame"), 1);
+      } else item.addUnsafeEnchantment(Items.ench("protection"), 3);
+    }
+    return item;
   }
 
   static boolean crateBlock(Material m) {
@@ -95,7 +114,7 @@ final class Rewards extends Base {
       String[] a = line.trim().split(" +");
       ItemStack item =
           a[0].startsWith("@")
-              ? w.items.part(a[0].substring(1))
+              ? prizePart(a[0].substring(1))
               : new ItemStack(mat(a[0]), Integer.parseInt(a[1]));
       out.add(new Prize(item, Integer.parseInt(a[2])));
     }
@@ -180,7 +199,7 @@ final class Rewards extends Base {
     if (pool.size() > (page + 1) * 18)
       m.button(24, Material.ARROW, "Next", () -> preview(p, n, page + 1));
 
-    m.show(p);
+    m.navigate(p, "crate:" + n, () -> preview(p, n, page));
   }
 
   void menu(Player p, boolean manage) {
@@ -280,7 +299,7 @@ final class Rewards extends Base {
           "Envoy settings",
           () -> w.panel.browse(p, "config", "ENVOY", 0, () -> menu(p, true)));
     }
-    m.show(p);
+    m.navigate(p, "crates", () -> menu(p, manage, page));
   }
 
   void info(CommandSender s) {

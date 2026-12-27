@@ -22,12 +22,12 @@ final class Vale extends ChunkGenerator {
             Math.max(Math.abs(x), Math.abs(z)) - R,
             Math.max(Math.abs(x) - 6, Math.max(-z, z - ROAD)));
     double fade = Math.clamp(d / 52d, 0., 1.);
-    return Y + (int) Math.round((hill + landform(x, z)) * fade * fade * (3 - 2 * fade));
+    return Y + (int) Math.round((hill * .72 + .62 * landform(x, z)) * fade * fade * (3 - 2 * fade));
   }
 
   @Override
   public Location getFixedSpawnLocation(World w, Random random) {
-    return new Location(w, .5, Y + 1, -3.5);
+    return new Location(w, .5, Y + 1, 3.5, 180, 0);
   }
 
   @Override
@@ -81,7 +81,7 @@ final class Vale extends ChunkGenerator {
       for (int j = 0; j < 16; j++) {
         int x = cx * 16 + i, z = cz * 16 + j, h = height(x, z);
         boolean wild = Math.max(Math.abs(x), Math.abs(z)) > R + 4;
-        boolean rock = wild && (h > Y + 15 || h < Y - 10) && rand.nextInt(5) != 0;
+        boolean rock = wild && h > Y + 15 && Math.sin(.24 * x) + Math.cos(.22 * z) > 1.4;
         int soil = rock ? 0 : 3 + rand.nextInt(3);
         data.setRegion(i, Math.max(0, min + 1), j, i + 1, h - soil, j + 1, STONE);
         if (min < 0) {
@@ -108,7 +108,7 @@ final class Vale extends ChunkGenerator {
                     Math.floorMod(
                         Math.floorDiv(x, 20) + Math.floorDiv(z, 17) * 3 + rand.nextInt(2),
                         BLOOMS.length)]);
-          else if (roll < .22 + patch * .055) data.setBlock(i, h + 1, j, SHORT_GRASS);
+          else if (roll < .14 + patch * .036) data.setBlock(i, h + 1, j, SHORT_GRASS);
         }
         if (wild) {
           for (int level : new int[] {34, 6, -29}) {

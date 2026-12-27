@@ -17,6 +17,50 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class WardenTest {
   @Test
+  void navigationKeepsOnlyAncestors() {
+    var root = new Panel.Route("shop", () -> {}, null);
+    var parts = root.next("parts", () -> {});
+    var supplies = parts.next("supplies", () -> {});
+    assertNull(root.parent());
+    assertSame(parts, supplies.parent());
+    assertSame(root, supplies.next("parts", () -> {}).parent());
+    assertSame(root, parts.next("parts", () -> {}).parent());
+    assertNull(parts.next("shop", () -> {}).parent());
+  }
+
+  @Test
+  void eliteDropsFollowPoolUpgrade() throws Exception {
+    var config = file("config");
+    var old = file("stock-v5").getConfigurationSection("config");
+    var user = new YamlConfiguration();
+    Warden.leaves(old).forEach(user::set);
+    user.set("CRATES.TYPES.rare.REWARDS", List.of("@SWORD 1 4"));
+    assertTrue(Warden.upgrade("config", user, config, old));
+    assertEquals(List.of("@SWORD 1 4"), user.getStringList("CRATES.TYPES.rare.REWARDS"));
+    for (String token : List.of("HELMET", "CHEST", "LEGS", "BOOTS", "BOW")) {
+      assertEquals(token, Rewards.basePart("ELITE_" + token));
+      assertTrue(
+          user.getStringList("CRATES.TYPES.royal.REWARDS").stream()
+              .anyMatch(a -> a.startsWith("@ELITE_" + token + " ")));
+    }
+    assertThrows(Denied.class, () -> Rewards.basePart("ELITE_HEAL"));
+  }
+
+  @Test
+  void havenHasGentleSlopes() {
+    int max = 0;
+    for (int x = -768; x < 768; x += 3)
+      for (int z = -768; z < 768; z += 3) {
+        int y = Vale.height(x, z);
+        max = Math.max(max, Math.abs(y - Vale.height(x + 1, z)));
+        max = Math.max(max, Math.abs(y - Vale.height(x, z + 1)));
+      }
+    assertTrue(max <= 1, "Largest rise " + max);
+    assertTrue(Vale.height(145, 165) > 88);
+    assertTrue(Vale.height(530, 192) < 70);
+  }
+
+  @Test
   void countdownSpiral() {
     assertEquals(.12, Combat.height(0), .0001);
     assertEquals(1.84, Combat.height(20), .0001);
@@ -228,6 +272,60 @@ class WardenTest {
   @ValueSource(strings = {"1..2", "team.path", "/admin", "*", "", "a b"})
   void noNestedPaths(String n) {
     assertThrows(Denied.class, () -> name(n));
+  }
+
+  @Test
+  void claimBufferUsesNearestBlockEvenAcrossNegativeCoordinates() {
+    var road = new Box("haven", -4, 0, 73, 4, 0, 1500);
+    assertTrue(Factions.clearOfRoad(new Box("haven", 104, 0, 90, 120, 0, 105), road));
+    assertFalse(Factions.clearOfRoad(new Box("haven", 103, 0, 90, 120, 0, 105), road));
+    assertFalse(Factions.clearOfRoad(new Box("haven", -130, 0, 73, -103, 0, 88), road));
+    assertTrue(Factions.clearOfRoad(new Box("haven", 64, 0, 1580, 82, 0, 1599), road));
+    assertFalse(Factions.clearOfRoad(new Box("haven", 64, 0, 1579, 82, 0, 1599), road));
+    assertTrue(Factions.clearOfRoad(new Box("end", -2, 0, 73, 2, 0, 90), road));
+    assertEquals(-16, Factions.chunkMin(-1));
+    assertEquals(-32, Factions.chunkMin(-17));
+    assertEquals(-16, Factions.chunkMin(-16));
+    assertEquals(16, Factions.chunkMin(31));
+  }
+
+  @Test
+  void shopCapsAndPrices() throws Exception {
+    var config = file("config");
+    var categories = keys(config, "FACTION_SHOP.BUY");
+    assertEquals(12, categories.size());
+    int count = 0;
+    for (String category : categories) {
+      String root = "FACTION_SHOP.BUY." + category;
+      var goods = keys(config, root);
+      assertTrue(goods.size() <= 36);
+      for (String kind : goods) {
+        org.bukkit.Material.valueOf(kind);
+        int price = config.getInt(root + "." + kind);
+        assertTrue(price > config.getInt("FACTION_SHOP.SELL." + kind), kind);
+        assertEquals(price * 64, Market.total(price, 64, 64));
+        count++;
+      }
+    }
+    assertEquals(244, count);
+    assertThrows(Denied.class, () -> Market.total(1, 2, 1));
+    assertThrows(Denied.class, () -> Market.total(5, 0, 64));
+    assertThrows(Denied.class, () -> Market.total(-1, 32, 64));
+    assertThrows(Denied.class, () -> Market.total(Integer.MAX_VALUE, 64, 64));
+  }
+
+  @Test
+  void staffEntryAndBardMaterials() throws Exception {
+    assertTrue(file("plugin").getStringList("commands.staffmode.aliases").contains("staff"));
+    var c = file("classes");
+    var config = file("config");
+    for (String path : List.of("BARD_CLASS.CLICKABLE_ITEMS", "BARD_CLASS.HOLDABLE_ITEMS")) {
+      for (String effect : keys(c, path)) {
+        String kind = c.getString(path + "." + effect + ".MATERIAL");
+        assertTrue(config.getInt("FACTION_SHOP.SUPPLIES." + kind) > 0, kind);
+        assertTrue(config.getInt("FACTION_SHOP.BUY.RESOURCES." + kind) > 0, kind);
+      }
+    }
   }
 
   @Test

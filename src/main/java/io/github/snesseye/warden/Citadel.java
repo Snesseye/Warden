@@ -57,6 +57,9 @@ final class Citadel {
             || Math.abs(b - 42) <= 3
             || a < 30 && b < 25) ground = rng.nextInt(7) == 0 ? POLISHED_ANDESITE : STONE_BRICKS;
         if ((a == 4 || b == 4 || Math.abs(a - b) == 4) && edge >= 12) ground = DEEPSLATE_TILES;
+        if (Math.abs(x) <= 4 && z > 12) ground = Road.tile(x, z, 0);
+        if (ground == STONE_BRICKS && edge < 63)
+          ground = rng.nextInt(8) < 3 ? CUT_SANDSTONE : SMOOTH_SANDSTONE;
         if (r <= 145) ground = SMOOTH_SANDSTONE;
         if (r < 170 && r > 132 || r < 62 && r > 46) ground = POLISHED_BLACKSTONE_BRICKS;
         if (r <= 148 && (a == b || a == 0 || b == 0 || a + b == 10)) ground = CUT_COPPER;
@@ -90,22 +93,25 @@ final class Citadel {
       }
       tower(sign * 62, 62, 6, 26);
       tower(sign * 62, -62, 6, 26);
-      tower(sign * 15, -48, 5, 27);
+      lagoon(sign);
       for (int n : new int[] {-1, 1}) {
         for (int i = 14; i < 61; i += 10) {
-          lamp(w, sign * 5, n * i);
+          if (n > 0 || i > 44) lamp(w, sign * 5, n * i);
           lamp(w, sign * i, n * 5);
         }
         for (int[] loc :
             new int[][] {{32, 10}, {12, 32}, {55, 17}, {35, 55}, {57, 34}, {24, 58}, {48, 29}})
-          realm.pine(loc[0] * sign, loc[1] * n, 10 + rng.nextInt(8));
+          if (loc[0] == 32 || loc[0] == 12 && n > 0 || loc[0] == 24)
+            palm(loc[0] * sign, loc[1] * n, sign);
+          else if (loc[0] != 48 && loc[0] != 12)
+            realm.pine(loc[0] * sign, loc[1] * n, 10 + rng.nextInt(8));
         fountain(sign * 34, n * 34);
         house(sign * 51, n * 12, sign == n);
         house(sign * 51, n * 49, sign != n);
         house(sign * 31, n * 49, sign == n);
         for (int k = 0; k < 4; k++) {
           int x = sign * (30 + k * 4), z = n * (20 + k % 2 * 4);
-          if (sign < 0 && n > 0) continue;
+          if (sign < 0 && n > 0 || x * sign >= 38) continue;
           post(x, 1, 2, z, FLOWERING_AZALEA_LEAVES);
         }
       }
@@ -114,14 +120,14 @@ final class Citadel {
     for (int s : new int[] {-1, 1}) {
       for (int i = 0; i < 3; i++) {
         int x = s * (6 + i), h = 19 - i * 2;
-        post(x, 1, h, 25, i == 1 ? STRIPPED_WARPED_STEM : QUARTZ_PILLAR);
+        post(x, 1, h, 25, i == 1 ? STRIPPED_DARK_OAK_LOG : QUARTZ_PILLAR);
         for (int y : new int[] {1, 3, h - 2, h})
           p(x, y, 25, y == h ? GOLD_BLOCK : CHISELED_QUARTZ_BLOCK);
         post(x, h + 1, h + 3, 25, END_ROD);
       }
       for (int i = 0; i <= 6; i++) {
         int y = 22 - i * i / 6;
-        post(s * i, y - 1, y, 25, OXIDIZED_CUT_COPPER);
+        post(s * i, y - 1, y, 25, WAXED_CUT_COPPER);
         p(s * i, y + 1, 25, GOLD_BLOCK);
       }
     }
@@ -131,36 +137,289 @@ final class Citadel {
         if (r >= 26 && r <= 35) p(i, 13 + j, 25, i * j == 0 ? SEA_LANTERN : GOLD_BLOCK);
       }
     crystal(0, 13, 25, 4);
-    for (int x = -12; x <= 12; x++) {
-      int a = Math.abs(x);
-      for (int y = 1; y <= 17; y++) {
-        if (a <= 4 && y <= 11 - a * a / 4) continue;
-        p(
-            x,
-            y,
-            -48,
-            y == 17 || y == 4
-                ? POLISHED_DEEPSLATE
-                : a % 4 == 0
-                    ? QUARTZ_PILLAR
-                    : a % 4 == 2 && y > 5 && y < 14 ? CYAN_STAINED_GLASS : masonry());
-        if (a % 4 == 2 && y > 5 && y < 14) p(x, y, -49, SEA_LANTERN);
-      }
-      if (a % 2 == 0) p(x, 18, -48, STONE_BRICKS);
-      if (a <= 7) post(x, 18, 26 - a, -48, a == 0 ? GOLD_BLOCK : OXIDIZED_CUT_COPPER);
-    }
-    crystal(0, 17, -46, 3);
-    for (int x : new int[] {-5, 5})
-      for (int y = 8; y <= 15; y++) p(x, y, -47, y == 12 ? GOLD_BLOCK : CYAN_WOOL);
+    palace();
+    market();
+    shrine();
     label(
         w,
         0,
         4,
-        7,
-        "&6&lTHE CROWN\n&f←  Crystal Mine     Duels  →\n&7Behind you • Market, Alchemist & End");
+        8,
+        "&6&lHAVEN\n&f←  Crystal Mine     Duels  →\n&7South Road • PvP beyond the gate");
     label(w, 0, 4, 64, "&6&lSOUTH ROAD\n&cLeaving safety • PvP ahead");
-    label(w, 0, 4, -10, "&d&lNORTH COURT\n&f←  Market     The Reach  →");
+    label(w, 0, 3.8, -6, "&6&lHAVEN\n&f←  Market       The Reach  →");
     cave();
+  }
+
+  // Three receding roof lines leave the vault open to the square and frame the north exit.
+  void palace() {
+    for (int s : new int[] {-1, 1}) {
+      tower(12 * s, -30, 3, 21);
+      tower(13 * s, -43, 4, 29);
+      for (int z = -44; z <= -27; z += 4) {
+        post(s * 10, 1, 25, z, QUARTZ_PILLAR);
+        post(s * 11, 1, 15, z, STRIPPED_DARK_OAK_LOG);
+      }
+    }
+    for (int x = -10; x <= 10; x++)
+      for (int z = -46; z <= -26; z++) {
+        int a = Math.abs(x);
+        if (a != 10 && z != -46 && z != -26) continue;
+        int span = a == 10 ? Math.abs(z + 46) : a;
+        for (int y = 1; y <= 28; y++) {
+          if (a <= 4 && y <= 11 - a * a / 4) continue;
+          int tier = (y - 1) % 9;
+          boolean pilaster = span % 4 == 2;
+          boolean window = tier >= 2 && tier <= 6 && span % 4 == 0;
+          Material m =
+              tier == 8
+                  ? DARK_OAK_LOG
+                  : tier == 0
+                      ? CHISELED_SANDSTONE
+                      : pilaster
+                          ? QUARTZ_PILLAR
+                          : window
+                              ? (tier == 6 ? OCHRE_FROGLIGHT : ORANGE_STAINED_GLASS)
+                              : SMOOTH_SANDSTONE;
+          p(x, y, z, m);
+          if (z == -26 && (pilaster || tier == 8)) {
+            p(
+                x,
+                y,
+                z + 1,
+                tier == 8
+                    ? DARK_OAK_PLANKS
+                    : tier == 0 || tier == 7 ? WAXED_CUT_COPPER : STRIPPED_SPRUCE_LOG);
+          }
+          if (window && z == -26) p(x, y, z - 1, OCHRE_FROGLIGHT);
+        }
+      }
+    roof(0, -36, 28, 12, 12, WAXED_CUT_COPPER_STAIRS);
+    for (int s : new int[] {-1, 1}) {
+      for (int j = 0; j <= 5; j++) {
+        post(s * 5, 30, 34, -42 + j * 3, STRIPPED_DARK_OAK_LOG);
+      }
+      post(0, 40, 44, -36 + s * 11, DARK_OAK_FENCE);
+      p(0, 45, -36 + s * 11, GOLD_BLOCK);
+    }
+    for (int x = -9; x <= 9; x++)
+      for (int z = -25; z <= -9; z++) {
+        int a = Math.abs(x);
+        p(
+            x,
+            0,
+            z,
+            a <= 2
+                ? RED_NETHER_BRICKS
+                : a == 3 || z == -10 || z == -24
+                    ? WAXED_CUT_COPPER
+                    : (x + z) % 2 == 0 ? SMOOTH_QUARTZ : CALCITE);
+        if ((a == 9 && (z + 25) % 4 == 0) || (a == 4 && z == -9)) {
+          post(x, 1, 10, z, QUARTZ_PILLAR);
+          for (int y : new int[] {1, 2, 8, 10})
+            p(x, y, z, y == 8 ? GOLD_BLOCK : CHISELED_SANDSTONE);
+          if (a == 9) p(x - Integer.signum(x), 6, z, OCHRE_FROGLIGHT);
+        }
+        if (a == 9 || z == -9) p(x, 10, z, DARK_OAK_LOG);
+        if (z == -9) {
+          int bottom = a <= 4 ? 10 - a * a / 5 : 8;
+          post(x, bottom, 11, z, a == 4 || a == 9 ? STRIPPED_SPRUCE_LOG : SMOOTH_SANDSTONE);
+          post(
+              x,
+              12,
+              20 - a,
+              z,
+              a == 0 || a == 5 ? DARK_OAK_LOG : a < 3 ? YELLOW_STAINED_GLASS : SMOOTH_SANDSTONE);
+          if (a <= 2) p(x, 14, z - 1, OCHRE_FROGLIGHT);
+        }
+      }
+    roof(0, -17, 10, 11, 9, WAXED_CUT_COPPER_STAIRS);
+    for (int x : new int[] {-7, 7})
+      for (int z : new int[] {-12, -19}) {
+        int sign = Integer.signum(x);
+        p(x + sign, 1, z, CHISELED_QUARTZ_BLOCK);
+        post(x + sign, 2, 4, z, GILDED_BLACKSTONE);
+        p(x + sign, 5, z, OCHRE_FROGLIGHT);
+      }
+    for (int z : new int[] {-14, -21}) {
+      post(0, 10, 20, z, DARK_OAK_FENCE);
+      for (int j = -2; j <= 2; j++) {
+        p(j, 10, z, DARK_OAK_FENCE);
+        p(0, 10, z + j, DARK_OAK_FENCE);
+        if (Math.abs(j) == 2) {
+          p(j, 9, z, LANTERN);
+          p(0, 9, z + j, LANTERN);
+        }
+      }
+      p(0, 9, z, OCHRE_FROGLIGHT);
+    }
+    for (int i = -3; i <= 3; i++)
+      for (int j = -3; j <= 3; j++) {
+        int d = Math.abs(i) + Math.abs(j);
+        if (d == 3 || d == 0) p(i, 15 + j, -8, d == 0 ? SEA_LANTERN : GOLD_BLOCK);
+      }
+    label(w, 0, 6, -8, "&6&lROYAL VAULT\n&fFive crates  •  /buy");
+  }
+
+  void roof(int cx, int cz, int eave, int width, int depth, Material tile) {
+    for (int x = -width; x <= width; x++)
+      for (int z = -depth; z <= depth; z++) {
+        int a = Math.abs(x), b = Math.abs(z), y = eave + width - a;
+        boolean rib = b == depth || b == depth - 1 || z == 0 || b == depth / 2;
+        if (a == 0) {
+          p(cx, y, cz + z, DARK_OAK_PLANKS);
+          p(cx, y + 1, cz + z, rib ? GOLD_BLOCK : DARK_OAK_SLAB);
+        } else
+          stair(
+              cx + x,
+              y,
+              cz + z,
+              rib ? DARK_OAK_STAIRS : tile,
+              x < 0 ? BlockFace.EAST : BlockFace.WEST);
+        if (a == width || b == depth)
+          p(cx + x, y - 1, cz + z, a == width && b % 4 == 0 ? OCHRE_FROGLIGHT : DARK_OAK_LOG);
+        if (a > 0 && a < width && b == depth - 1)
+          p(cx + x, y - 1, cz + z, rib ? STRIPPED_DARK_OAK_LOG : OAK_PLANKS);
+      }
+  }
+
+  void market() {
+    // The forge, pantry and apothecary share a timber arcade, with individual shopfronts.
+    for (int x = -27; x <= -10; x++)
+      for (int z = -22; z <= -14; z++) {
+        p(x, 0, z, z == -14 ? DARK_OAK_PLANKS : SPRUCE_PLANKS);
+        if (z == -22 || x == -27) {
+          post(x, 1, 7, z, x % 3 == 0 ? DARK_OAK_LOG : SMOOTH_SANDSTONE);
+          if (x % 3 != 0) post(x, 3, 4, z, ORANGE_STAINED_GLASS);
+        }
+        if (z == -14 || z == -22) p(x, 7, z, DARK_OAK_LOG);
+      }
+    for (int x : new int[] {-27, -20, -15, -10}) {
+      post(x, 1, 7, -14, STRIPPED_DARK_OAK_LOG);
+      p(x, 1, -14, CHISELED_SANDSTONE);
+      p(x, 5, -14, OCHRE_FROGLIGHT);
+      p(x, 6, -14, WAXED_CUT_COPPER);
+    }
+    for (int x = -28; x <= -10; x++)
+      for (int dz = -6; dz <= 6; dz++) {
+        int y = 13 - Math.abs(dz);
+        if (dz == 0) p(x, y, -18, DARK_OAK_LOG);
+        else
+          stair(
+              x,
+              y,
+              -18 + dz,
+              (x + 28) % 6 == 0 ? DARK_OAK_STAIRS : WAXED_CUT_COPPER_STAIRS,
+              dz < 0 ? BlockFace.SOUTH : BlockFace.NORTH);
+      }
+    for (int x = -26; x <= -11; x++) {
+      Material color = x < -20 ? RED_WOOL : x < -15 ? LIME_WOOL : PURPLE_WOOL;
+      for (int i = 0; i < 3; i++) p(x, 6 - i / 2, -14 + i, x % 2 == 0 ? WHITE_WOOL : color);
+    }
+    for (int x = -25; x <= -21; x++) {
+      post(x, 1, 5, -21, DEEPSLATE_BRICKS);
+      if (Math.abs(x + 23) <= 1) {
+        p(x, 2, -20, BLAST_FURNACE);
+        p(x, 3, -20, SHROOMLIGHT);
+      }
+      p(x, 1, -20, POLISHED_BLACKSTONE_BRICKS);
+    }
+    post(-25, 5, 15, -20, BRICKS);
+    p(-25, 16, -20, BRICK_SLAB);
+    p(-25, 1, -16, ANVIL);
+    p(-21, 1, -16, SMITHING_TABLE);
+    for (int i = 0; i < 4; i++) {
+      p(-19 + i, 1, -20, OAK_PLANKS);
+      p(-19 + i, 2, -20, i % 2 == 0 ? MELON : PUMPKIN);
+      p(-19 + i, 3, -20, HAY_BLOCK);
+    }
+    for (int x = -14; x <= -11; x++) {
+      post(x, 1, 4, -21, BOOKSHELF);
+      p(x, 1, -19, STRIPPED_DARK_OAK_LOG);
+      p(x, 2, -19, x == -12 ? BREWING_STAND : AMETHYST_BLOCK);
+    }
+    p(-11, 1, -16, CAULDRON);
+    label(w, -23, 3.8, -17, "&6&lOUTFITTER\n&fWeapons & armor");
+    label(w, -17, 3.8, -17, "&a&lPROVISIONS\n&fSupplies & healing");
+  }
+
+  void shrine() {
+    for (int a = -7; a <= 7; a++)
+      for (int b = -7; b <= 7; b++) {
+        double r = Math.hypot(a, b);
+        if (r <= 7.5)
+          p(
+              20 + a,
+              0,
+              -17 + b,
+              r < 5 ? POLISHED_BLACKSTONE_BRICKS : r < 6 ? PURPUR_BLOCK : END_STONE_BRICKS);
+        if (r > 6.5 && r <= 7.5) post(20 + a, 9, 10, -17 + b, CHISELED_POLISHED_BLACKSTONE);
+        if (r <= 7.5 && r >= 6.5 && Math.abs(a * b) >= 9 && Math.abs(a) == Math.abs(b)) {
+          post(20 + a, 1, 13, -17 + b, OBSIDIAN);
+          for (int y : new int[] {2, 7, 10, 12})
+            p(20 + a, y, -17 + b, y == 7 ? PEARLESCENT_FROGLIGHT : CRYING_OBSIDIAN);
+          p(20 + a, 14, -17 + b, END_ROD);
+        }
+        int band = (int) Math.floor(r);
+        if (band >= 2 && band <= 7)
+          p(20 + a, 17 - band, -17 + b, band % 2 == 0 ? PURPUR_PILLAR : POLISHED_BLACKSTONE_BRICKS);
+      }
+    crystal(20, 10, -17, 5);
+    for (int x : new int[] {14, 26})
+      for (int z : new int[] {-17, -14, -20}) {
+        post(x, 1, 2, z, END_STONE_BRICKS);
+        p(x, 3, z, AMETHYST_BLOCK);
+        p(x, 4, z, END_ROD);
+      }
+  }
+
+  void lagoon(int side) {
+    int cx = side * 48;
+    for (int i = -10; i <= 10; i++)
+      for (int j = -13; j <= 13; j++) {
+        double r = Math.hypot(i, j * .76);
+        if (r > 10) continue;
+        int x = cx + i, z = side * 28 + j;
+        post(x, 1, 4, z, AIR);
+        p(x, 0, z, r > 9 ? SMOOTH_SANDSTONE : WATER);
+        p(x, -1, z, r > 9 ? SANDSTONE : (i * i + j * j) % 19 == 0 ? SEA_LANTERN : PRISMARINE);
+        if (Math.abs(j) <= 1) {
+          p(x, 0, z, OAK_PLANKS);
+          if (Math.abs(j) == 1 && i % 4 == 0) {
+            p(x, 1, z, DARK_OAK_FENCE);
+            p(x, 2, z, LANTERN);
+          }
+        }
+      }
+    int z = side * 28 + 6;
+    for (int i = -5; i <= 5; i++) {
+      int size = Math.abs(i) > 3 ? 0 : 1;
+      for (int j = -size; j <= size; j++) p(cx + i, 1, z + j, DARK_OAK_PLANKS);
+      if (size == 0) p(cx + i, 2, z, SPRUCE_SLAB);
+    }
+    post(cx, 2, 12, z, STRIPPED_SPRUCE_LOG);
+    for (int y = 3; y <= 10; y++)
+      for (int i = 1; i <= (11 - y) * .57 + 1; i++)
+        p(cx - i, y, z + (y < 5 || y > 8 ? 0 : 1), y == 5 ? ORANGE_WOOL : WHITE_WOOL);
+    for (int y = 3; y < 9; y++) for (int i = 1; i <= (9 - y) * .5; i++) p(cx + i, y, z, WHITE_WOOL);
+    p(cx + 1, 12, z, RED_WOOL);
+    p(cx + 2, 12, z, RED_WOOL);
+  }
+
+  void palm(int x, int z, int sign) {
+    for (int k = 1; k <= 10; k++) p(x + k / 5 * sign, k, z, JUNGLE_LOG);
+    int tip = x + sign * 2;
+    var leaves = (org.bukkit.block.data.type.Leaves) JUNGLE_LEAVES.createBlockData();
+    leaves.setPersistent(true);
+    for (int ray = 0; ray < 8; ray++)
+      for (int i = 0; i <= 5; i++) {
+        double theta = ray * Math.PI / 4;
+        int a = (int) Math.round(Math.cos(theta) * i), b = (int) Math.round(Math.sin(theta) * i);
+        int y = 11 + i / 2 - i * i / 6;
+        block(w, tip + a, y, z + b).setBlockData(leaves, false);
+        if (i > 0 && i < 5) block(w, tip + a, y - 1, z + b).setBlockData(leaves, false);
+      }
+    p(tip, 11, z, JUNGLE_LOG);
   }
 
   void crystal(int x, int y, int z, int size) {
@@ -213,7 +472,7 @@ final class Citadel {
               z + j,
               y == 0 || y == radius
                   ? CUT_COPPER
-                  : i == 0 || j == 0 ? WARPED_PLANKS : OXIDIZED_CUT_COPPER);
+                  : i == 0 || j == 0 ? DARK_OAK_PLANKS : WAXED_CUT_COPPER);
         }
     }
     int tip = height + radius * 3 + 2;
@@ -222,7 +481,7 @@ final class Citadel {
     for (int i = 1; i <= 5; i++)
       for (int j = 0; j < 3; j++)
         if (i < 5 || j != 1)
-          p(x + i, tip + 2 + j - i / 4, z, i == 2 && j == 1 ? GOLD_BLOCK : CYAN_WOOL);
+          p(x + i, tip + 2 + j - i / 4, z, i == 2 && j == 1 ? GOLD_BLOCK : RED_WOOL);
   }
 
   void fountain(int x, int z) {
@@ -273,7 +532,7 @@ final class Citadel {
               x + i,
               14 - a,
               z + j,
-              b == 5 ? DARK_OAK_STAIRS : teal ? WARPED_STAIRS : DEEPSLATE_TILE_STAIRS,
+              b == 5 ? DARK_OAK_STAIRS : teal ? WAXED_CUT_COPPER_STAIRS : DARK_OAK_STAIRS,
               i < 0 ? BlockFace.EAST : BlockFace.WEST);
       }
     post(x + 3, 10, 14, z + 1, BRICKS);

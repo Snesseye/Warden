@@ -44,7 +44,12 @@ record Grove(ChunkData data, int originX, int originZ) {
               (a * a + b * b) / Math.pow(radius + .4, 2) + (c * c) / Math.pow(depth + .55, 2);
           if (shape > 1.0 + r.nextDouble() * .24) continue;
           int i = x + a - originX, j = z + b - originZ;
-          if (i < 0 || i > 15 || j < 0 || j > 15 || !data.getType(i, y + c, j).isAir()) continue;
+          if (i < 0
+              || i > 15
+              || j < 0
+              || j > 15
+              || y + c <= Vale.height(x + a, z + b) + 2
+              || !data.getType(i, y + c, j).isAir()) continue;
           leaves.setDistance(Math.clamp(Math.abs(a) + Math.abs(b) + Math.abs(c), 1, 6));
           data.setBlock(i, y + c, j, leaves);
         }
@@ -64,7 +69,7 @@ record Grove(ChunkData data, int originX, int originZ) {
     var wood = cherry ? CHERRY_LOG : birch ? BIRCH_LOG : old ? DARK_OAK_LOG : OAK_LOG;
     var foliage =
         cherry ? CHERRY_LEAVES : birch ? BIRCH_LEAVES : old ? DARK_OAK_LEAVES : OAK_LEAVES;
-    int h = old ? r.nextInt(9, 13) : birch ? r.nextInt(6, 11) : r.nextInt(4, 8);
+    int h = old ? r.nextInt(9, 13) : birch ? r.nextInt(6, 11) : r.nextInt(6, 9);
     for (int k = 1; k <= h; k++) log(x, y + k, z, wood);
     int branches = old ? 5 : cherry ? 4 : birch ? 1 : 2;
     double angle = r.nextDouble() * Math.PI;

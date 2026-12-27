@@ -3,7 +3,6 @@ package io.github.snesseye.warden;
 import static io.github.snesseye.warden.Base.*;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -12,8 +11,6 @@ import java.util.Map;
 import java.util.Set;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
-import org.bukkit.Material;
-import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -24,9 +21,7 @@ import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
@@ -37,8 +32,11 @@ final class Social extends Base {
   final Map<String, Scoreboard> boards = new HashMap<>();
   final Map<String, Set<String>> hidden = new HashMap<>();
 
+  final Staff controls;
+
   Social(Warden w) {
     super(w);
+    controls = new Staff(w);
   }
 
   void staffMsg(String msg) {
@@ -100,7 +98,9 @@ final class Social extends Base {
 
   void restore(Player p) {
     String u = user(p);
-    p.getInventory().setContents(w.items.read(u + "before", 41));
+    // Recover snapshots left by an interrupted pre-Haven moderation session.
+    if (!d.getBoolean(u + "observe")) p.getInventory().setContents(w.items.read(u + "before", 41));
+    d.set(u + "observe", null);
     p.setAllowFlight(d.getBoolean(u + "flight"));
     d.set(u + "vanish", d.getBoolean(u + "oldVanish"));
     d.set(u + "mod", null);
@@ -112,26 +112,20 @@ final class Social extends Base {
     check(
         !tagged(p) && p.getItemOnCursor().getType().isAir(),
         "Leave combat and clear your cursor first.");
-    p.closeInventory();
+    check(!w.duels.playing(p), "Exit your duel first.");
     if (modding(p)) {
       restore(p);
       return;
     }
     String u = user(p);
-    w.items.store(u + "before", p.getInventory().getContents());
+    w.preview.discard(p);
+    d.set(u + "observe", true);
     d.set(u + "flight", p.getAllowFlight());
     d.set(u + "oldVanish", d.getBoolean(u + "vanish"));
     d.set(u + "vanish", true);
     d.set(u + "mod", true);
     w.save();
     p.setAllowFlight(true);
-    p.getInventory().clear();
-    var c = w.getConfig();
-    for (String n : keys(c, "STAFF_MODE_ITEMS")) {
-      String k = "STAFF_MODE_ITEMS." + n + ".";
-      var item = named(mat(c.getString(k + "MATERIAL")), c.getString(k + "NAME"));
-      p.getInventory().setItem(cfg(k + "SLOT") - 1, mark(item, "mod:" + c.getString(k + "ACTION")));
-    }
     visibility();
   }
 
@@ -141,43 +135,14 @@ final class Social extends Base {
     staffMsg(p.getName() + " frozen • " + yes);
   }
 
-  @EventHandler
+  @EventHandler(priority = EventPriority.LOWEST)
   void interact(PlayerInteractEntityEvent e) {
-    if (!modding(e.getPlayer()) || e.getHand() != EquipmentSlot.HAND) return;
-    e.setCancelled(true);
-    if (!(e.getRightClicked() instanceof Player p)) return;
-    Player a = e.getPlayer();
-    switch (tag(a.getInventory().getItemInMainHand())) {
-      case "mod:INVINSPECT" -> a.openInventory(p.getInventory());
-      case "mod:FREEZE" -> freeze(p);
-    }
+    if (locked(e.getPlayer())) e.setCancelled(true);
   }
 
   @EventHandler
-  void use(PlayerInteractEvent e) {
-    Player p = e.getPlayer();
-    if (!modding(p)
-        || e.getHand() != EquipmentSlot.HAND
-        || !e.getAction().name().startsWith("RIGHT")) return;
-    e.setCancelled(true);
-    switch (tag(e.getItem())) {
-      case "mod:VANISH" -> {
-        flip(user(p) + "vanish");
-        visibility();
-      }
-      case "mod:RANDOMTELEPORT" -> {
-        var targets = new ArrayList<>(Bukkit.getOnlinePlayers());
-        targets.remove(p);
-        Collections.shuffle(targets);
-        if (!targets.isEmpty()) p.teleport(targets.getFirst());
-      }
-      case "mod:" -> {
-        if (e.getMaterial() == Material.COMPASS) {
-          Block b = p.getTargetBlockExact(80);
-          if (b != null) p.teleport(b.getLocation().add(.5, 1, .5));
-        }
-      }
-    }
+  void pickup(org.bukkit.event.entity.EntityPickupItemEvent e) {
+    if (e.getEntity() instanceof Player p && locked(p)) e.setCancelled(true);
   }
 
   boolean locked(Player p) {
@@ -523,6 +488,7 @@ final class Social extends Base {
   void tick() {
     if (now() % 3 == 0) visibility();
     for (Player p : Bukkit.getOnlinePlayers()) {
+      if (modding(p) && !staff(p)) restore(p);
       board(p, true);
       if (d.getBoolean(user(p) + "frozen")
           && now() % Math.max(1, cfg("FREEZE.MESSAGE_INTERVAL")) == 0) say(p, lang("FROZEN"));
@@ -537,10 +503,9 @@ final class Social extends Base {
       say(s, c.substring(6) + (flip(u + "off." + c.substring(6)) ? " off" : " on"));
       return true;
     }
-    if (Set.of("staffmode", "staffchat", "staffscoreboard", "freeze", "notes", "chat").contains(c))
+    if (Set.of("staffchat", "staffscoreboard", "freeze", "notes", "chat").contains(c))
       check(staff(s), lang("NO_PERMISSION"));
     switch (c) {
-      case "staffmode" -> mod(player(s));
       case "staffchat" -> {
         if (a.length > 0) staffMsg("&b[Staff] " + s.getName() + " &f" + join(a, 0));
         else say(s, "Staff chat " + flip(user(player(s)) + c));

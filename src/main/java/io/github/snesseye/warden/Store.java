@@ -209,7 +209,7 @@ final class Store extends Base {
         },
         "&7Next claim • " + fmt(left(u + "daily")));
 
-    m.show(p);
+    m.navigate(p, "store", () -> menu(p));
   }
 
   void product(Player p, String item) {
@@ -316,7 +316,7 @@ final class Store extends Base {
           });
     }
 
-    m.show(p);
+    m.navigate(p, "perks", () -> perks(p));
   }
 
   @Override
@@ -384,7 +384,7 @@ final class Store extends Base {
                       : "&7Assign this rank");
     }
 
-    m.show(p);
+    m.navigate(p, "rank:" + name, () -> assignMenu(p, name));
   }
 
   void assign(CommandSender by, String name, String action) {

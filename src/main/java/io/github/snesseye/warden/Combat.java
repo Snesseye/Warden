@@ -162,7 +162,10 @@ final class Combat extends Base {
     d.set("names." + low(p.getName()), id(p));
     d.set(u + "seen", now());
     if (w.realm.main != null
-        && (first || d.getBoolean(u + "inArena") || w.duels.arena(p.getLocation())))
+        && (first
+            || (p.getWorld() == w.realm.crown && w.teams.safe(p.getLocation()) && !tagged(p))
+            || d.getBoolean(u + "inArena")
+            || w.duels.arena(p.getLocation())))
       Bukkit.getScheduler()
           .runTask(
               w,
@@ -195,6 +198,7 @@ final class Combat extends Base {
     d.set(u + "logout", null);
     if (!party(p).isEmpty() && on("SHOW_FACTION_INFO_ON_JOIN")) w.teams.show(p, party(p));
     w.social.join(p);
+    w.teams.clearTools(p);
   }
 
   Location spawn() {

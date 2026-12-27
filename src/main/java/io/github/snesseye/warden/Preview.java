@@ -187,6 +187,7 @@ final class Preview extends Base {
   void discard(Player p) {
     clear(p);
     w.teams.selections.remove(id(p));
+    w.teams.clearTools(p);
   }
 
   @EventHandler
@@ -201,6 +202,7 @@ final class Preview extends Base {
 
   @EventHandler
   void death(PlayerDeathEvent e) {
+    e.getDrops().removeIf(w.teams::isClaimTool);
     discard(e.getEntity());
   }
 

@@ -39,7 +39,7 @@ import org.bukkit.inventory.ItemStack;
 /** Frontier is a pair of dedicated worlds. A marker prevents adoption of unrelated maps. */
 final class Realm extends Base {
   static final int Y = 76, R = 72, E = 192, A = -192, ROAD = 1500;
-  World main, end, previous, oldEnd;
+  World main, end, previous, oldEnd, crown;
 
   Realm(Warden w) {
     super(w);
@@ -130,12 +130,23 @@ final class Realm extends Base {
         throw new IOException("Reserved world already exists: " + name);
       Files.createFile(marker);
     }
-    World world =
+    var creator =
         new WorldCreator(name)
             .environment(gardens ? World.Environment.THE_END : World.Environment.NORMAL)
-            .seed(743290L)
+            .seed(743290L);
+    // Keep Haven independent of the vanilla noise pipeline, including Paper's 26.4 terrain
+    // stage.
+    if (name.equals("warden_haven"))
+      creator
+          .type(org.bukkit.WorldType.FLAT)
+          .generatorSettings(
+              "{\"layers\":[{\"height\":1,\"block\":\"minecraft:bedrock\"}],\"biome\":\"minecraft:plains\"}");
+    World world =
+        creator
             .generator(
-                gardens ? new VoidEnd() : name.equals("warden_crown") ? new Vale() : new Frontier())
+                gardens
+                    ? new VoidEnd()
+                    : !name.equals("warden_frontier") ? new Vale() : new Frontier())
             .createWorld();
     Objects.requireNonNull(world, "Could not load " + name);
     String existing = Files.readString(marker).trim();
@@ -151,9 +162,12 @@ final class Realm extends Base {
       previous = world("warden_frontier", false);
       oldEnd = world("warden_gardens", true);
     }
-    if (!on("FRONTIER.ENABLED") && !new File(w.getDataFolder(), "warden_crown.owned").exists())
-      return;
-    main = world("warden_crown", false);
+    if (new File(w.getDataFolder(), "warden_crown.owned").exists())
+      crown = world("warden_crown", false);
+    if (!on("FRONTIER.ENABLED")
+        && crown == null
+        && !new File(w.getDataFolder(), "warden_haven.owned").exists()) return;
+    main = world("warden_haven", false);
     end = world("warden_reach", true);
   }
 
@@ -164,11 +178,11 @@ final class Realm extends Base {
     d.set(k + "color", safe ? "&a" : "&c");
     d.set(k + "safe", safe);
     d.set(k + "deathban", !safe && !n.equals("arena"));
-    d.set(
-        k + "claims",
-        List.of(
-            new Box(world.getName(), x, world.getMinHeight(), z, X, world.getMaxHeight() - 1, Z)
-                .encode()));
+    var claims = d.getStringList(k + "claims");
+    claims.add(
+        new Box(world.getName(), x, world.getMinHeight(), z, X, world.getMaxHeight() - 1, Z)
+            .encode());
+    d.set(k + "claims", claims);
   }
 
   void start() {
@@ -177,16 +191,24 @@ final class Realm extends Base {
         && Files.exists(w.getDataFolder().toPath().resolve("frontier.built"))
         && !d.getBoolean("frontier.built"))
       throw new IllegalStateException("Restore original Frontier data before upgrading.");
+    boolean upgrading = d.getBoolean("crown.built") && !d.getBoolean("haven.built");
+    if (upgrading && crown == null)
+      throw new IllegalStateException(
+          "Restore the Crown world and ownership marker before upgrading.");
     if (d.getBoolean("crown.built")
-        && (!main.getUID().toString().equals(d.getString("crown.main", main.getUID().toString()))
+        && (!(upgrading ? crown : main)
+                .getUID()
+                .toString()
+                .equals(d.getString("crown.main", main.getUID().toString()))
             || !end.getUID().toString().equals(d.getString("crown.end", end.getUID().toString()))))
       throw new IllegalStateException(
           "Frontier worlds changed. Restore the matching world and plugin backups.");
-    if (!d.getBoolean("crown.built")) {
-      if (Files.exists(w.getDataFolder().toPath().resolve("crown.built")))
+    if (!d.getBoolean("haven.built")) {
+      if (Files.exists(w.getDataFolder().toPath().resolve("haven.built"))
+          || !upgrading && Files.exists(w.getDataFolder().toPath().resolve("crown.built")))
         throw new IllegalStateException(
             "Missing Frontier state. Restore the matching world and plugin backups.");
-      w.getLogger().info("Building the Crown, South Road, Reach and duel arena");
+      w.getLogger().info("Building Haven, South Road, Reach and duel arena");
       if (previous != null) {
         for (String key : keys("airdrop.points")) {
           Location loc = d.getLocation("airdrop.points." + key);
@@ -197,16 +219,26 @@ final class Realm extends Base {
             d.set("airdrop.points." + key, null);
         }
       }
-      for (String key : List.of("crown_spawn", "crown_road", "crown_garden", "crown_arena"))
-        if (keys("teams").contains(key))
-          throw new IllegalStateException("Reserved system faction already exists: " + key);
+      if (upgrading) {
+        d.set("haven.previous", crown.getUID().toString());
+        d.set("haven.previousAlchemist", d.getString("crown.alchemist"));
+        d.set("crown.cratesV5", false);
+        for (int z : new int[] {114, 198, 325, 510, 745, 910, 1160, 1390}) {
+          int x = z % 2 == 0 ? 2 : -2;
+          d.set("airdrop.points." + crown.getUID() + "_" + x + "_" + (Y + 1) + "_" + z, null);
+        }
+      } else {
+        for (String key : List.of("crown_spawn", "crown_road", "crown_garden", "crown_arena"))
+          if (keys("teams").contains(key))
+            throw new IllegalStateException("Reserved system faction already exists: " + key);
+        garden();
+        w.duels.build();
+        area("garden", "The Reach", end, E - 35, -35, E + 35, 35, true);
+        area("arena", "Duel Arena", end, A - 36, -36, A + 36, 36, false);
+      }
       build();
-      garden();
-      w.duels.build();
       area("spawn", "Spawn", main, -R, -R, R, R, true);
       area("road", "South Road", main, -4, R + 1, 4, ROAD, false);
-      area("garden", "The Reach", end, E - 35, -35, E + 35, 35, true);
-      area("arena", "Duel Arena", end, A - 36, -36, A + 36, 36, false);
       w.teams.index();
       for (int z : new int[] {114, 198, 325, 510, 745, 910, 1160, 1390}) {
         int x = z % 2 == 0 ? 2 : -2;
@@ -223,10 +255,11 @@ final class Realm extends Base {
       d.set("crown.main", main.getUID().toString());
       d.set("crown.end", end.getUID().toString());
       d.set("crown.built", true);
+      crates();
+      d.set("haven.built", true);
       w.save();
-    }
-    crates();
-    for (var chunk : main.getLoadedChunks()) Road.refresh(w, chunk);
+    } else crates();
+
     for (String key : keys("crown.ore")) {
       String[] coords = key.split("_");
       Block cell =
@@ -244,7 +277,7 @@ final class Realm extends Base {
   }
 
   Location spawn() {
-    return new Location(main, .5, Y + 1, -3.5, 0, 0);
+    return new Location(main, .5, Y + 1, 3.5, 180, 0);
   }
 
   Location gardenSpawn() {
@@ -331,11 +364,6 @@ final class Realm extends Base {
     return id;
   }
 
-  @EventHandler
-  void road(org.bukkit.event.world.ChunkLoadEvent event) {
-    if (event.getWorld() == main && !event.isNewChunk()) Road.refresh(w, event.getChunk());
-  }
-
   void crates() {
     if (main == null) return;
     boolean first = !d.getBoolean("crown.cratesV5");
@@ -360,11 +388,11 @@ final class Realm extends Base {
     }
     for (var site :
         List.of(
-            new Site("basic", -7, -6),
-            new Site("rare", 7, -6),
-            new Site("forge", -12, -5),
-            new Site("mystic", 12, -5),
-            new Site("royal", 0, -16))) {
+            new Site("basic", -6, -12),
+            new Site("rare", 6, -12),
+            new Site("forge", -6, -19),
+            new Site("mystic", 6, -19),
+            new Site("royal", 0, -22))) {
       if (!w.rewards.types().contains(site.type)) continue;
       Block base = block(main, site.x, 1, site.z), top = block(main, site.x, 2, site.z);
       String key = "crateBlocks." + w.rules.blockId(top);
@@ -398,8 +426,7 @@ final class Realm extends Base {
 
   void build() {
     new Citadel(this).build();
-    booth(-20, -17, RED_WOOL);
-    booth(20, -17, CYAN_WOOL);
+
     String alchemy = shopId("alchemist"),
         outfit = shopId("outfitter"),
         provisions = shopId("provisions");
@@ -437,7 +464,7 @@ final class Realm extends Base {
           m == GOLDEN_APPLE ? 400 : m == ENDER_PEARL ? 160 : 32);
     put(main, -20, 1, -17, ENDER_CHEST);
     label(main, -20, 3.2, -12, "&6&lMARKET\n&fBuy & sell • Storage");
-    portal(main, 20, -17, "The Reach");
+    portal(main, 20, -17, "&5&lTHE REACH");
     booth(20, 17, RED_WOOL);
     for (int x = 15; x <= 25; x++)
       for (int z = 13; z <= 21; z++)
@@ -579,7 +606,7 @@ final class Realm extends Base {
   }
 
   boolean pad(Location l) {
-    boolean surface = l.getWorld() == main || l.getWorld() == previous;
+    boolean surface = l.getWorld() == main || l.getWorld() == previous || l.getWorld() == crown;
     int x = surface ? 20 : E, z = surface ? -17 : 15;
     return main != null
         && (surface || l.getWorld() == end || l.getWorld() == oldEnd)
@@ -591,7 +618,10 @@ final class Realm extends Base {
 
   void travel(Player p) {
     if (!tagged(p) && !w.social.locked(p) && !w.duels.playing(p))
-      p.teleport(p.getWorld() == main || p.getWorld() == previous ? gardenSpawn() : spawn());
+      p.teleport(
+          p.getWorld() == main || p.getWorld() == previous || p.getWorld() == crown
+              ? gardenSpawn()
+              : spawn());
   }
 
   @EventHandler(priority = EventPriority.HIGHEST)

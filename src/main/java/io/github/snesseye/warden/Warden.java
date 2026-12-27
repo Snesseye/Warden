@@ -100,6 +100,12 @@ public final class Warden extends JavaPlugin {
           YamlConfiguration.loadConfiguration(
               new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
     }
+    YamlConfiguration previous;
+    try (var stream = getResource("stock-v5.yml")) {
+      previous =
+          YamlConfiguration.loadConfiguration(
+              new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+    }
     var next = new HashMap<String, YamlConfiguration>();
     for (String n :
         List.of(
@@ -121,6 +127,12 @@ public final class Warden extends JavaPlugin {
             YamlConfiguration.loadConfiguration(
                 new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
         boolean migration = upgrade(n, y, defaults, stock.getConfigurationSection(n));
+        migration |= n.equals("config") && !y.contains("FACTION_SHOP.BUY");
+        migration |= upgrade(n, y, defaults, previous.getConfigurationSection(n));
+        if (n.equals("config") && y.contains("STAFF_MODE_ITEMS")) {
+          migration = true;
+          y.set("STAFF_MODE_ITEMS", null);
+        }
         if (n.equals("tab")
             && y.getStringList("HEADER")
                 .equals(List.of("&3&lWARDEN &8• &f<online> online", "&b<faction> &7| DTR &f<dtr>"))
@@ -148,9 +160,9 @@ public final class Warden extends JavaPlugin {
                 && (!n.endsWith("kits") || !existing.contains(path.split("[.]")[0])))
               y.set(path, defaults.get(path));
           if (migration) {
-            var backup = f.toPath().resolveSibling(n + ".before-v5.yml");
+            var backup = f.toPath().resolveSibling(n + ".before-v6.yml");
             if (!java.nio.file.Files.exists(backup)) java.nio.file.Files.copy(f.toPath(), backup);
-            var temp = f.toPath().resolveSibling(n + ".v5.tmp");
+            var temp = f.toPath().resolveSibling(n + ".v6.tmp");
             y.save(temp.toFile());
             java.nio.file.Files.move(
                 temp,
@@ -160,7 +172,9 @@ public final class Warden extends JavaPlugin {
           }
         }
       }
-      if (n.equals("config")) y.set("CHAT_FORMAT.TIMESTAMPS", null);
+      if (n.equals("config")) {
+        y.set("CHAT_FORMAT.TIMESTAMPS", null);
+      }
       next.put(n, y);
     }
     ZoneId.of(next.get("config").getString("TIMEZONE", "UTC"));
@@ -200,8 +214,23 @@ public final class Warden extends JavaPlugin {
       wallet = Wallet.open(this);
       modules =
           List.of(
-              panel, realm, duels, store, preview, fighting, mines, rewards, market, teams, combat,
-              events, items, social, rules, util);
+              panel,
+              realm,
+              duels,
+              store,
+              preview,
+              fighting,
+              mines,
+              rewards,
+              market,
+              teams,
+              combat,
+              events,
+              items,
+              social.controls,
+              social,
+              rules,
+              util);
       for (var module : modules) Bukkit.getPluginManager().registerEvents(module, this);
       items.load();
       realm.start();
@@ -258,7 +287,7 @@ public final class Warden extends JavaPlugin {
           try {
             storage.write(snapshot);
             if (realm.main != null) {
-              var marker = getDataFolder().toPath().resolve("crown.built");
+              var marker = getDataFolder().toPath().resolve("haven.built");
               if (!java.nio.file.Files.exists(marker)) java.nio.file.Files.createFile(marker);
             }
           } catch (Exception e) {
@@ -275,6 +304,7 @@ public final class Warden extends JavaPlugin {
         if (p.getOpenInventory().getTopInventory().getHolder() instanceof Items.Menu)
           p.closeInventory();
       duels.close();
+      fighting.guard.close();
       realm.close();
       rewards.labels.values().forEach(org.bukkit.entity.Entity::remove);
       market.shutdown();
@@ -373,9 +403,11 @@ public final class Warden extends JavaPlugin {
             case "crate" -> k.equals("key") ? null : rewards.types();
             case "koth" -> items.keys("koths");
             case "f" ->
-                Set.of("join", "show", "ally", "unally", "claimfor").contains(k)
-                    ? items.keys("teams")
-                    : null;
+                k.equals("claim")
+                    ? List.of("chunk", "confirm", "cancel")
+                    : Set.of("join", "show", "ally", "unally", "claimfor").contains(k)
+                        ? items.keys("teams")
+                        : null;
             case "shopkeeper" -> items.keys("shops");
             default -> null;
           };

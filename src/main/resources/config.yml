@@ -484,56 +484,6 @@ SOTW_TIMER:
   DEFAULT_TIME: 120
   SPAWN_MOBS_FROM_SPAWNERS_ONLY: true
   HIDE_PLAYERS: true
-STAFF_MODE_ITEMS:
-  ITEM_1:
-    NAME: '&5Teleporter'
-    MATERIAL: COMPASS
-    SLOT: 1
-    ACTION: ''
-    LORE:
-    - '&bEasier teleporting'
-  ITEM_2:
-    NAME: '&6Inventory Inspect'
-    MATERIAL: BOOK
-    SLOT: 2
-    ACTION: INVINSPECT
-    LORE:
-    - '&bInspect player''s inventory'
-  ITEM_3:
-    NAME: '&eWorldEdit Wand'
-    MATERIAL: WOODEN_AXE
-    SLOT: 3
-    ACTION: ''
-    LORE:
-    - '&bWorldEdit wand editor'
-  ITEM_4:
-    NAME: '&bBetter View'
-    MATERIAL: LIGHT_BLUE_CARPET
-    SLOT: 5
-    ACTION: ''
-    LORE:
-    - '&bStaff visibility tool'
-  ITEM_5:
-    NAME: '&aVanish'
-    MATERIAL: FEATHER
-    SLOT: 7
-    ACTION: VANISH
-    LORE:
-    - '&bVanish yourself'
-  ITEM_6:
-    NAME: '&3Freeze'
-    MATERIAL: ICE
-    SLOT: 8
-    ACTION: FREEZE
-    LORE:
-    - '&bFreeze player'
-  ITEM_7:
-    NAME: '&cRandom Teleport'
-    MATERIAL: MUSIC_DISC_WAIT
-    SLOT: 9
-    ACTION: RANDOMTELEPORT
-    LORE:
-    - '&bRandomly teleport to a player'
 STATS_COMMAND:
   INVENTORY_NAME: '&cStats &7- &6<player>'
   INVENTORY_SIZE: 45
@@ -701,10 +651,10 @@ CRATES:
       BLOCK: ENDER_CHEST
       REWARDS:
       - '@SWORD 1 20'
-      - '@BOW 1 20'
+      - '@ELITE_BOW 1 20'
       - '@HEAL 1 25'
       - '@PEARLS 1 25'
-      - '@CHEST 1 10'
+      - '@ELITE_CHEST 1 10'
     forge:
       NAME: '&cForge crate'
       BLOCK: TRAPPED_CHEST
@@ -727,12 +677,12 @@ CRATES:
       NAME: '&cRoyal crate'
       BLOCK: BEACON
       REWARDS:
-      - '@HELMET 1 18'
-      - '@CHEST 1 16'
-      - '@LEGS 1 16'
-      - '@BOOTS 1 18'
+      - '@ELITE_HELMET 1 18'
+      - '@ELITE_CHEST 1 16'
+      - '@ELITE_LEGS 1 16'
+      - '@ELITE_BOOTS 1 18'
       - '@SWORD 1 16'
-      - '@BOW 1 16'
+      - '@ELITE_BOW 1 16'
   PARTICLES: true
   LABELS: true
 SYSTEM_COLOR: c
@@ -797,6 +747,263 @@ MOBS:
   SPAWNERS_ONLY: true
   ALLOW_VILLAGERS: false
 FACTION_SHOP:
+  BUY:
+    MASONRY:
+      STONE: 3
+      COBBLESTONE: 3
+      STONE_BRICKS: 3
+      CRACKED_STONE_BRICKS: 3
+      MOSSY_STONE_BRICKS: 3
+      ANDESITE: 3
+      POLISHED_ANDESITE: 3
+      GRANITE: 3
+      DIORITE: 3
+      SMOOTH_STONE: 3
+      TUFF: 3
+      TUFF_BRICKS: 3
+      COBBLED_DEEPSLATE: 3
+      DEEPSLATE_BRICKS: 3
+      DEEPSLATE_TILES: 3
+      BLACKSTONE: 3
+      POLISHED_BLACKSTONE_BRICKS: 3
+      BASALT: 3
+      BRICKS: 5
+      END_STONE: 5
+      END_STONE_BRICKS: 5
+      NETHER_BRICKS: 5
+      RED_NETHER_BRICKS: 5
+      QUARTZ_BLOCK: 10
+      QUARTZ_PILLAR: 10
+      SMOOTH_QUARTZ: 10
+      PRISMARINE: 10
+      DARK_PRISMARINE: 10
+    TIMBER:
+      OAK_LOG: 5
+      BIRCH_LOG: 5
+      SPRUCE_LOG: 5
+      DARK_OAK_LOG: 5
+      CHERRY_LOG: 5
+      JUNGLE_LOG: 5
+      ACACIA_LOG: 5
+      MANGROVE_LOG: 5
+      CRIMSON_STEM: 5
+      WARPED_STEM: 5
+      BAMBOO_BLOCK: 5
+      OAK_PLANKS: 2
+      BIRCH_PLANKS: 2
+      SPRUCE_PLANKS: 2
+      DARK_OAK_PLANKS: 2
+      CHERRY_PLANKS: 2
+      JUNGLE_PLANKS: 2
+      ACACIA_PLANKS: 2
+      MANGROVE_PLANKS: 2
+      CRIMSON_PLANKS: 2
+      WARPED_PLANKS: 2
+      BAMBOO_PLANKS: 2
+    LANDSCAPE:
+      GRASS_BLOCK: 4
+      PODZOL: 4
+      MYCELIUM: 4
+      MOSS_BLOCK: 4
+      CLAY: 4
+      PACKED_MUD: 4
+      MUD_BRICKS: 4
+      SANDSTONE: 4
+      CUT_SANDSTONE: 4
+      RED_SANDSTONE: 4
+      ICE: 4
+      PACKED_ICE: 4
+      SNOW_BLOCK: 4
+      SOUL_SAND: 4
+      SOUL_SOIL: 4
+      DIRT: 2
+      COARSE_DIRT: 2
+      SAND: 2
+      RED_SAND: 2
+      GRAVEL: 2
+      MUD: 2
+      NETHERRACK: 2
+      OAK_LEAVES: 2
+      SPRUCE_LEAVES: 2
+      CHERRY_LEAVES: 2
+      AZALEA_LEAVES: 2
+    GLASS:
+      GLASS: 3
+      GLASS_PANE: 3
+      TINTED_GLASS: 3
+      WHITE_STAINED_GLASS: 3
+      LIGHT_GRAY_STAINED_GLASS: 3
+      GRAY_STAINED_GLASS: 3
+      BLACK_STAINED_GLASS: 3
+      BROWN_STAINED_GLASS: 3
+      RED_STAINED_GLASS: 3
+      ORANGE_STAINED_GLASS: 3
+      YELLOW_STAINED_GLASS: 3
+      LIME_STAINED_GLASS: 3
+      GREEN_STAINED_GLASS: 3
+      CYAN_STAINED_GLASS: 3
+      LIGHT_BLUE_STAINED_GLASS: 3
+      BLUE_STAINED_GLASS: 3
+      PURPLE_STAINED_GLASS: 3
+      MAGENTA_STAINED_GLASS: 3
+      PINK_STAINED_GLASS: 3
+    CONCRETE:
+      WHITE_CONCRETE: 5
+      LIGHT_GRAY_CONCRETE: 5
+      GRAY_CONCRETE: 5
+      BLACK_CONCRETE: 5
+      BROWN_CONCRETE: 5
+      RED_CONCRETE: 5
+      ORANGE_CONCRETE: 5
+      YELLOW_CONCRETE: 5
+      LIME_CONCRETE: 5
+      GREEN_CONCRETE: 5
+      CYAN_CONCRETE: 5
+      LIGHT_BLUE_CONCRETE: 5
+      BLUE_CONCRETE: 5
+      PURPLE_CONCRETE: 5
+      MAGENTA_CONCRETE: 5
+      PINK_CONCRETE: 5
+    WOOL:
+      WHITE_WOOL: 5
+      LIGHT_GRAY_WOOL: 5
+      GRAY_WOOL: 5
+      BLACK_WOOL: 5
+      BROWN_WOOL: 5
+      RED_WOOL: 5
+      ORANGE_WOOL: 5
+      YELLOW_WOOL: 5
+      LIME_WOOL: 5
+      GREEN_WOOL: 5
+      CYAN_WOOL: 5
+      LIGHT_BLUE_WOOL: 5
+      BLUE_WOOL: 5
+      PURPLE_WOOL: 5
+      MAGENTA_WOOL: 5
+      PINK_WOOL: 5
+    BASE_DEFENSE:
+      OBSIDIAN: 12
+      CRYING_OBSIDIAN: 12
+      IRON_BARS: 12
+      COBWEB: 12
+      LADDER: 12
+      OAK_TRAPDOOR: 12
+      OAK_FENCE: 12
+      OAK_FENCE_GATE: 12
+      SPRUCE_FENCE: 12
+      SPRUCE_FENCE_GATE: 12
+      STONE_BRICK_WALL: 12
+      SCAFFOLDING: 12
+      IRON_DOOR: 50
+      IRON_TRAPDOOR: 50
+      WATER_BUCKET: 80
+      LAVA_BUCKET: 80
+      POWDER_SNOW_BUCKET: 80
+    REDSTONE:
+      PISTON: 36
+      STICKY_PISTON: 36
+      OBSERVER: 36
+      REPEATER: 36
+      COMPARATOR: 36
+      DISPENSER: 36
+      DROPPER: 36
+      TARGET: 36
+      NOTE_BLOCK: 36
+      SLIME_BLOCK: 36
+      HONEY_BLOCK: 36
+      REDSTONE_BLOCK: 36
+      REDSTONE_LAMP: 36
+      DAYLIGHT_DETECTOR: 36
+      REDSTONE: 5
+      LEVER: 5
+      REDSTONE_TORCH: 5
+      TRIPWIRE_HOOK: 5
+      STONE_BUTTON: 5
+      STONE_PRESSURE_PLATE: 5
+      STRING: 5
+      HOPPER: 115
+    WORKSHOP:
+      CHEST: 12
+      TRAPPED_CHEST: 12
+      BARREL: 12
+      CRAFTING_TABLE: 12
+      FURNACE: 12
+      COMPOSTER: 12
+      LOOM: 12
+      STONECUTTER: 12
+      CARTOGRAPHY_TABLE: 12
+      WHITE_BED: 12
+      SMOKER: 55
+      BLAST_FURNACE: 55
+      GRINDSTONE: 55
+      SMITHING_TABLE: 55
+      BOOKSHELF: 55
+      BREWING_STAND: 55
+      CAULDRON: 55
+      ENCHANTING_TABLE: 250
+      ENDER_CHEST: 250
+      ANVIL: 650
+    LIGHTING:
+      LANTERN: 15
+      SOUL_LANTERN: 15
+      GLOWSTONE: 15
+      SEA_LANTERN: 15
+      SHROOMLIGHT: 15
+      JACK_O_LANTERN: 15
+      OCHRE_FROGLIGHT: 15
+      VERDANT_FROGLIGHT: 15
+      PEARLESCENT_FROGLIGHT: 15
+      END_ROD: 15
+      CAMPFIRE: 15
+      SOUL_CAMPFIRE: 15
+      TORCH: 3
+      SOUL_TORCH: 3
+      CANDLE: 3
+    FARMING:
+      WHEAT_SEEDS: 4
+      POTATO: 4
+      CARROT: 4
+      BEETROOT_SEEDS: 4
+      MELON_SEEDS: 4
+      PUMPKIN_SEEDS: 4
+      CACTUS: 4
+      SUGAR_CANE: 4
+      BAMBOO: 4
+      SWEET_BERRIES: 4
+      COCOA_BEANS: 4
+      BROWN_MUSHROOM: 4
+      RED_MUSHROOM: 4
+      KELP: 4
+      VINE: 4
+      OAK_SAPLING: 4
+      SPRUCE_SAPLING: 4
+      CHERRY_SAPLING: 4
+      BONE_MEAL: 4
+      NETHER_WART: 10
+      APPLE: 10
+      GOLDEN_CARROT: 10
+      COOKED_BEEF: 10
+    RESOURCES:
+      COAL: 7
+      CHARCOAL: 7
+      LAPIS_LAZULI: 7
+      QUARTZ: 7
+      COPPER_INGOT: 7
+      FLINT: 7
+      LEATHER: 7
+      PAPER: 7
+      GUNPOWDER: 7
+      IRON_INGOT: 20
+      SLIME_BALL: 20
+      BLAZE_POWDER: 20
+      MAGMA_CREAM: 20
+      GHAST_TEAR: 20
+      GOLD_INGOT: 25
+      EMERALD: 65
+      DIAMOND: 85
+      SUGAR: 5
+      FEATHER: 5
+      SPIDER_EYE: 5
   SELL:
     COAL: 4
     RAW_COPPER: 3
@@ -855,6 +1062,7 @@ FACTION_SHOP:
     INVIS: 250
   SUPPLIES:
     ARCHER_BOW: 260
+    GHAST_TEAR: 130
     BLAZE_POWDER: 180
     SUGAR: 100
     IRON_INGOT: 960

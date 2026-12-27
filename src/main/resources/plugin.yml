@@ -1,6 +1,6 @@
 name: Warden
 main: io.github.snesseye.warden.Warden
-version: 1.2.0-beta.5
+version: 1.2.0-beta.6
 api-version: '1.21'
 author: Snesseye
 softdepend:
@@ -103,7 +103,7 @@ commands:
     aliases:
     - sc
   staffmode:
-    description: Enter or leave moderation mode
+    description: Open the staff dashboard
     aliases:
     - staff
     - mod

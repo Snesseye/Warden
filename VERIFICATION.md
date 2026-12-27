@@ -1,8 +1,8 @@
-# Warden 1.2.0-beta.5 verification
+# Warden 1.2.0-beta.6 verification
 
-Published JAR SHA-256 `f47faacf8405ab51d5d8c00724e3cabd3d2bd4217c4c601afbf8606e72612377`
+Published JAR SHA-256 `ac18bfc814b9582e27d71478ae508cc70d31a39f45e5fccddd3f9a2427803d34`
 
-All 43 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback, landform distribution, road clearance, custom setting preservation, reward references, text width, particle height and command collisions.
+All 49 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback, landform distribution, road clearance, custom setting preservation, reward references, text width, particle height, command collisions, menu ancestry, road distance, price limits, catalog materials and Bard supplies.
 
 ## Paper server checks
 
@@ -30,22 +30,20 @@ The same JAR was checked by SHA-256 in each isolated server. Each booted on loop
 
 ## API coverage
 
-All 966 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
+All 1,024 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
 
 ## Gameplay checks
 
-Two protocol clients connected to an upgraded Paper 1.21.8 server. The first client used the following features with the system color set to green.
+Two additional fresh installations on Paper 26.4 and 26.4.1 used a normal primary world and a separate test probe. The SHA-256 of Warden.jar matched the 17 installations above. All 19 runs finished the command sequence and shut down without a logged exception or error.
 
-- The seven kit buttons and Diamond preview appeared. Both Diamond loadouts included a sword with two level III enchantments and three drinkable potions. UHCF granted 32 golden apples and HCF granted 20 splash potions. The HCF map kit showed one splash icon.
-- The Champion daily bundle delivered the UHCF loadout and two Elite keys. The second player received Scout's HCF loadout and one Supply key.
-- All five sites had the intended blocks. Right-clicks opened filled 27-slot previews, including the ender chest and beacon. The Elite block accepted a left click. The other four rewards were claimed via command. Every win sent chat and a title packet with green “You won” and white item text.
-- The Alchemist showed 16 bones, eight blaze rods and six darts in slots 2, 4 and 6, with the three potion results directly below. Trading bones gave Speed.
-- The updated road at Z 96 contained chiseled bricks, copper, mixed stone and a central froglight.
-- In a second session the shop rejected an old UHCF offer after a switch to HCF. The player then bought one Healing II splash, 32 sugar and, after switching back, 32 golden apples. The default Provisions NPC changed its healing offer in both modes.
+- **Terrain**. Both fresh worlds produced 1,024 grass blocks in a sampled wilderness area, plus dirt, birch leaves, logs, flowers, grass and four ore types. The seven center lanes were clear at Y 77 through 79 for Z 73 through 154. The road ended with sandstone at Z 1500. A separate unit test covers lane clearance through Z 1500.
+- **Haven**. The probe found the palace roof, forge, portal, lagoon and five different crate blocks. Reward generation returned a Power IV, Flame I bow and Protection III chestplate, both with Unbreaking III.
+- **Market**. Two protocol clients on 1.21.8 exercised the menu routes and purchase flow. A test account bought one glass from Builder supplies for $3 and nine stone for $27, leaving $170 to deposit. On 1.21.10 a full inventory rejected a purchase, leaving the full $200 available to deposit. A second attempt after depositing all funds was also refused.
+- **Claims**. Paper 1.21.8 rejected a chunk inside the road buffer. The Eye bought X −688…−673, Z 528…543 for $128, leaving $42. A repeat purchase was rejected. Both tools cleared on disconnect and the glass and stone remained. On 1.21.10 the hoe marked two corners, the buffer rejected the selection, and a direct chunk command bought X −400…−385, Z 624…639. Two ordinary Ender Eyes remained after cancellation.
+- **Staff and Bard**. A regular player received the permission denial. After operator promotion the same player opened Observe, inspected another player's gold armor and sugar, froze and released them, and returned with their own items intact. Holding plain sugar granted a nearby faction member Speed II. The first activation was blocked for insufficient energy. After recharge both clients saw Speed III and the stack dropped from five to four.
+- **Guard**. The test client on Paper 1.21.10 reported the hand-use flag turning on and off in both combat modes. In a development run a second client also saw those transitions. Paper 1.21 and 1.21.1 selected the display fallback. All later runtime builds selected native blocking.
 
-On a separate fresh Paper 1.21.10 installation, client chunk samples showed a hill at X 145, Z 165 with ground at Y 105 and a crater at X 530, Z 192 with ground at Y 59. Surrounding samples included grass, flowers, several log types, dirt, stone variants, deep ore veins and bedrock. A preliminary 1.21.1 protocol client reported item decoding warnings. Inventory verification used 1.21.8.
-
-See the [beta.4 test report](https://github.com/Snesseye/Warden/blob/v1.2.0-beta.4/VERIFICATION.md) for previous combat, travel, mine and event testing.
+The [beta.5 report](https://github.com/Snesseye/Warden/blob/v1.2.0-beta.5/VERIFICATION.md) records earlier combat, travel, mine and event checks.
 
 ## Limits
 

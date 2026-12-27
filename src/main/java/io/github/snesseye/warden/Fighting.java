@@ -37,7 +37,6 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
@@ -65,11 +64,12 @@ final class Fighting extends Base {
     }
   }
 
-  final Map<UUID, Integer> guardUntil = new HashMap<>();
+  final SwordGuard guard;
   final Set<UUID> announced = new HashSet<>();
 
   Fighting(Warden w) {
     super(w);
+    guard = new SwordGuard(w);
     speedKey = new NamespacedKey(w, "rapid_attacks");
   }
 
@@ -90,7 +90,7 @@ final class Fighting extends Base {
     heal.remove(p.getUniqueId());
     impulses.remove(p.getUniqueId());
     sprintUsed.remove(p.getUniqueId());
-    guardUntil.remove(p.getUniqueId());
+    guard.clear(p);
   }
 
   void sync() {
@@ -143,18 +143,6 @@ final class Fighting extends Base {
     }
     e.setAmount(1);
     heal.put(p.getUniqueId(), tick + 80);
-  }
-
-  @EventHandler(priority = EventPriority.HIGH)
-  void guard(PlayerInteractEvent e) {
-    if (!w.legacy()
-        || !on("LEGACY.SWORD_GUARD")
-        || e.getHand() != EquipmentSlot.HAND
-        || !e.getAction().name().startsWith("RIGHT")
-        || !e.getMaterial().name().endsWith("_SWORD")) return;
-    if (e.getClickedBlock() != null && e.getClickedBlock().getType().isInteractable()) return;
-    Player p = e.getPlayer();
-    guardUntil.put(p.getUniqueId(), p.getTicksLived() + 6);
   }
 
   // Only a fresh sprint (W-tap, S-tap or a new sprint) earns another sprint bonus.
@@ -374,7 +362,7 @@ final class Fighting extends Base {
         || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK
         || !on("LEGACY.CLASSIC_WEAPONS")) return;
     if (p.equals(rodCasters.get(e.getEntity().getUniqueId()))) return;
-    guardUntil.remove(p.getUniqueId());
+    guard.clear(p);
     var item = p.getInventory().getItemInMainHand();
     double base = weapon(item.getType().name());
     PotionEffect strength = p.getPotionEffect(Items.effect("INCREASE_DAMAGE"));
@@ -407,13 +395,10 @@ final class Fighting extends Base {
   }
 
   void armor(Player p, EntityDamageByEntityEvent hit) {
-    if (!w.legacy()
-        || hit.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK
-            && !(hit.getDamager() instanceof AbstractArrow)) return;
-    if (guardUntil.getOrDefault(p.getUniqueId(), -1) >= p.getTicksLived()
-        && p.getInventory().getItemInMainHand().getType().name().endsWith("_SWORD"))
-      hit.setDamage((hit.getDamage() + 1) * .5);
-    if (!on("LEGACY.FLAT_ARMOR")) return;
+    if (hit.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK
+        && !(hit.getDamager() instanceof AbstractArrow)) return;
+    if (guard.guarding(p)) hit.setDamage(Math.min(hit.getDamage(), (hit.getDamage() + 1) * .5));
+    if (!w.legacy() || !on("LEGACY.FLAT_ARMOR")) return;
     var armor = p.getAttribute(attribute("armor"));
     var mod = EntityDamageEvent.DamageModifier.ARMOR;
     if (armor != null && hit.isApplicable(mod))

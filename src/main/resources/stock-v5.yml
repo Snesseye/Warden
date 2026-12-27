@@ -1,0 +1,18 @@
+config:
+  CRATES:
+    TYPES:
+      rare:
+        REWARDS:
+        - '@SWORD 1 20'
+        - '@BOW 1 20'
+        - '@HEAL 1 25'
+        - '@PEARLS 1 25'
+        - '@CHEST 1 10'
+      royal:
+        REWARDS:
+        - '@HELMET 1 18'
+        - '@CHEST 1 16'
+        - '@LEGS 1 16'
+        - '@BOOTS 1 18'
+        - '@SWORD 1 16'
+        - '@BOW 1 16'

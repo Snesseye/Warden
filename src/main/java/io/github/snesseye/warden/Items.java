@@ -96,6 +96,7 @@ final class Items extends Base {
         continue;
       result.putIfAbsent(item.getType().name(), item);
     }
+    if (kit.equals("bard")) result.putIfAbsent("GHAST_TEAR", new ItemStack(Material.GHAST_TEAR, 8));
     return result;
   }
 
@@ -379,6 +380,7 @@ final class Items extends Base {
         clearClass(p);
         continue;
       }
+      if (w.social.locked(p)) continue;
       if (!r.equals(role(p))) {
         if (!r.equals(warming.get(i))) {
           clearClass(p);
@@ -396,7 +398,12 @@ final class Items extends Base {
                 >= limit) continue;
         active.put(i, r);
         warming.remove(i);
-        say(p, r + " class active.");
+        say(
+            p,
+            r.equals("BARD")
+                ? "&c&lBard &7» Hold supplies near teammates. Right-click for a burst. &f/shop &7•"
+                    + " Class supplies"
+                : r + " class active.");
       }
       passives(p, k + "PASSIVE_EFFECTS");
       if (r.equals("MINER")) {
@@ -416,8 +423,9 @@ final class Items extends Base {
     if (item == null
         || item.getType().isAir()
         || role(p).isEmpty()
-        || protectedPvp(p)
-        || safe(p.getLocation())) return false;
+        || w.social.locked(p)
+        || !role(p).equals(wearing(p))
+        || !tag(item).isEmpty()) return false;
     var c = w.file("classes");
     boolean bard = role(p).equals("BARD");
     String path =
@@ -427,34 +435,79 @@ final class Items extends Base {
     for (String key : keys(c, path)) {
       String k = path + "." + key + ".";
       if (!item.getType().name().equals(c.getString(k + "MATERIAL"))) continue;
-      if (click) {
-        int cost = c.getInt(k + "ENERGY_NEEDED");
-        String timer = user(p) + "ability";
-        if (left(timer) > 0 || energy.getOrDefault(id(p), 0) < cost) {
-          say(p, "Cooldown " + fmt(left(timer)) + " • Energy needed " + cost);
-          return true;
-        }
-        timer(timer, c.getInt(k + "COOLDOWN"));
-        if (bard) {
-          energy.put(id(p), energy.get(id(p)) - cost);
-          if (c.getBoolean("BARD_CLASS.COMBAT_TAG_ON_CLICKABLE_ITEM"))
-            timer(user(p) + "combat", cfg("COMBAT_TAG.DURATION"));
-        }
-        item.setAmount(item.getAmount() - 1);
+      if (protectedPvp(p) || safe(p.getLocation())) {
+        if (click && bard)
+          say(
+              p,
+              safe(p.getLocation())
+                  ? "Leave the safe zone to use Bard effects."
+                  : "Bard effects require active PvP. Use /pvp enable to end protection.");
+        return bard;
       }
       var potion =
           new PotionEffect(effect(key), c.getInt(k + "DURATION") * 20, c.getInt(k + "LEVEL") - 1);
-      if (!bard || c.getBoolean(k + "CAN_BARD_HIMSELF") && !c.getBoolean(k + "APPLY_TO_ENEMY"))
-        p.addPotionEffect(potion);
+      boolean self =
+          !bard || c.getBoolean(k + "CAN_BARD_HIMSELF") && !c.getBoolean(k + "APPLY_TO_ENEMY");
+      var targets = new java.util.ArrayList<Player>();
+      if (self) targets.add(p);
       if (bard)
         for (Player q : p.getWorld().getPlayers())
           if (p != q
+              && !q.isDead()
               && p.getLocation().distanceSquared(q.getLocation())
                   <= Math.pow(c.getInt(k + "DISTANCE"), 2)
               && team(p, q) != c.getBoolean(k + "APPLY_TO_ENEMY")
               && !safe(q.getLocation())
               && !protectedPvp(q)
-              && !w.social.modding(q)) q.addPotionEffect(potion);
+              && !w.social.locked(q)
+              && !w.duels.playing(q)
+              && !w.duels.playing(p)) targets.add(q);
+      if (click) {
+        if (targets.isEmpty()) {
+          say(
+              p,
+              "No eligible "
+                  + (c.getBoolean(k + "APPLY_TO_ENEMY") ? "enemies" : "teammates")
+                  + " in range.");
+          return true;
+        }
+        int cost = c.getInt(k + "ENERGY_NEEDED");
+        String timer = user(p) + "ability";
+        if (left(timer) > 0 || energy.getOrDefault(id(p), 0) < cost) {
+          say(
+              p,
+              left(timer) > 0
+                  ? "Ability ready in " + fmt(left(timer)) + "."
+                  : "Bard energy "
+                      + energy.getOrDefault(id(p), 0)
+                      + "/"
+                      + cost
+                      + " • Hold the item for passive effects.");
+          return true;
+        }
+        timer(timer, c.getInt(k + "COOLDOWN"));
+        if (bard) {
+          energy.put(id(p), energy.getOrDefault(id(p), 0) - cost);
+          if (c.getBoolean("BARD_CLASS.COMBAT_TAG_ON_CLICKABLE_ITEM"))
+            timer(user(p) + "combat", cfg("COMBAT_TAG.DURATION"));
+        }
+        var remaining = item.clone();
+        remaining.setAmount(item.getAmount() - 1);
+        p.getInventory().setItemInMainHand(remaining.getAmount() == 0 ? null : remaining);
+        if (bard)
+          say(
+              p,
+              "&c&lBard &7» &f"
+                  + Panel.pretty(key)
+                  + " "
+                  + (potion.getAmplifier() + 1)
+                  + " &7• "
+                  + targets.size()
+                  + " affected • "
+                  + energy.get(id(p))
+                  + " energy left");
+      }
+      for (Player target : targets) target.addPotionEffect(potion);
       return true;
     }
     return false;
@@ -560,7 +613,7 @@ final class Items extends Base {
       e.setCancelled(true);
       p.giveExpLevels(amount(t.substring(3)));
       i.setAmount(i.getAmount() - 1);
-    } else if (ability(p, i, true)) e.setCancelled(true);
+    } else if (ability(p, p.getInventory().getItemInMainHand(), true)) e.setCancelled(true);
   }
 
   void open(Player p, String path, String title, int size, boolean edit) {
@@ -574,14 +627,12 @@ final class Items extends Base {
     String k = settings ? "PLAYER_SETTINGS." : "STATS_COMMAND.",
         path = k + (settings ? "SETTINGS" : "INVENTORY_ITEMS");
     var c = w.getConfig();
-    Inventory inv =
-        new Menu(
-                settings ? "settings" : "stats",
-                false,
-                cfg(k + "INVENTORY_SIZE"),
-                c.getString(k + "INVENTORY_NAME")
-                    .replace("<player>", d.getString(who + "name", p.getName())))
-            .inventory;
+    var screen =
+        new Panel.Screen(
+            c.getString(k + "INVENTORY_NAME")
+                .replace("<player>", d.getString(who + "name", p.getName())),
+            cfg(k + "INVENTORY_SIZE") / 9);
+    Inventory inv = screen.inv;
     for (String key : keys(c, path)) {
       String prefix = path + "." + key + ".";
       String label = c.getString(prefix + "NAME");
@@ -602,11 +653,19 @@ final class Items extends Base {
               mat(c.getString(prefix + "MATERIAL")),
               label + (settings ? "" : d.getInt(who + field)),
               lore);
-      inv.setItem(cfg(prefix + "SLOT") - 1, settings ? mark(i, "option:" + field) : i);
+      int slot = cfg(prefix + "SLOT") - 1;
+      String option = field;
+      if (settings)
+        screen.action(
+            slot,
+            i,
+            click -> {
+              flip(user(p) + "off." + option);
+              gui(p, true, who);
+            });
+      else inv.setItem(slot, i);
     }
-
-    Panel.fill(inv);
-    p.openInventory(inv);
+    screen.navigate(p, k, () -> gui(p, settings, who));
   }
 
   @EventHandler
@@ -614,16 +673,6 @@ final class Items extends Base {
     Menu m = e.getInventory().getHolder() instanceof Menu menu ? menu : null;
     if (m == null || m.edit) return;
     e.setCancelled(true);
-    if (m.path.equals("settings")
-        && e.getRawSlot() >= 0
-        && e.getRawSlot() < e.getInventory().getSize()
-        && e.getWhoClicked() instanceof Player p) {
-      String action = tag(e.getCurrentItem());
-      if (action.startsWith("option:")) {
-        flip(user(p) + "off." + action.substring(7));
-        Bukkit.getScheduler().runTask(w, () -> gui(p, true, user(p)));
-      }
-    }
   }
 
   @EventHandler

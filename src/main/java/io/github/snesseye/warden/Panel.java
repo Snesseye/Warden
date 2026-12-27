@@ -39,7 +39,53 @@ import org.bukkit.inventory.ItemStack;
 
 /** Holder identity, rather than a translated title, determines menu ownership. */
 final class Panel extends Base {
+  record Route(String key, Runnable render, Route parent) {
+    Route next(String name, Runnable open) {
+      for (Route r = this; r != null; r = r.parent)
+        if (r.key.equals(name)) return new Route(name, open, r.parent);
+      return new Route(name, open, this);
+    }
+  }
+
   static final class Screen implements InventoryHolder {
+    Route route;
+    // Confirmations and chat prompts can close the inventory while navigating.
+    private static final Map<UUID, Route> returning = new HashMap<>();
+
+    static void resume(Player p, Route route, Runnable action) {
+      UUID id = p.getUniqueId();
+      Route last = returning.put(id, route);
+      try {
+        action.run();
+      } finally {
+        if (last == null) returning.remove(id);
+        else returning.put(id, last);
+      }
+    }
+
+    static Route current(Player p) {
+      return p.getOpenInventory().getTopInventory().getHolder() instanceof Screen s
+          ? s.route
+          : returning.get(p.getUniqueId());
+    }
+
+    void navigate(Player p, String name, Runnable render) {
+      Route origin = current(p);
+      route = origin == null ? new Route(name, render, null) : origin.next(name, render);
+      if (route.parent != null) {
+        for (int slot = inv.getSize() - 9; slot < inv.getSize(); slot++) {
+          var item = inv.getItem(slot);
+          if (!clicks.containsKey(slot)
+              && (item == null
+                  || item.getType() == pane(accent) && item.getItemMeta().isHideTooltip())) {
+            button(slot, Material.ARROW, "&cBack", route.parent.render);
+            break;
+          }
+        }
+      }
+      show(p);
+    }
+
     final Inventory inv;
     final Map<Integer, Consumer<ClickType>> clicks = new HashMap<>();
     Runnable closed;
@@ -98,7 +144,7 @@ final class Panel extends Base {
     for (int i = 0; i < inv.getSize(); i++) if (inv.getItem(i) == null) inv.setItem(i, pane);
   }
 
-  record Input(Consumer<String> send, Runnable cancel, long expires) {}
+  record Input(Consumer<String> send, Runnable cancel, long expires, Route route) {}
 
   final Map<UUID, Input> prompts = new ConcurrentHashMap<>();
 
@@ -174,14 +220,20 @@ final class Panel extends Base {
                 guard(
                     p,
                     () -> {
-                      if (value.equalsIgnoreCase("cancel") || in.expires < now()) in.cancel.run();
-                      else in.send.accept(value);
+                      Screen.resume(
+                          p,
+                          in.route,
+                          () -> {
+                            if (value.equalsIgnoreCase("cancel") || in.expires < now())
+                              in.cancel.run();
+                            else in.send.accept(value);
+                          });
                     }));
   }
 
   void prompt(Player p, String label, Consumer<String> send, Runnable cancel) {
+    Input input = new Input(send, cancel, now() + 60, Screen.current(p));
     p.closeInventory();
-    Input input = new Input(send, cancel, now() + 60);
     prompts.put(p.getUniqueId(), input);
     say(p, "&f" + label + "\n&7Type in chat within 60 seconds or type &fcancel&7.");
     Bukkit.getScheduler()
@@ -207,10 +259,10 @@ final class Panel extends Base {
         "&aConfirm",
         () -> {
           p.closeInventory();
-          ok.run();
+          Screen.resume(p, m.route, ok);
         });
     m.button(15, Material.RED_CONCRETE, "&cCancel", back);
-    m.show(p);
+    m.navigate(p, "confirm", () -> back.run());
   }
 
   static String pretty(String key) {
@@ -260,7 +312,7 @@ final class Panel extends Base {
     m.button(23, Material.GOLD_INGOT, "Faction shop", () -> w.market.factionShop(p));
     m.button(24, Material.GOLDEN_SWORD, "Duels", () -> w.duels.menu(p));
     if (trusted(p)) m.button(22, Material.REDSTONE, "&cServer settings", () -> adminHome(p));
-    m.show(p);
+    m.navigate(p, "main", () -> home(p));
   }
 
   void kits(Player p) {
@@ -318,7 +370,7 @@ final class Panel extends Base {
               }
               Screen view = new Screen(mode + "  ·  " + pretty(name), 6);
               Items.preview(view.inv, current.contents());
-              view.show(p);
+              view.navigate(p, "preview:" + name, () -> kits(p, page));
             } else {
               w.items.equip(p, name, false);
               p.closeInventory();
@@ -328,7 +380,7 @@ final class Panel extends Base {
 
     if (page > 0) m.button(48, Material.ARROW, "Previous", () -> kits(p, page - 1));
     if (start + 45 < entries.size()) m.button(50, Material.ARROW, "Next", () -> kits(p, page + 1));
-    m.show(p);
+    m.navigate(p, "kits", () -> kits(p, page));
   }
 
   void choose(
@@ -359,7 +411,7 @@ final class Panel extends Base {
           Material.ARROW,
           "Next",
           () -> choose(p, title, options, icon, page + 1, choose, back));
-    m.show(p);
+    m.navigate(p, "choose:" + title, () -> choose(p, title, options, icon, page, choose, back));
   }
 
   void adminHome(Player p) {
@@ -435,7 +487,7 @@ final class Panel extends Base {
         () -> browse(p, "config", "TRADING", 0, () -> adminHome(p)));
 
     m.button(31, Material.SPYGLASS, "Search settings", () -> search(p));
-    m.show(p);
+    m.navigate(p, "admin", () -> adminHome(p));
   }
 
   void kitSettings(Player p) {
@@ -457,7 +509,7 @@ final class Panel extends Base {
         "Healing & cooldowns",
         () -> browse(p, "config", "UHCF", 0, () -> kitSettings(p)));
 
-    m.show(p);
+    m.navigate(p, "kit-settings", () -> kitSettings(p));
   }
 
   void colors(Player p) {
@@ -494,7 +546,7 @@ final class Panel extends Base {
           });
     }
 
-    m.show(p);
+    m.navigate(p, "colors", () -> colors(p));
   }
 
   void switchRule(Player p, String key, String value) {
@@ -554,9 +606,9 @@ final class Panel extends Base {
     m.button(
         10,
         Material.GOLDEN_HOE,
-        "Selection wand",
-        () -> command(p, "wand", ""),
-        "&7Left and right click opposite corners.");
+        "Mark region",
+        () -> w.social.controls.corners(p),
+        "&7Aim at a block and set a corner.");
     m.button(
         11,
         Material.WHITE_BANNER,
@@ -566,7 +618,16 @@ final class Panel extends Base {
         12,
         Material.MAP,
         "Claim for faction",
-        () -> ask(p, "Faction name", "f", "claimfor ", back));
+        () ->
+            prompt(
+                p,
+                "Faction to claim the marked region for",
+                name -> {
+                  permit(p, "f.admin");
+                  w.teams.finishClaim(p, w.teams.resolve(name), false);
+                  tools(p);
+                },
+                back));
     m.button(
         13,
         Material.BEACON,
@@ -633,7 +694,7 @@ final class Panel extends Base {
           });
     }
 
-    m.show(p);
+    m.navigate(p, "tools", () -> tools(p));
   }
 
   void ask(Player p, String label, String cmd, String prefix, Runnable back) {
@@ -688,7 +749,7 @@ final class Panel extends Base {
             Material.BOOK, "&7Page " + (page + 1) + " of " + Math.max(1, (all.size() + 44) / 45)));
     if (start + 45 < all.size())
       m.button(50, Material.ARROW, "Next", () -> browse(p, file, root, page + 1, back));
-    m.show(p);
+    m.navigate(p, "browse:" + file + ":" + root, () -> here.run());
   }
 
   void reset(Player p, String file, String key, Runnable back) {
@@ -810,7 +871,7 @@ final class Panel extends Base {
                 },
                 back));
 
-    m.show(p);
+    m.navigate(p, "list:" + key, () -> listEdit(p, key, list, page, update, back));
   }
 
   static Object parse(Object old, String input) {
@@ -871,12 +932,8 @@ final class Panel extends Base {
       c.set(key, value);
       if (file.equals("config"))
         for (String category :
-            List.of(
-                "PLAYER_SETTINGS.SETTINGS", "STAFF_MODE_ITEMS", "STATS_COMMAND.INVENTORY_ITEMS")) {
-          int max =
-              category.startsWith("STAFF")
-                  ? 9
-                  : c.getInt(category.split("[.]")[0] + ".INVENTORY_SIZE");
+            List.of("PLAYER_SETTINGS.SETTINGS", "STATS_COMMAND.INVENTORY_ITEMS")) {
+          int max = c.getInt(category.split("[.]")[0] + ".INVENTORY_SIZE");
           for (String name : keys(c, category))
             num(c.getString(category + "." + name + ".SLOT"), 1, max);
         }

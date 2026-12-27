@@ -2,7 +2,7 @@
 
 A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay described by the supplied Lazarus 0.4.2 resources. It has 76 top-level commands, seven kits per mode, four armor classes, faction territory, an economy, PvP timers, staff tools and timed events.
 
-[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.5) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
+[Private release](https://github.com/Snesseye/Warden/releases/tag/v1.2.0-beta.6) · [Test matrix](VERIFICATION.md) · [Commands and aliases](src/main/resources/plugin.yml) · [Defaults](src/main/resources/config.yml)
 
 [Map and store setup](FRONTIER.md) · [Vapor comparison](VAPOR.md)
 
@@ -10,24 +10,26 @@ A Java 21 HCF core for Bukkit-compatible servers. This beta rebuilds gameplay de
 
 1. Stop the server and back up your worlds and plugins. Use a staging server first. Tests used Java 21 for Paper 1.21.x and Java 25 for Paper 26.x.
 2. Place **Warden.jar** in `plugins/`. Keep other faction, sidebar, pearl, trade and chest managers off the test server. Vault and EssentialsX are optional. Warden uses Vault's existing economy provider if one is registered when it starts.
-3. Allow extra startup time for terrain generation. Warden creates `warden_crown` and `warden_reach` and records its regions in `plugins/Warden/`. A new player arrives in the safe citadel. Existing players can use the compass in `/warden` to return there. Read the [map guide](FRONTIER.md) before upgrading an existing server.
-4. Check `/warden status`. Open `/warden admin` to select combat, game mode, color, regional tools and rewards. Configure your footer under Sidebar. Use All settings or search for individual settings. Some install-time values require a restart.
+3. Allow extra startup time for terrain generation. Warden creates `warden_haven` and `warden_reach` and records its regions in `plugins/Warden/`. A new player arrives in the safe citadel. Existing players can use the compass in `/warden` to return there. Read the [map guide](FRONTIER.md) before upgrading an existing server.
+4. Check `/warden status`. Open **/staff → Server settings** to select combat, game mode, color, regional tools and rewards. Configure your footer under Sidebar. Use All settings or search for individual settings. Some install-time values require a restart.
 5. The store starts free. Test ranks and keys with `/buy`, then use `/daily`. Read the [store guide](FRONTIER.md#store) before setting up Tebex. Keep gameplay rewards free.
 
 ## Mode switches
 
 - `/servermode hcf` uses normal food healing. `/servermode uhcf` disables natural regeneration when `UHCF.DISABLE_NATURAL_REGEN` is enabled. Both share the faction and event systems. KitMap is a separate setting.
-- `/combatstyle legacy` enables rapid attacks, adjusts old tool and weapon damage, Sharpness, Strength, armor reduction, food healing and knockback, and disables sweeping and shields. Right-clicking a sword gives a short guard. Native hurt immunity remains. Modern clients have different animations, movement, collision and hit processing, so this is a server-side approximation of 1.7.
+- `/combatstyle legacy` enables rapid attacks, adjusts old tool and weapon damage, Sharpness, Strength, armor reduction, food healing and knockback, and disables sweeping and shields. Native hurt immunity remains. Modern clients have different animations, movement, collision and hit processing, so this is a server-side approximation of 1.7.
 - `/combatstyle modern` removes the Warden attack speed modifier and restores native attack cooldowns. Both modes retain the separate HCF rules for timers, abilities and PvP protection.
+- Right-click your main-hand sword to guard in either combat style. Paper builds with the supported item components use the native blocking pose while held. Older builds use a brief display in front of the player. The startup log identifies the selected implementation. The fallback cannot reproduce the original first-person animation.
 
 Staff can tune both styles from **/warden admin → PvP knockback**. Grounded melee against a stationary target starts at 0.48 horizontal velocity and 0.395 lift. A fresh sprint adds 0.23 forward and 0.025 up. Reset sprint for another sprint bonus. Airborne lift is capped at 0.345 and reduced further high above the attacker. The two toggles independently restore the previous legacy calculation or the server's modern knockback. No external knockback plugin is needed.
 
 In legacy mode, rod hits release the player immediately and use the same faction, immunity and combat rules as melee. `LEGACY.ROD_DAMAGE` defaults to one HP before mitigation. Fishing and modern hooking retain their regular behavior.
 
-## The Crown
+## Haven
 
 - `/spawn` uses an eight-second countdown with a gold spiral. `/warden spawn` works if EssentialsSpawn owns the short command. `/f home` has a green spiral. Movement, damage or combat interrupts travel.
-- `/shop` opens the market. Choose **Kit items** to buy individual items, including separate armor pieces. Click **Class supplies** for class and construction items. Each purchase grants the displayed stack. The King event stick stays exclusive to that event. Left-click a resource to sell one, right-click to sell all. Price lists are in **All settings → Config → Faction shop**.
+- `/shop` opens 12 buying categories with 244 products, including timber, concrete, glass, redstone and base defenses. Click a product, choose one or a full stack, or adjust by 1, 8 or 16. The emerald confirms the total. Builder supplies also support partial stacks, with their configured bundle price prorated and rounded up. Purchases check funds and space. **Kit items** sells individual pieces of gear. **Sell ores & gems** and **Sell blocks** pay for one on left-click or all matching items on right-click.
+- Use **/staff → Shop prices** for the catalog. Set a product price to zero to hide it. Submenus have a Back arrow. Press Escape at the first menu.
 - `/perks` lets ranked players pick Lightning, Soul, Hearts, Frost, Phoenix, Void or Blossom and toggle kill effects, chat prefix and the spawn aura. `/lff [skills]` shows the player's visible badge and optional skills.
 - **Player ranks** in `/warden admin` and `/rank` open the assignment menu. Select a known player or run `/rank <player> scout|champion|patron|remove|reset`. Scout and Champion assign a tier. Patron toggles the badge. Remove clears local ranks and locks self-selection. Reset releases the tier override to permissions and the store. A downgrade hides extra chest rows without deleting their contents. Set `STORE.FREE_RANK_SELECTION` to false for staff-controlled ranks across the server.
 - Regular PvP deaths drop a skull by default. Broadcasts include the killer's remaining HP, the weapon when available, kill counts and underlined teammates. Faction members receive their updated DTR. Practice duels retain their own rules.
@@ -48,17 +50,19 @@ After stopping the server and backing it up, replace the JAR. Stock beta.4 profi
 
 ## Play
 
-- **Factions** — Start with `/f help`, `/f create <name>`, `/f invite <player>` and `/f join <name>`. Fund claims with `/f deposit 100`. Use `/f claim`, select two corners and confirm with a sneak-left-click or `/f claim confirm`. Right-click air to reset. Set a home inside the claim. Use `/f map` for nearby bounds. Use `/f show` for your faction or `/f show <faction>` for another. Unaffiliated players can stand inside a claim and use `/f show`. Each viewer sees glass along nearby edges for 90 seconds by default. Light blue marks edges, lime marks corners and yellow marks chunk seams. The outline follows the viewer and never edits terrain. The saved claim covers the full height of its X/Z footprint.
+- **Factions** — Start with `/f help`, `/f create <name>`, `/f invite <player>` and `/f join <name>`. At default prices, use `/f deposit 128` and `/f claim chunk` to buy the 16×16 chunk underfoot. A captain or leader can also use `/f claim` with two empty slots. Right-click the Eye to buy this chunk or left- and right-click corners with the hoe, then sneak-left-click or run `/f claim confirm`. Right-click air with the hoe to reset the corners. Every block must be at least 100 blocks from the road. Both tools clear on purchase attempt, cancellation with `/f claim cancel`, drop, death, world change, disconnect or five-minute timeout. Set a home inside the claim. Use `/f map` for nearby bounds. Use `/f show` for your faction or `/f show <faction>` for another. Unaffiliated players can stand inside a claim and use `/f show`. Each viewer sees glass along nearby edges for 90 seconds by default. Light blue marks edges, lime marks corners and yellow marks chunk seams. The outline follows the viewer and never edits terrain. The saved claim covers the full height of its X/Z footprint.
 - **Death and DTR** — A solo faction starts with 1.1 deaths till raidable. At zero or positive DTR, members retain control of the claim. Outsiders, including allies, cannot build, break blocks or use containers. Only negative DTR opens a player claim to raiding. Protection returns at zero. Independent restrictions such as PvP timers, public regions and server explosion rules still apply. The default freeze lasts 45 minutes. Standard deathbans last 180 minutes. A banned player with a life can reconnect twice within 30 seconds to spend one. Staff can use `/deathban check|revive|rollback <player>`. A rollback needs an empty inventory and an unexpired snapshot. Check for dropped items first.
 - **Combat** — New players receive PvP protection. Use `/pvp time` or `/pvp enable`. Damage cancels warmups. A combat disconnect leaves a temporary zombie wearing the player's armor. Use `/logout` outside combat.
 - **Classes** — Equip full leather for Archer, golden armor for Bard, iron for Miner or chainmail for Rogue. Class warmups, limits, passive effects, Bard energy costs, clickable items and Miner rewards are configurable. Use `/minereffect` to see thresholds.
+- **Bard** — Equip all four gold pieces and wait 10 seconds. With PvP active outside spawn, hold ordinary sugar near faction members for Speed II, then right-click at 25 energy for Speed III. Energy regenerates by one per second. Iron grants resistance, feathers grant jump boost, ghast tears grant regeneration and magma cream grants fire resistance. Right-click blaze powder to strengthen teammates or spider eyes to wither enemies. Open **/shop → Class supplies** for effect levels and costs. No special name or lore is required.
+- **Staff** — Open `/staff` to toggle Observe, vanish, staff chat, sidebar or chat controls. **Players** opens read-only inspection, freeze, notes and travel. Enable Observe for travel. The dashboard links to administration screens according to permissions. The older command aliases remain available.
 - **Kits** — Archer, Bard, Builder, Diamond, Rogue, King and Starter are defined in [kits.yml](src/main/resources/kits.yml) and [uhcf-kits.yml](src/main/resources/uhcf-kits.yml). Slots 0–35 are storage, 36–39 run from boots to helmet, and 40 is offhand. `/warden kits create <name> <seconds>` and `/warden kits edit <name>` copy the administrator's current inventory. A negative delay is treated as a long one-time cooldown. In-game kit overrides take precedence over the file for the active mode. Extra HCF kit names carry over to UHCF unless removed or overridden there. When converting an extra kit, Warden replaces its healing potions with 32 apples if the kit has no regular apples.
 - **Player tools** — Try `/settings`, `/stats`, `/filter`, `/trade`, `/storage`, `/bottle`, `/lives`, `/f chat`, `/tl`, `/focus`, `/report`, `/shopkeeper`, `/duel`, `/crate` and `/envoy`.
 - **Signs** — On separate lines write `[Buy]` or `[Sell]`, a modern material, quantity and dollar price. For kit signs use `[Kit]` and the kit name. Use `[Elevator]` with `up` or `down`. Attach a wall sign marked `[Subclaim]` to a chest and list names or a role such as `captains`, `coleaders` or `leader`. The faction leader always has access.
 
 ## Events
 
-Select two corners with `/wand` before setting an event area. Event regions include the selected height. A cap zone should include players' feet. Use `/loot edit <name>` to store rewards on inventory close and `/loot setamount <name> <count>` to set the number of stacks awarded. The reward key for a KoTH is its name. Other keys include `conquest`, `dtc`, `king` and `enderdragon`.
+Aim at each corner and use **/staff → Claims & events → Mark region** before setting an event area. Event regions include the selected height. A cap zone should include players' feet. Use `/loot edit <name>` to store rewards on inventory close and `/loot setamount <name> <count>` to set the number of stacks awarded. The reward key for a KoTH is its name. Other keys include `conquest`, `dtc`, `king` and `enderdragon`.
 
 | Event | Setup and control |
 | --- | --- |
@@ -73,8 +77,8 @@ Select two corners with `/wand` before setting an event area. Event regions incl
 
 ## New tools
 
-- **Mines** — Select a box with `/wand`, run `/mine create <name>` and confirm. Use `/mine edit <name>` to set the palette and timer.
-- **Crates** — Use `/buy` to claim keys, `/crate` to see the five crates, or `/crate key <player> <type> <amount>` to distribute keys as staff. Left-click a block to spend a key, right-click for a 27-slot preview. Types are `basic`, `rare`, `forge`, `mystic` and `royal`. Bind an empty chest, trapped chest, ender chest, shulker box, barrel or beacon with `/crate bind <type>`. Edit blocks, particles, labels and reward weights in **Crates**. A reward such as `@HEAL 1 25` grants one mode-specific healing supply at weight 25. `@SWORD 1 20` grants the enchanted sword. Plain entries like `DIAMOND 3 10` still work. Envoy pickups and crate wins give both a title and a chat receipt.
+- **Mines** — Use **/staff → Mines → Mark region** on each corner, choose **Create mine** and confirm. Use `/mine edit <name>` to set the palette and timer.
+- **Crates** — Use `/buy` to claim keys, `/crate` to see the five crates, or `/crate key <player> <type> <amount>` to distribute keys as staff. Left-click a block to spend a key, right-click for a 27-slot preview. Types are `basic`, `rare`, `forge`, `mystic` and `royal`. Bind an empty chest, trapped chest, ender chest, shulker box, barrel or beacon with `/crate bind <type>`. Stock Elite and Royal pools include higher-tier Protection III armor and a Power IV, Flame I bow. Edit blocks, particles, labels and reward weights in **Crates**. A reward such as `@HEAL 1 25` grants one mode-specific healing supply at weight 25. `@SWORD 1 20` grants the enchanted sword. Plain entries like `DIAMOND 3 10` still work. Envoy pickups and crate wins give both a title and a chat receipt.
 - **Menus** — Use Escape or your inventory key to close a screen. Decorative panes follow the system color and have no tooltip. Editable containers, personal storage and real inventories keep their available slots.
 - **Envoys** — Look at a solid floor block and use `/envoy add` or `/envoy remove`. Staff can start or stop an event manually. The default map includes eight points on the protected PvP road.
 - **Markets** — Staff can create unlimited-stock merchants via Shopkeepers in the settings menu. Player stock is finite. A listing represents one whole stack. See [the map guide](FRONTIER.md) for buying, selling and trading.
@@ -99,7 +103,7 @@ Select two corners with `/wand` before setting an event area. Event regions incl
 | `warden.deathban.30`, `warden.deathban.bypass`, `warden.logout.bypass` | Shorter deathban, exemption from deathban login checks, exemption from logout NPCs |
 | `warden.<command>` | Restricted utility commands such as `warden.viewdistance`, `warden.setslots` and `warden.setexit` |
 
-Keep privileged permissions limited to trusted operators. Staff mode stores the player's inventory and restores it on exit. The `/reboot` countdown requests a server shutdown. Automatic startup requires a server supervisor.
+Keep privileged permissions limited to trusted operators. Observe mode leaves gear in place and locks interaction. Warden still restores saved inventories from older staff sessions. The `/reboot` countdown requests a server shutdown. Automatic startup requires a server supervisor.
 
 ## Configuration and persistence
 

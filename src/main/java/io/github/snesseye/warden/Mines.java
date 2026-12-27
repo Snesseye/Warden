@@ -172,9 +172,9 @@ final class Mines extends Base {
     m.button(
         10,
         Material.GOLDEN_HOE,
-        "Get selection wand",
-        () -> w.panel.command(p, "wand", ""),
-        "&7Select two opposite block corners.");
+        "Mark region",
+        () -> w.social.controls.corners(p),
+        "&7Aim at a block and set a corner.");
     m.button(
         12,
         Material.DIAMOND_PICKAXE,
@@ -201,7 +201,7 @@ final class Mines extends Base {
         "Defaults",
         () -> w.panel.browse(p, "config", "MINES", 0, () -> menu(p)));
 
-    m.show(p);
+    m.navigate(p, "mines", () -> menu(p));
   }
 
   void edit(Player p, String n) {
@@ -271,7 +271,7 @@ final class Mines extends Base {
                 () -> edit(p, n)),
         "&7Leaves the blocks in place.");
 
-    m.show(p);
+    m.navigate(p, "mine:" + n, () -> edit(p, n));
   }
 
   boolean publicOre(Block b, String n) {
