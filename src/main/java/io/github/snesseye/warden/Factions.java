@@ -170,6 +170,8 @@ final class Factions extends Base {
 
   boolean border(Location l) {
     int b = cfg("BORDER_SIZE." + dim(l.getWorld()));
+    if (l.getWorld() == w.realm.main && b > 0)
+      return l.getX() >= b || l.getZ() >= b || l.getX() < -b || l.getZ() < -b;
     return b > 0 && (Math.abs(l.getX()) > b || Math.abs(l.getZ()) > b);
   }
 
@@ -320,7 +322,7 @@ final class Factions extends Base {
       member(low(n), id(p), 4);
       d.set(k + "dtr", max(low(n)));
     }
-    all("&b" + n + " &7was created.");
+    all("Faction", "&b" + n + " &7was created.");
   }
 
   void show(CommandSender p, String t) {
@@ -337,6 +339,7 @@ final class Factions extends Base {
             .toList();
     say(
         p,
+        "Faction",
         "&b"
             + display(t)
             + " &7• "
@@ -409,7 +412,7 @@ final class Factions extends Base {
     if (isClaimTool(e.getOffHandItem())) e.setCancelled(true);
   }
 
-  @EventHandler
+  @EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST)
   void transferTool(InventoryClickEvent e) {
     var p = e.getWhoClicked();
     int slot = e.getHotbarButton();
@@ -428,23 +431,36 @@ final class Factions extends Base {
 
   @EventHandler
   void dragTool(InventoryDragEvent e) {
-    if (isClaimTool(e.getOldCursor())) e.setCancelled(true);
+    if (isClaimTool(e.getOldCursor())
+        || e.getNewItems().values().stream().anyMatch(this::isClaimTool)) e.setCancelled(true);
+  }
+
+  @EventHandler
+  void hopper(org.bukkit.event.inventory.InventoryMoveItemEvent e) {
+    if (isClaimTool(e.getItem())) e.setCancelled(true);
+  }
+
+  @EventHandler
+  void hopperDrop(org.bukkit.event.inventory.InventoryPickupItemEvent e) {
+    if (isClaimTool(e.getItem().getItemStack())) e.setCancelled(true);
+  }
+
+  @EventHandler
+  void storeTool(org.bukkit.event.inventory.InventoryOpenEvent e) {
+    if (e.getPlayer() instanceof Player p && isClaimTool(p.getItemOnCursor())) e.setCancelled(true);
   }
 
   void finishClaim(Player p, String t, boolean chunk) {
-    try {
-      check(!w.social.locked(p) && !w.duels.playing(p), "Claiming unavailable.");
-      if (chunk) {
-        var at = p.getLocation();
-        Location start =
-            new Location(
-                at.getWorld(), chunkMin(at.getBlockX()), at.getBlockY(), chunkMin(at.getBlockZ()));
-        selections.put(id(p), new Location[] {start, start.clone().add(15, 0, 15)});
-      }
-      buy(p, t);
-    } finally {
-      w.preview.discard(p);
+    check(!w.social.locked(p) && !w.duels.playing(p), "Claiming unavailable.");
+    if (chunk) {
+      var at = p.getLocation();
+      Location start =
+          new Location(
+              at.getWorld(), chunkMin(at.getBlockX()), at.getBlockY(), chunkMin(at.getBlockZ()));
+      selections.put(id(p), new Location[] {start, start.clone().add(15, 0, 15)});
     }
+    buy(p, t);
+    w.preview.discard(p);
   }
 
   void wand(Player p, String t) {
@@ -456,9 +472,11 @@ final class Factions extends Base {
       direct(
           p,
           rule
-              + "\n&c&lClaim &7» &f/f claim chunk &7or right-click the Eye here."
-              + "\n&7Hoe &fLeft + right corners &7• &fShift-left to buy"
-              + "\n&7Stay &f100 blocks &7from the road • &f/f claim cancel\n"
+              + "\n"
+              + "&c&lClaim &7» &f/f claim chunk &7or right-click the Eye here.\n"
+              + "&7Hoe &fLeft + right corners &7• &fShift-left to buy\n"
+              + "&7Faction bank first, then your balance.\n"
+              + "&7Stay &f100 blocks &7from the road • &f/f claim cancel\n"
               + rule);
       check(
           Arrays.stream(inv.getStorageContents())
@@ -483,7 +501,7 @@ final class Factions extends Base {
               "chunk:" + t));
       return;
     }
-    say(p, "Left and right click opposite corners.");
+    say(p, "Faction", "Left and right click opposite corners.");
     give(
         p,
         mark(
@@ -520,7 +538,7 @@ final class Factions extends Base {
         if (!left) {
           w.preview.clear(p);
           selections.remove(id(p));
-          say(p, "Selection cleared.");
+          say(p, "Faction", "Selection cleared.");
         }
         return;
       }
@@ -534,18 +552,31 @@ final class Factions extends Base {
               });
       say(
           p,
+          "Faction",
           "Corner "
               + (left ? 1 : 2)
               + " at "
               + xyz(sel[left ? 0 : 1])
               + (sel[0] != null && sel[1] != null ? " • $" + price(selection(p)) : ""));
     } catch (Denied ex) {
-      say(p, ex.getMessage());
+      say(p, "Claim", ex.getMessage());
     }
   }
 
   long price(Box b) {
     return (long) Math.ceil(b.area() * val("FACTION_CLAIM.CLAIM_PRICE_PER_BLOCK"));
+  }
+
+  static boolean personalCharge(long cost, int bank, double player) {
+    check(cost >= 0 && cost <= Integer.MAX_VALUE, "Invalid claim price.");
+    if (bank >= cost) return false;
+    check(
+        player >= cost,
+        "This claim costs $"
+            + cost
+            + ". Your faction or personal balance must cover the full price. Retry after funding"
+            + " either account.");
+    return true;
   }
 
   void buy(Player p, String t) {
@@ -559,6 +590,7 @@ final class Factions extends Base {
     String k = f(t);
     String opt = "FACTION_CLAIM.";
     boolean sys = system(t);
+    String payment = "";
     boolean connected = d.getStringList(k + "claims").isEmpty();
     if (w.realm.crown != null && b.world.equals(w.realm.main.getName())) {
       boolean oldLand = false, here = false;
@@ -604,14 +636,16 @@ final class Factions extends Base {
           d.getStringList(k + "claims").size()
               < Math.min(cfg(opt + "MAX_CLAIMS"), size(t) * cfg(opt + "CLAIMS_PER_PLAYER")),
           "Claim limit reached.");
-      check(
-          price(b) <= d.getInt(k + "balance"),
-          "Deposit $" + price(b) + " into your faction first.");
-      add(k + "balance", -(int) price(b));
+      long cost = price(b);
+      int bank = d.getInt(k + "balance");
+      boolean personal = personalCharge(cost, bank, bank < cost ? w.wallet.money(p) : 0);
+      if (personal) w.wallet.adjust(p, -(int) cost);
+      else add(k + "balance", -(int) cost);
+      payment = " &7• &f$" + cost + " &7from " + (personal ? "your balance" : "the faction bank");
     }
     list(k + "claims", b.encode(), true);
     index();
-    say(p, "Claim purchased for " + display(t) + ".");
+    say(p, "Claim", "Land claimed for " + display(t) + payment + ".");
   }
 
   void unclaim(String t, Location l, boolean refund) {
@@ -672,7 +706,7 @@ final class Factions extends Base {
       for (int x = region.x() + 1; x < region.X(); x++)
         for (int z = region.z() + 1; z < region.Z(); z++)
           world.getBlockAt(x, region.y(), z).setType(Material.END_PORTAL, false);
-      say(s, "End portal activated.");
+      say(s, "Faction", "End portal activated.");
       return true;
     }
     if (c.equals("wand")) {
@@ -712,12 +746,16 @@ final class Factions extends Base {
       };
       int max = admin(s) || s.hasPermission("warden.f.admin") ? 4 : 3;
       int page = x.isEmpty() ? 1 : num(x, 1, max);
-      say(s, pages[page - 1] + "\n&8──── &7/f help <1–" + max + ">  •  Page " + page + "/" + max);
+      say(
+          s,
+          "Faction",
+          pages[page - 1] + "\n&8──── &7/f help <1–" + max + ">  •  Page " + page + "/" + max);
       return true;
     }
     if (Set.of("top", "list", "systemlist").contains(op)) {
       say(
           s,
+          "Faction",
           keys("teams").stream()
               .filter(n -> system(n) == systems)
               .sorted(
@@ -742,7 +780,7 @@ final class Factions extends Base {
       permit(s, "f.admin");
       switch (op) {
         case "save" -> w.save();
-        case "chatspy" -> say(s, "Chat spy " + flip(user(player(s)) + "chatspy"));
+        case "chatspy" -> say(s, "Faction", "Chat spy " + flip(user(player(s)) + "chatspy"));
         case "systemcreate" -> create(x, null);
         case "systemrename" -> {
           String n = resolve(x);
@@ -768,7 +806,7 @@ final class Factions extends Base {
             case "remove" -> remove(n);
             case "safezone", "deathban" -> {
               check(system(n), "System only.");
-              say(s, op + " " + flip(path + op));
+              say(s, "Faction", op + " " + flip(path + op));
             }
             case "color" -> {
               check(y.matches("&[0-9a-f]"), "Use & followed by a color code.");
@@ -784,7 +822,7 @@ final class Factions extends Base {
           }
         }
       }
-      say(s, "Faction administration complete.");
+      say(s, "Faction", "Faction administration complete.");
       return true;
     }
     Player p = player(s);
@@ -820,7 +858,7 @@ final class Factions extends Base {
               if (b.overlaps(Box.of(l, l), radius))
                 lines.add(display(n) + " [" + b.x + "," + b.z + " → " + b.X + "," + b.Z + "]");
             });
-        say(p, territory(l) + " • " + String.join(" | ", lines));
+        say(p, "Faction", territory(l) + " • " + String.join(" | ", lines));
         return true;
       }
       case "stuck" -> {
@@ -843,7 +881,7 @@ final class Factions extends Base {
     }
     if (op.equals("claim") && x.equalsIgnoreCase("cancel")) {
       w.preview.discard(p);
-      say(p, "Claim cancelled.");
+      say(p, "Faction", "Claim cancelled.");
       return true;
     }
     if (op.equals("claim") && (t.isEmpty() || rank(p) < 2)) w.preview.discard(p);
@@ -857,7 +895,7 @@ final class Factions extends Base {
       case "chat", "c" -> {
         String mode = x.isEmpty() ? (d.contains(u + "chat") ? "p" : "f") : low(x);
         d.set(u + "chat", mode.startsWith("a") ? "ally" : mode.startsWith("f") ? "faction" : null);
-        say(p, "Channel " + d.getString(u + "chat", "public"));
+        say(p, "Faction", "Channel " + d.getString(u + "chat", "public"));
         return true;
       }
       case "leave" -> {
@@ -869,7 +907,7 @@ final class Factions extends Base {
             "Cannot leave here or while leader/frozen.");
         member(t, id(p), 0);
       }
-      case "lives" -> say(p, "Faction lives " + d.getInt(k + "lives"));
+      case "lives" -> say(p, "Faction", "Faction lives " + d.getInt(k + "lives"));
       case "deposit", "withdraw", "livesdeposit", "liveswithdraw" -> {
         boolean put = op.endsWith("deposit");
         check(put || r >= 3, "Co-leader required.");
@@ -883,7 +921,7 @@ final class Factions extends Base {
               (put ? k : u) + field,
               x.equalsIgnoreCase("all") ? d.getInt(from) : amount(x),
               cfg("MAX_BALANCE"));
-        say(p, "Faction " + field + " " + d.getInt(k + field));
+        say(p, "Faction", "Faction " + field + " " + d.getInt(k + field));
       }
       default -> {
         check(r >= 2, "Captain required.");
@@ -900,7 +938,7 @@ final class Factions extends Base {
             String target = find(x);
             list(k + "invites", uid(target), op.equals("invite"));
             Player q = Bukkit.getPlayerExact(x);
-            if (q != null && op.equals("invite")) say(q, "Join with &b/f join " + t);
+            if (q != null && op.equals("invite")) say(q, "Faction", "Join with &b/f join " + t);
           }
           case "sethome" -> {
             check(t.equals(at(p.getLocation())), "Stand in your claim.");
@@ -918,13 +956,13 @@ final class Factions extends Base {
                 w.combat.revive(find(x));
                 add(k + "lives", -1);
               }
-              case "open" -> say(p, "Open " + flip(k + "open"));
+              case "open" -> say(p, "Faction", "Open " + flip(k + "open"));
               case "disband" -> {
                 check(
                     r == 4 && (!frozen || on("FACTION_PLAYER.DISBAND_WHILE_FROZEN")),
                     "Cannot disband.");
                 remove(t);
-                all(t + " disbanded.");
+                all("Faction", t + " disbanded.");
               }
               case "unclaim", "unclaimall" -> {
                 check(!frozen || on("FACTION_PLAYER.UNCLAIM_WHILE_FROZEN"), "Frozen.");
@@ -951,7 +989,7 @@ final class Factions extends Base {
                       "Ally limit.");
                   if (!d.getStringList(other + "offers").contains(t)) {
                     list(k + "offers", n, true);
-                    say(p, "Alliance requested.");
+                    say(p, "Faction", "Alliance requested.");
                     return true;
                   }
                 }
@@ -966,8 +1004,9 @@ final class Factions extends Base {
         }
       }
     }
-    if (!Set.of("deposit", "withdraw", "claim", "show", "map", "create", "help", "list", "top")
-        .contains(op)) say(p, "&a" + Panel.pretty(op) + " &7completed.");
+    if (!Set.of(
+            "home", "deposit", "withdraw", "claim", "show", "map", "create", "help", "list", "top")
+        .contains(op)) say(p, "Faction", "&a" + Panel.pretty(op) + " &7completed.");
     return true;
   }
 
@@ -985,7 +1024,7 @@ final class Factions extends Base {
       for (Player p : Bukkit.getOnlinePlayers())
         if (deadlines.getOrDefault(id(p), Long.MAX_VALUE) <= now()) {
           w.preview.discard(p);
-          say(p, "Claim expired. Use /f claim to start again.");
+          say(p, "Faction", "Claim expired. Use /f claim to start again.");
         }
     if (++seconds % 60 == 0)
       for (String t : keys("teams"))

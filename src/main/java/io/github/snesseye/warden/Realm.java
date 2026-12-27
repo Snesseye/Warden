@@ -38,7 +38,7 @@ import org.bukkit.inventory.ItemStack;
 
 /** Frontier is a pair of dedicated worlds. A marker prevents adoption of unrelated maps. */
 final class Realm extends Base {
-  static final int Y = 76, R = 72, E = 192, A = -192, ROAD = 1500;
+  static final int Y = 76, R = 72, E = 192, A = -192, ROAD = 1800;
   World main, end, previous, oldEnd, crown;
   boolean maintainCoast;
 
@@ -186,8 +186,43 @@ final class Realm extends Base {
     d.set(k + "claims", claims);
   }
 
-  void start() {
+  void border() {
     if (main == null) return;
+    int radius = cfg("BORDER_SIZE.OVERWORLD");
+    var border = main.getWorldBorder();
+    if (radius <= 0) {
+      border.reset();
+      return;
+    }
+    border.setCenter(0, 0);
+    border.setSize(2.0 * radius);
+    border.setWarningDistance(10);
+  }
+
+  @EventHandler
+  void loaded(org.bukkit.event.world.WorldLoadEvent e) {
+    silence(e.getWorld());
+  }
+
+  @SuppressWarnings("unchecked")
+  void silence(World world) {
+    // Paper retains the legacy field. Newer Spigot renamed it on GameRule.
+    for (String field : List.of("SHOW_ADVANCEMENT_MESSAGES", "ANNOUNCE_ADVANCEMENTS")) {
+      try {
+        var rule =
+            (org.bukkit.GameRule<Boolean>) org.bukkit.GameRule.class.getField(field).get(null);
+        if (Boolean.FALSE.equals(world.getGameRuleValue(rule)) || world.setGameRule(rule, false))
+          return;
+      } catch (ReflectiveOperationException ignored) {
+      }
+    }
+    w.getLogger().warning("Could not silence advancement messages in " + world.getName());
+  }
+
+  void start() {
+    Bukkit.getWorlds().forEach(this::silence);
+    if (main == null) return;
+    border();
     if (previous != null
         && Files.exists(w.getDataFolder().toPath().resolve("frontier.built"))
         && !d.getBoolean("frontier.built"))
@@ -260,11 +295,12 @@ final class Realm extends Base {
       crates();
       d.set("haven.built", true);
       d.set("haven.coast", true);
+      d.set("haven.cliffs", true);
       maintainCoast = true;
       w.save();
     } else {
       Path request = w.getDataFolder().toPath().resolve("rebuild-haven.flag");
-      if (!d.getBoolean("haven.coast") && Files.isRegularFile(request)) {
+      if (!d.getBoolean("haven.cliffs") && Files.isRegularFile(request)) {
         try {
           if (!Files.readString(request).trim().equals(main.getUID().toString()))
             throw new IllegalStateException("Haven rebuild request does not match this world.");
@@ -284,6 +320,7 @@ final class Realm extends Base {
           d.set("spawns.OVERWORLD", spawn());
           for (String dim : List.of("OVERWORLD", "NETHER", "END")) d.set("exits." + dim, spawn());
           d.set("haven.coast", true);
+          d.set("haven.cliffs", true);
           d.set("haven.retiled", true);
           renovateRoad();
           main.save();
@@ -513,12 +550,13 @@ final class Realm extends Base {
             throw new IllegalStateException("Player claim overlaps new protected area.");
         });
     if (existing) {
-      for (int x = (E - 32) >> 4; x <= (E + 32) >> 4; x++)
-        for (int z = -2; z <= 2; z++)
+      for (int x = (E - 62) >> 4; x <= (E + 62) >> 4; x++)
+        for (int z = -4; z <= 4; z++)
           for (var entity : end.getChunkAt(x, z).getEntities())
             if (entity instanceof TextDisplay label
-                && label.getLocation().distanceSquared(new Location(end, E, Y + 4, 0)) < 32 * 32)
-              label.remove();
+                && (label.getLocation().distanceSquared(new Location(end, E, Y + 4, 0)) < 32 * 32
+                    || (Math.abs(label.getLocation().getBlockZ()) == 50
+                        && Math.abs(label.getLocation().getBlockX() - E) == 43))) label.remove();
     }
     for (int i = -90; i <= 90; i++)
       for (int j = -90; j <= 90; j++) {
@@ -547,7 +585,8 @@ final class Realm extends Base {
             for (int dz = -2; dz <= 2; dz++) {
               int radius = dx * dx + dz * dz;
               if (radius > 4) continue;
-              int h = reachHeight(a + dx, b + dz), tip = h + 10 - 2 * radius;
+              int h = reachHeight(a + dx, b + dz),
+                  tip = h + 16 + Math.floorMod(a + 3 * b, 5) - 3 * radius;
               box(
                   end,
                   E + a + dx,
@@ -584,32 +623,7 @@ final class Realm extends Base {
   }
 
   void chamber(int x, int z, org.bukkit.entity.EntityType type, String name, String drops) {
-    for (int i = -6; i <= 6; i++)
-      for (int j = -6; j <= 6; j++) {
-        int edge = Math.max(Math.abs(i), Math.abs(j));
-        put(end, x + i, 0, z + j, edge == 6 ? GILDED_BLACKSTONE : POLISHED_BLACKSTONE_BRICKS);
-        if (edge == 6) {
-          boolean slit =
-              x != E
-                  ? i == -6 * Integer.signum(x - E) && Math.abs(j) <= 3
-                  : j == 6 && Math.abs(i) <= 3;
-          box(
-              end,
-              x + i,
-              1,
-              z + j,
-              x + i,
-              6,
-              z + j,
-              Math.abs(i) == Math.abs(j) ? POLISHED_BASALT : DEEPSLATE_TILES);
-          if (slit) {
-            int offset = x == E ? i : j;
-            box(end, x + i, 1, z + j, x + i, Math.abs(offset) <= 1 ? 3 : 1, z + j, AIR);
-          }
-          if (Math.abs(i) + Math.abs(j) == 12) put(end, x + i, 8, z + j, SOUL_LANTERN);
-        }
-        put(end, x + i, 7, z + j, edge == 6 ? PURPUR_PILLAR : OBSIDIAN);
-      }
+    new Sanctum(end, x, z).build(type);
     for (int shift : new int[] {-3, 3}) {
       Block cage = block(end, x, 2, z + shift);
       cage.setType(SPAWNER, false);
@@ -691,13 +705,13 @@ final class Realm extends Base {
         || !b.getType().name().endsWith("_ORE")
         || p.getInventory().firstEmpty() < 0) {
       e.setCancelled(true);
-      if (p.getInventory().firstEmpty() < 0) say(p, "Free one slot before mining.");
+      if (p.getInventory().firstEmpty() < 0) say(p, "Spawn", "Free one slot before mining.");
       return true;
     }
     var drops = b.getDrops(p.getInventory().getItemInMainHand(), p);
     if (drops.isEmpty() || p.getGameMode() != org.bukkit.GameMode.SURVIVAL) {
       e.setCancelled(true);
-      say(p, "Mine in survival with a suitable pickaxe.");
+      say(p, "Spawn", "Mine in survival with a suitable pickaxe.");
       return true;
     }
     boolean bonus = hot.containsKey(b);
@@ -778,7 +792,22 @@ final class Realm extends Base {
                   || b.getType() == BARREL
                   || b.getType() == CHEST
                   || b.getType() == ENDER_CHEST) continue;
-              if (h > 0 && !b.isEmpty() && !Road.oldDecoration(b.getType())) continue;
+              if (z > 1500 && h > 0 && b.getType().name().endsWith("_LEAVES"))
+                b.setType(AIR, false);
+              if (z > 1500 && h == 0)
+                for (int fill = Y - 1; fill >= Y - 12; fill--) {
+                  var below = chunk.getBlock(x & 15, fill, z & 15);
+                  if (!below.isEmpty() && !Road.oldDecoration(below.getType())) break;
+                  below.setType(SANDSTONE, false);
+                }
+              if (h > 0
+                  && !b.isEmpty()
+                  && !Road.oldDecoration(b.getType())
+                  && !(z > 1500
+                      && (b.getType() == GRASS_BLOCK
+                          || b.getType() == DIRT
+                          || b.getType() == STONE
+                          || b.getType().name().endsWith("_LOG")))) continue;
               b.setType(target, false);
             }
           }

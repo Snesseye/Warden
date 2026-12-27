@@ -560,7 +560,7 @@ final class Fighting extends Base {
     if (!c.equals("combatstyle") && !c.equals("servermode")) return false;
     String key = c.equals("combatstyle") ? "COMBAT_STYLE" : "SERVER_MODE";
     if (a.length == 0) {
-      say(s, Panel.pretty(key) + " &f" + w.getConfig().getString(key));
+      say(s, "PvP", Panel.pretty(key) + " &f" + w.getConfig().getString(key));
       return true;
     }
     permit(s, "configure");
@@ -574,7 +574,7 @@ final class Fighting extends Base {
           };
     else check(Set.of("HCF", "UHCF").contains(v), "/servermode hcf|uhcf");
     w.panel.write("config", key, v);
-    all(key.replace('_', ' ') + " &f" + v);
+    all("PvP", key.replace('_', ' ') + " &f" + v);
     return true;
   }
 }

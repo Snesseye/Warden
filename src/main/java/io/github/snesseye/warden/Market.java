@@ -193,7 +193,7 @@ final class Market extends Base {
             check(inv.firstEmpty() >= 0, "Free one slot.");
             inv.removeItem(payment.clone());
             give(p, result);
-            say(p, "Traded " + cost + " for " + Panel.pretty(effect) + ".");
+            say(p, "Shop", "Traded " + cost + " for " + Panel.pretty(effect) + ".");
           });
     }
     m.navigate(p, "alchemy", () -> barter(p));
@@ -319,7 +319,7 @@ final class Market extends Base {
               "Free inventory space first.");
           w.wallet.adjust(p, -cost);
           p.getInventory().setStorageContents(stage.getContents());
-          say(p, "Bought &f" + count + " × " + label + " &7for &a$" + cost + ".");
+          say(p, "Shop", "Bought &f" + count + " × " + label + " &7for &a$" + cost + ".");
           quantity(p, path, material, count, bundle);
         },
         "&7" + label);
@@ -538,7 +538,7 @@ final class Market extends Base {
           check(w.wallet.money(p) >= cost, "Insufficient funds.");
           w.wallet.adjust(p, -cost);
           give(p, goods.clone());
-          say(p, "Bought &f" + line + " &7for &a$" + cost + ".");
+          say(p, "Shop", "Bought &f" + line + " &7for &a$" + cost + ".");
           if (supplies) supplies(p);
           else parts(p);
         });
@@ -593,7 +593,7 @@ final class Market extends Base {
     }
     w.wallet.adjust(p, (int) sum);
     inv.setStorageContents(stage.getContents());
-    say(p, "Sold " + count + " × " + Panel.pretty(type.name()) + " for &a$" + sum + ".");
+    say(p, "Shop", "Sold " + count + " × " + Panel.pretty(type.name()) + " for &a$" + sum + ".");
     quantity(p, path, type, selected, bundle);
   }
 
@@ -787,6 +787,7 @@ final class Market extends Base {
               for (int i = 0; i < lots; i++) p.getInventory().removeItem(goods.clone());
               say(
                   p,
+                  "Shop",
                   "Sold "
                       + lots * goods.getAmount()
                       + " × "
@@ -812,7 +813,7 @@ final class Market extends Base {
             browse(p, n);
           });
     }
-    if (manager(p, n))
+    if (owner(p, n))
       m.button(rows * 9 - 5, Material.WRITABLE_BOOK, "Manage shop", () -> edit(p, n));
 
     m.navigate(p, "trader:" + n, () -> browse(p, n));
@@ -978,8 +979,8 @@ final class Market extends Base {
       return;
     }
     invites.put(q, new Invite(p, now() + 30));
-    say(q, "&f" + p.getName() + " &7wants to trade. &a/trade accept &7or &c/trade deny");
-    say(p, "Trade request sent.");
+    say(q, "Shop", "&f" + p.getName() + " &7wants to trade. &a/trade accept &7or &c/trade deny");
+    say(p, "Shop", "Trade request sent.");
   }
 
   static final class Offer {
@@ -1105,7 +1106,7 @@ final class Market extends Base {
         o.screen.closed = null;
         o.screen.clicks.clear();
         o.screen.bottom = null;
-        say(o.p, msg);
+        say(o.p, "Shop", msg);
         Bukkit.getScheduler()
             .runTask(
                 w,
@@ -1208,7 +1209,7 @@ final class Market extends Base {
           if (deals.containsKey(p)) deals.get(p).stop("Trade cancelled.");
           invites.remove(p);
           invites.values().removeIf(i -> i.from == p);
-          say(p, "Requests cleared.");
+          say(p, "Shop", "Requests cleared.");
         }
         case "accept" -> {
           Invite i = invites.get(p);

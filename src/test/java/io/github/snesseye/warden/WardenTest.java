@@ -70,7 +70,7 @@ class WardenTest {
   @Test
   void lowHills() {
     int low = 100, high = 0;
-    for (int z = 0; z <= 1500; z++) {
+    for (int z = 0; z <= Realm.ROAD; z++) {
       assertEquals(Realm.Y, Vale.height(-4, z));
       assertEquals(Realm.Y, Vale.height(4, z));
       int y = Vale.height(72, z);
@@ -96,7 +96,7 @@ class WardenTest {
     assertTrue(high > 25 && low < -14);
     assertTrue(flat > .85 * all);
     for (int x = -3; x <= 3; x++)
-      for (int z = 73; z <= 1500; z++) {
+      for (int z = 73; z <= Realm.ROAD; z++) {
         assertEquals(Realm.Y, Vale.height(x, z));
         for (int y = 1; y <= 3; y++) assertEquals(org.bukkit.Material.AIR, Road.tile(x, z, y));
       }
@@ -433,7 +433,7 @@ class WardenTest {
             "scoreboard",
             "tab")) assertFalse(file(f).getKeys(false).isEmpty());
     assertEquals("Warden", file("plugin").getString("name"));
-    assertEquals(76, keys(file("plugin"), "commands").size());
+    assertEquals(77, keys(file("plugin"), "commands").size());
   }
 
   @ParameterizedTest
@@ -608,5 +608,43 @@ class WardenTest {
         assertTrue(Math.abs(Realm.reachHeight(x, z + 1) - h) <= 1);
       }
     assertTrue(max > 4);
+  }
+
+  @Test
+  void claimFunding() {
+    assertFalse(Factions.personalCharge(128, 128, 1000));
+    assertTrue(Factions.personalCharge(128, 127, 128));
+    assertThrows(Base.Denied.class, () -> Factions.personalCharge(128, 100, 100));
+    assertThrows(Base.Denied.class, () -> Factions.personalCharge(128, 0, 127.99));
+    assertThrows(Base.Denied.class, () -> Factions.personalCharge(-1, 500, 500));
+  }
+
+  @Test
+  void protectedLandmarks() {
+    assertTrue(EndBuilds.reserve(Realm.E, 0));
+    assertTrue(EndBuilds.reserve(Realm.E, 15));
+    assertTrue(EndBuilds.reserve(Realm.E - 50, -50));
+    assertTrue(EndBuilds.reserve(Realm.E + 50, 50));
+    assertFalse(EndBuilds.reserve(Realm.E + 14, 0));
+    assertFalse(EndBuilds.reserve(Realm.E - 35, 40));
+  }
+
+  @Test
+  void coastlines() {
+    int huts = 0, bare = 0;
+    for (int a = -6; a <= 6; a++)
+      for (int b = -6; b <= 6; b++) {
+        var site = Cove.site(a * Cove.GRID + 140, b * Cove.GRID + 144);
+        if (site == null) continue;
+        if (site.style() % 2 == 0) huts++;
+        else bare++;
+        assertEquals(site, Cove.site(site.x() - 16, site.z() + 16));
+        for (int x = -18; x <= 18; x++)
+          for (int z = -18; z <= 18; z++) {
+            int i = x + site.x(), j = z + site.z();
+            if (site.radius(i, j) <= 18) assertEquals(site.level(), Vale.height(i, j));
+          }
+      }
+    assertTrue(huts >= 10 && bare >= 10);
   }
 }

@@ -44,3 +44,5 @@ scoreboard:
   MAP: Gladiator
   SCOREBOARD_FOOTER:
     PLACEHOLDER: '&cplay.fruskygames.net'
+language:
+  PREFIX: '&c&lWarden &8» &7'

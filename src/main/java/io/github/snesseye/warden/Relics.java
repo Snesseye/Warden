@@ -87,7 +87,7 @@ final class Relics extends Base {
     if (gear == null || !accepts(book, gear.getType())) return;
     e.setCancelled(true);
     if (w.social.locked(p) || w.duels.playing(p) || !tag(gear).isEmpty()) {
-      say(p, "Choose an ordinary weapon outside a duel.");
+      say(p, "Enchant", "Choose an ordinary weapon outside a duel.");
       return;
     }
     var result = gear.clone();
@@ -100,7 +100,7 @@ final class Relics extends Base {
     result.setItemMeta(m);
     e.setCurrentItem(mark(result, "bound:" + book));
     p.setItemOnCursor(null);
-    say(p, "Applied " + enchant + "&7.");
+    say(p, "Enchant", "Applied " + enchant + "&7.");
   }
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

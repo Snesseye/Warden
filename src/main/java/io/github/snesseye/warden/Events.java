@@ -66,7 +66,7 @@ final class Events extends Base {
   void kingDeath(Player p, Player killer) {
     if (!id(p).equals(d.getString("king.id"))) return;
     d.set("king", null);
-    all("The king has fallen!");
+    all("Event", "The king has fallen!");
     if (killer != null) {
       reward("king", killer);
       if (on("KILL_THE_KING.AUTO_REWARD_ENABLED"))
@@ -92,7 +92,7 @@ final class Events extends Base {
     if (e.getEntity().getUniqueId().toString().equals(d.getString("dragon.id"))) {
       d.set("dragon.id", null);
       reward("enderdragon", e.getEntity().getKiller());
-      all("The dragon was defeated.");
+      all("Event", "The dragon was defeated.");
     }
   }
 
@@ -107,10 +107,10 @@ final class Events extends Base {
     int left = d.getInt("dtc.left");
     if (left <= 0) {
       d.set("dtc.running", false);
-      all(p.getName() + " destroyed the core!");
+      all("Event", p.getName() + " destroyed the core!");
       reward("dtc", p);
     } else if (left % Math.max(1, cfg("DTC.BREAK_MESSAGE_INTERVAL")) == 0)
-      all("DTC • " + left + " breaks remain.");
+      all("Event", "DTC • " + left + " breaks remain.");
     return true;
   }
 
@@ -129,7 +129,7 @@ final class Events extends Base {
     check(!d.getBoolean(k + "running"), "Already running.");
     d.set(k + "running", true);
     d.set(k + "cap", null);
-    all("KoTH &b" + n + " &7has started.");
+    all("Event", "KoTH &b" + n + " &7has started.");
   }
 
   void win(String n, Player p, boolean conquest) {
@@ -140,7 +140,7 @@ final class Events extends Base {
     String t = party(p);
     if (!t.isEmpty())
       add(f(t) + "points", cfg("FACTION_TOP." + (conquest ? "CONQUEST" : "KOTH") + "_CAP"));
-    all(p.getName() + " captured " + n + "!");
+    all("Event", p.getName() + " captured " + n + "!");
     reward(n, p);
     String opt = (conquest ? "CONQUEST" : "KOTH") + "_CAPPED_SIGN";
     if (on(opt + ".ENABLED"))
@@ -170,7 +170,7 @@ final class Events extends Base {
       for (Player q : Bukkit.getOnlinePlayers())
         if (eligible(q) && (!conquest || !party(q).isEmpty()) && b.inside(q.getLocation(), true)) {
           d.set(k + "player", id(q));
-          say(q, "Capturing " + n + ". Hold your position.");
+          say(q, "Event", "Capturing " + n + ". Hold your position.");
           timer(
               k + "until",
               conquest
@@ -182,7 +182,7 @@ final class Events extends Base {
     }
     if (left(k + "until") > 0) {
       if (!conquest && left(k + "until") % Math.max(1, cfg("KOTH.CAPPING_MESSAGE_INTERVAL")) == 0)
-        all(n + " • " + p.getName() + " is capturing • " + fmt(left(k + "until")));
+        all("Event", n + " • " + p.getName() + " is capturing • " + fmt(left(k + "until")));
       return;
     }
     if (conquest) {
@@ -256,7 +256,7 @@ final class Events extends Base {
         d.set("players." + id + ".pvp", null);
         if (on("EOTW_TIMER.CLEAR_DEATHBANS_ON_START")) d.set("players." + id + ".ban", null);
       }
-      all("&cEOTW started. Claims still follow faction DTR.");
+      all("Event", "&cEOTW started. Claims still follow faction DTR.");
       if (d.contains("koths.eotw.area") && !d.getBoolean("koths.eotw.running")) start("eotw");
     }
     if (d.contains("reboot") && left("reboot") == 0) {
@@ -324,14 +324,14 @@ final class Events extends Base {
       if (op.equals("enable")) {
         d.set(u + "optOut", d.getLong("sotw"));
         d.set(u + "pvp", null);
-        say(s, "SOTW protection disabled.");
-      } else say(s, "Hide players " + flip(u + "hideSotw"));
+        say(s, "Event", "SOTW protection disabled.");
+      } else say(s, "Event", "Hide players " + flip(u + "hideSotw"));
       return true;
     }
     if (c.equals("mountain") && op.equals("time")) {
-      if (keys("mountains").isEmpty()) say(s, "No mountains configured.");
+      if (keys("mountains").isEmpty()) say(s, "Event", "No mountains configured.");
       for (String key : keys("mountains"))
-        say(s, key + " • " + fmt(left("mountains." + key + ".next")));
+        say(s, "Event", key + " • " + fmt(left("mountains." + key + ".next")));
       return true;
     }
     if (op.equals("loot") || c.equals("loot") && op.equals("view")) {
@@ -377,6 +377,7 @@ final class Events extends Base {
           };
       say(
           s,
+          "Event",
           "&c&l"
               + label
               + " &8» &f"
@@ -450,7 +451,7 @@ final class Events extends Base {
             d.set(k + "scores", null);
             d.set(k + "cap", null);
             if (!cq) d.set("dtc.left", cfg("DTC.CORE_BREAKS"));
-            all(c + " started.");
+            all("Event", c + " started.");
           }
           case "stop" -> d.set(k + "running", false);
           default -> throw new Denied("Use area, set, setcapzone, setpoints, tp, start or stop.");
@@ -464,7 +465,7 @@ final class Events extends Base {
           d.set("king.id", id(p));
           d.set("king.name", p.getName());
           d.set("king.start", now());
-          all("Kill the king • " + p.getName());
+          all("Event", "Kill the king • " + p.getName());
         } else {
           check(op.equals("stop"), "Use start or stop.");
           d.set("king", null);
@@ -578,14 +579,14 @@ final class Events extends Base {
               key,
               n.isEmpty() && c.equals("sotw") ? cfg("SOTW_TIMER.DEFAULT_TIME") * 60L : time(n));
         }
-        all(key + " • " + fmt(left(key)));
+        all("Event", key + " • " + fmt(left(key)));
       }
       case "reboot" -> {
         timer("reboot", op.equals("cancel") ? 0 : time(op));
-        all("Shutdown • " + fmt(left("reboot")));
+        all("Event", "Shutdown • " + fmt(left("reboot")));
       }
     }
-    say(s, "Event settings updated.");
+    say(s, "Event", "Event settings updated.");
     return true;
   }
 }

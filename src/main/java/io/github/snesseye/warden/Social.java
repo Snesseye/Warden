@@ -41,7 +41,7 @@ final class Social extends Base {
 
   void staffMsg(String msg) {
     Bukkit.getConsoleSender().sendMessage(color(msg));
-    for (Player p : Bukkit.getOnlinePlayers()) if (staff(p)) say(p, msg);
+    for (Player p : Bukkit.getOnlinePlayers()) if (staff(p)) say(p, "Chat", msg);
   }
 
   boolean modding(Player p) {
@@ -131,7 +131,7 @@ final class Social extends Base {
 
   void freeze(Player p) {
     boolean yes = flip(user(p) + "frozen");
-    say(p, yes ? lang("FROZEN") : "Unfrozen.");
+    say(p, "Chat", yes ? lang("FROZEN") : "Unfrozen.");
     staffMsg(p.getName() + " frozen • " + yes);
   }
 
@@ -193,11 +193,11 @@ final class Social extends Base {
                   if (team(q, p)
                       || mode.equals("ally") && w.teams.allied(t, party(q))
                       || staff(q) && d.getBoolean(user(q) + "chatspy"))
-                    say(q, "&a[" + mode + "] " + p.getName() + " &f" + text);
+                    say(q, "Chat", "&a[" + mode + "] " + p.getName() + " &f" + text);
                 return;
               }
               if (!staff(p) && (d.getBoolean("muted") || left(u + "delay") > 0)) {
-                say(p, "Chat is muted or on cooldown.");
+                say(p, "Chat", "Chat is muted or on cooldown.");
                 return;
               }
               timer(u + "delay", d.getInt("slow"));
@@ -209,7 +209,7 @@ final class Social extends Base {
                       : "<displayName> &7› ";
               String msg =
                   color(
-                          fmt.replace("<displayName>", w.store.badge(p) + p.getDisplayName())
+                          fmt.replace("<displayName>", w.store.badge(p) + "&f" + p.getName())
                               .replace("<faction>", w.teams.display(t)))
                       + text;
               for (Player q : recipients)
@@ -235,7 +235,7 @@ final class Social extends Base {
                     .contains(bare);
     if (blocked) {
       e.setCancelled(true);
-      say(p, "Command unavailable.");
+      say(p, "Chat", "Command unavailable.");
     }
   }
 
@@ -491,7 +491,8 @@ final class Social extends Base {
       if (modding(p) && !staff(p)) restore(p);
       board(p, true);
       if (d.getBoolean(user(p) + "frozen")
-          && now() % Math.max(1, cfg("FREEZE.MESSAGE_INTERVAL")) == 0) say(p, lang("FROZEN"));
+          && now() % Math.max(1, cfg("FREEZE.MESSAGE_INTERVAL")) == 0)
+        say(p, "Chat", lang("FROZEN"));
     }
   }
 
@@ -500,7 +501,7 @@ final class Social extends Base {
     String x = arg(a, 0), y = arg(a, 1), u = s instanceof Player p ? user(p) : "";
     if (c.startsWith("toggle")) {
       player(s);
-      say(s, c.substring(6) + (flip(u + "off." + c.substring(6)) ? " off" : " on"));
+      say(s, "Chat", c.substring(6) + (flip(u + "off." + c.substring(6)) ? " off" : " on"));
       return true;
     }
     if (Set.of("staffchat", "staffscoreboard", "freeze", "notes", "chat").contains(c))
@@ -508,11 +509,12 @@ final class Social extends Base {
     switch (c) {
       case "staffchat" -> {
         if (a.length > 0) staffMsg("&b[Staff] " + s.getName() + " &f" + join(a, 0));
-        else say(s, "Staff chat " + flip(user(player(s)) + c));
+        else say(s, "Chat", "Staff chat " + flip(user(player(s)) + c));
       }
       case "hidestaff", "staffscoreboard" -> {
         say(
             s,
+            "Chat",
             (c.equals("hidestaff") ? "Hide staff" : "Staff scoreboard")
                 + (flip(user(player(s)) + c) ? " &aon" : " &coff"));
         visibility();
@@ -525,14 +527,14 @@ final class Social extends Base {
         if (x.equals("add")) notes.add(s.getName() + " • " + join(a, 2));
         if (x.equals("remove")) notes.remove(num(arg(a, 2), 1, notes.size()) - 1);
         d.set(k, notes);
-        say(s, notes.toString());
+        say(s, "Chat", notes.toString());
       }
       case "chat" -> {
         switch (low(x)) {
-          case "mute" -> all("Chat muted " + flip("muted"));
+          case "mute" -> all("Chat", "Chat muted " + flip("muted"));
           case "clear" -> Bukkit.broadcastMessage("\n".repeat(120));
           case "delay" -> d.set("slow", num(y, 0, 300));
-          case "toggle" -> say(s, "Found ore disabled " + flip("noOre"));
+          case "toggle" -> say(s, "Chat", "Found ore disabled " + flip("noOre"));
           default -> throw new Denied("Use mute, clear, delay or toggle foundore.");
         }
       }
@@ -563,14 +565,14 @@ final class Social extends Base {
         } else {
           check(on(path + "ENABLED"), "Disabled.");
           staffMsg("&b[" + c + "] " + s.getName() + " • " + join(a, 0));
-          say(s, "Sent to staff.");
+          say(s, "Chat", "Sent to staff.");
         }
         timer(u + c, cfg(path + "COOLDOWN"));
       }
       case "focus", "unfocus" -> {
         player(s);
         d.set(u + "focus", c.equals("focus") ? id(online(x)) : null);
-        say(s, "Focus updated.");
+        say(s, "Chat", "Focus updated.");
       }
       default -> {
         return false;

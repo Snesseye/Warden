@@ -1,12 +1,12 @@
-# Warden 1.2.0-beta.7 verification
+# Warden 1.2.0-beta.8 verification
 
-Published JAR SHA-256 `682bc5d92888022f043c6584a3c0c1e9f12e981e86cbf8dd87d1e3e31961f643`
+Published JAR SHA-256 `5cd7ad0c5c561ced2245833596767f8ebf65b4d35b3a3941256c2b8af3fd99e9`
 
-All 55 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback, landform distribution, road clearance, custom setting preservation, reward references, text width, particle height, command collisions, menu ancestry, road distance, price limits, catalog materials, Bard supplies, book compatibility, island slopes and bordered inventory pages.
+All 58 Maven tests passed. The cases cover transfer validation and overflow, time and name parsing, claim geometry, resource and kit defaults, schedules, JSON/YAML round trips, combat base damage, timer display, chunk seams, volume bounds, rank defaults, mode-specific kit contents, negative DTR, legacy knockback, landform distribution, road clearance, custom setting preservation, reward references, text width, particle height, command collisions, menu ancestry, road distance, price limits, catalog materials, Bard supplies, book compatibility, island slopes and bordered inventory pages.
 
 ## Paper server checks
 
-The same JAR was checked by SHA-256 in each isolated server. Each booted on loopback, loaded Warden, reported 76 commands, returned status and kit listings, reloaded the configuration, switched to legacy and modern combat, selected UHCF and HCF and shut down. Server Java was 21 for the 1.21 series and 25 for 26.x.
+The same JAR was checked by SHA-256 in each isolated server. Each booted on loopback, loaded Warden, reported 77 commands, returned status and kit listings, reloaded the configuration, switched to legacy and modern combat, selected UHCF and HCF and shut down. Server Java was 21 for the 1.21 series and 25 for 26.x.
 
 | Game | Paper build | Startup and reload |
 | --- | --- | --- |
@@ -30,20 +30,16 @@ The same JAR was checked by SHA-256 in each isolated server. Each booted on loop
 
 ## API coverage
 
-All 1,118 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
+All 1,156 compiled Bukkit method and field references resolved on 19 Spigot API versions using the included checker. The 17 versions above also passed the Paper runtime checks. Two additional versions, 1.21.2 and 26.1, were checked against API artifacts only. No Paper server builds for those exact versions appeared in the download inventory. The check does not exercise reflection, runtime semantics or the Spigot server implementation.
 
 ## Gameplay checks
 
-Two additional fresh installations on Paper 1.21.8 and 26.4.1 used a normal primary world and a separate test probe. All 19 final runs finished the command sequence and shut down without a logged exception or error.
+- Fresh maps on 1.21.8 and 26.4.1 matched the road layout through Z 1800 with zero blocked lanes. Both had a 6,000-block world border, advancement broadcasts off, two spawners per farm, 395 bone blocks in the fossil, a working portal block, 629 visible mine ores and sandy coves with and without a hut. The 26.4.1 fresh scan triggered a watchdog report under concurrent load. Its isolated rerun passed. The beta.7 upgrade check also found zero road obstructions.
+- On 1.21.8 two protocol clients tested the staff catalog and claims. Staff took Batty and Grappler. The non-staff client could not use the catalog. An unfunded claim retained both tools and a transfer to storage was blocked. A $128 claim reduced an EssentialsX balance from $500.75 to $372.75. Following a $150 deposit the next claim used the faction bank and left the personal account at $222.75. The EssentialsX development build reported 1.21.8 as unsupported during this separate integration test. The standalone 1.21.8 run passed without EssentialsX.
+- The client reached home instantly from owned land and returned to spawn from the overworld and the End. Stone placed on the Reach was still present before the 15-second deadline and had disappeared by the next check at 16 seconds.
 
-- The probe read every road cell across 13 lanes, Z 73 to 1500 and ten vertical layers. Both fresh worlds matched the generation plan. The lighthouse reached Y 143. The probe counted 737 exposed ores, two spawners per farm and 18 entries in each of five loot pools. It built the rewards and checked the packed shulker boxes for contents. The preview image is an isometric projection of the 26.4.1 block dump using simplified materials.
-- On a development upgrade from beta.6, the same checks passed on 1.21.8. The temporary full-map scanning command triggered a Paper watchdog shutdown on 1.21.9 during a synchronous chunk read. The final 1.21.9 test passed without that diagnostic plugin. That version's full-map scan remains unverified.
-- Two protocol clients on 1.21.8 observed 27, nine and zero locked slots across the three tiers. A locked pane stayed in place on click. Shop purchases and resales included nine stone for $27, resale for $18 and a 75-block bulk sale for $150.
-- Test clients applied both books from their inventories. One bow shot produced three arrows. A snowball exchanged both players' Z positions between 110.5 and 118.5. A grapple pulled the shooter forward to Z 126.9. The target received 80 ticks of Poison I. On successive Fireticker hits the server reported 52 and then 18 remaining fire ticks.
-- An operator's attempt to mine the cave floor left the cobbled deepslate intact. A renewable redstone ore dropped into inventory, became bedrock and regrew as coal ore. A client broke a highlighted iron ore within the particle window. Client and server both reported Haste IV and Speed IV with a starting duration of 1,200 ticks.
-
-The [beta.6 report](https://github.com/Snesseye/Warden/blob/v1.2.0-beta.6/VERIFICATION.md) records earlier claim, class and combat checks.
+The [beta.7 report](https://github.com/Snesseye/Warden/blob/v1.2.0-beta.7/VERIFICATION.md) records earlier relic, shop and mine checks.
 
 ## Limits
 
-These tests do not establish exhaustive equivalence with Lazarus, Vapor, earlier Minecraft combat or other reference plugins. No live Tebex, production Vault or MongoDB installation, third-party combination, high-concurrency stress test, real client visual review or full command argument matrix was exercised for this build. Test the actual server stack with disposable inventories before opening it to players.
+These tests do not establish exhaustive equivalence with Lazarus, Vapor, earlier Minecraft combat or other reference plugins. No live Tebex, production Vault or MongoDB installation, exhaustive plugin compatibility matrix, high-concurrency stress test, real client visual review or full command argument matrix was exercised for this build. Test the actual server stack with disposable inventories before opening it to players.

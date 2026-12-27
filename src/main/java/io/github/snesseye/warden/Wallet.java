@@ -13,6 +13,8 @@ class Wallet extends Base {
   }
 
   static Wallet open(Warden w) {
+    var essentials = Bukkit.getPluginManager().getPlugin("Essentials");
+    if (essentials != null && essentials.isEnabled()) return new EssentialsWallet(w, essentials);
     if (Bukkit.getPluginManager().isPluginEnabled("Vault")) return VaultBridge.connect(w);
     return new Wallet(w);
   }

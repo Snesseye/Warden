@@ -73,12 +73,13 @@ final class Preview extends Base {
         for (int x : new int[] {b.x(), b.X()}) surface(here, blocks, x, z, false, seam(z));
     }
     if (nearest == null) {
-      if (announce) say(p, "No claims in this world.");
+      if (announce) say(p, "Claim", "No claims in this world.");
       return;
     }
     if (announce)
       say(
           p,
+          "Claim",
           "&7Claim &f"
               + nearest.x()
               + ", "

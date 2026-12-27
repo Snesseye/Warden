@@ -64,6 +64,7 @@ final class Citadel {
   void build() {
     if (renovation) clearOldSkyline();
     beach();
+    bluffs();
     for (int s : SIDES) {
       for (int n : SIDES) {
         pier(s * 48, n * 26, 10, 12);
@@ -278,6 +279,29 @@ final class Citadel {
       }
   }
 
+  // Weathered sandstone ledges along the outer strand. Leave the cross-island paths open.
+  void bluffs() {
+    for (int x = -71; x <= 71; x++)
+      for (int z = -71; z <= 71; z++) {
+        int a = Math.abs(x), b = Math.abs(z);
+        if (a <= 9 || b <= 6) continue;
+        double ridge =
+            Math.max(
+                7.8 - Math.hypot((a - 67) * 1.5, (b - 35) * .48),
+                6.7 - Math.hypot((a - 51) * .49, (b - 68) * 1.65));
+        double wave =
+            1.1 * Math.sin(.63 * x + .26 * z) + .8 * Math.sin(.49 * z) + .6 * Math.cos(.72 * x);
+        int y = (int) Math.floor(ridge + wave);
+        if (y < 1) continue;
+        post(x, -depth(x, z), y, z, SANDSTONE);
+        if (y > 3) p(x, y - 2, z, wave > 0 ? CUT_SANDSTONE : WHITE_TERRACOTTA);
+        p(x, y, z, wave > .7 ? GRASS_BLOCK : SAND);
+        int key = Math.floorMod(x * 319 + z * 13, 23);
+        if (key < 4) p(x, y + 1, z, key == 2 ? FLOWERING_AZALEA_LEAVES : AZALEA_LEAVES);
+        if (key == 4) p(x, y + 1, z, SMOOTH_SANDSTONE_SLAB);
+      }
+  }
+
   void dune(int x, int z, int s, int n) {
     for (int i = -7; i <= 7; i++)
       for (int j = -6; j <= 6; j++) {
@@ -434,6 +458,7 @@ final class Citadel {
           }
         }
       }
+      if (!arcade || f > 0) bays(x, y, z, width, depth, front, accent, f);
       if (f == 1 || floors == 1 || arcade && f == 0)
         awning(x, face, y + 5, width - 1, front, accent);
       if (f > 0 && !arcade && f + 1 < floors) {
@@ -467,6 +492,42 @@ final class Citadel {
       }
     }
     roof(x, z, eave, width, depth, front, accent);
+  }
+
+  void bays(int x, int y, int z, int width, int depth, int face, Material color, int floor) {
+    // Project window boxes, lintels and buttresses beyond both side walls.
+    for (int side : SIDES) {
+      int a = x + side * (width + 1);
+      for (int b = -depth; b <= depth; b++) {
+        int v = z + b;
+        if (Math.abs(b) == depth || b == 0) {
+          if (floor == 0) post(a, -4, 0, v, STRIPPED_JUNGLE_LOG);
+          post(a, y + 1, y + 5, v, BEAM);
+          p(a, y + 1, v, CHISELED_SANDSTONE);
+          p(a, y + 5, v, STRIPPED_BIRCH_LOG);
+          stair(a + side, y + 5, v, JUNGLE_STAIRS, side > 0 ? BlockFace.WEST : BlockFace.EAST);
+        }
+        p(a, y + 6, v, JUNGLE_PLANKS);
+        if (Math.abs(b) >= 2 && Math.abs(b) <= Math.min(4, depth - 1)) {
+          p(a, y + 1, v, JUNGLE_PLANKS);
+          p(a, y + 2, v, Math.abs(b) == 3 ? POTTED_ORANGE_TULIP : FLOWERING_AZALEA_LEAVES);
+          p(a, y + 5, v, b % 2 == 0 ? WHITE_WOOL : color);
+          p(a + side, y + 5, v, WAXED_CUT_COPPER_SLAB);
+          if (Math.abs(b) == 2) p(a + side, y + 4, v, LANTERN);
+        }
+      }
+      int rear = z - face * (depth + 1);
+      for (int i = 1; i <= width; i++) {
+        int u = x + side * i;
+        p(u, y + 6, rear, STRIPPED_JUNGLE_LOG);
+        if (i == width || i == 1) post(u, y + 1, y + 5, rear, STRIPPED_BIRCH_LOG);
+        if (i >= 2 && i <= 4) {
+          p(u, y + 1, rear, CUT_SANDSTONE);
+          p(u, y + 5, rear, JUNGLE_SLAB);
+          p(u, y + 2, rear, i == 3 ? POTTED_AZURE_BLUET : AZALEA_LEAVES);
+        }
+      }
+    }
   }
 
   void awning(int x, int z, int y, int width, int front, Material color) {
@@ -852,6 +913,57 @@ final class Citadel {
                     : j < 0 ? AMETHYST_BLOCK : LIGHT_BLUE_STAINED_GLASS);
   }
 
+  void sinkhole(int cx) {
+    // Widen the original stair trench into an asymmetric daylight shaft with exposed rock strata.
+    for (int x = -32; x <= -9; x++)
+      for (int z = 12; z <= 32; z++) {
+        double dx = x - cx + 1.3 + 1.7 * Math.sin(z * .39), dz = z - 21;
+        double r =
+            Math.hypot(dx * 1.1, dz * .89)
+                + .58 * Math.sin(x * 1.4 + z * .87)
+                + .42 * Math.cos(z * 1.22);
+        if (r > 10 || Math.abs(x - cx) <= 3 && z < 29) continue;
+        int lip =
+            (int)
+                Math.max(
+                    0, Math.floor(3.2 - Math.abs(r - 8.3) * 2 + .75 * Math.sin(x * .65 - z * .24)));
+        int low = (int) Math.max(-10, Math.floor(2.35 * (r - 8)));
+        if (r < 5.4 && z >= 21) low = -11;
+        for (int y = -10; y <= lip; y++) {
+          if (y > low && r < 7.9) {
+            p(x, y, z, AIR);
+            continue;
+          }
+          double band = Math.sin(x * .72 + z * .42 + y * .9);
+
+          Material rock =
+              y >= 0
+                  ? SMOOTH_SANDSTONE
+                  : y >= -3
+                      ? (band > 0 ? SANDSTONE : CUT_SANDSTONE)
+                      : y >= -6
+                          ? (band > .45 ? ANDESITE : STONE)
+                          : (band > .2 ? TUFF : COBBLED_DEEPSLATE);
+          if (y < -6 && r > 7.5 && z >= 20) continue;
+          if (y < -6 && r >= 6 && z >= 24) continue;
+          p(x, y, z, rock);
+        }
+        if (r >= 7.9) {
+          p(x, lip, z, SAND);
+          if (Math.floorMod(x * 3 + z, 9) == 0) p(x, lip + 1, z, FLOWERING_AZALEA_LEAVES);
+        } else if (low > -8 && low < -1 && Math.floorMod(x * 7 + z, 9) == 0)
+          p(x, low + 1, z, low < -4 ? AMETHYST_BLOCK : AZALEA_LEAVES);
+      }
+    for (int[] at : new int[][] {{-29, 23}, {-13, 24}, {-26, 15}}) {
+      int x = at[0], z = at[1];
+      post(x, -7, 3, z, STRIPPED_SPRUCE_LOG);
+      int dir = x < cx ? 1 : -1;
+      for (int a = 0; a <= 2; a++) p(x + dir * a, 3, z, JUNGLE_LOG);
+      post(x + 2 * dir, 1, 2, z, IRON_BARS);
+      p(x + 2 * dir, 0, z, LANTERN);
+    }
+  }
+
   void cave() {
     int cx = -20;
     realm.d.set("crown.ore", null);
@@ -861,6 +973,15 @@ final class Citadel {
             Math.hypot((x + 28) * .88, (z - 40) * 1.03)
                 + 1.2 * Math.sin(x * .45) * Math.cos(z * .44);
         if (dist > 24) continue;
+        double formation =
+            Math.sin(x * .43 + z * .35) + Math.sin(z * .73 - x * .15) + .4 * Math.cos(x * 1.32);
+        if (dist > 19 && formation > 0) {
+          for (int h = -16; h <= -8; h++) {
+            double edge = 23.2 - formation * 1.6 - .9 * Math.sin(x * .35 + h * .91 + z * .43);
+            if (dist > edge) p(x, h, z, h > -10 ? TUFF : formation > 1.3 ? DEEPSLATE : ANDESITE);
+          }
+          if (dist > 23.2 - formation * 1.6) continue;
+        }
         int floor =
             -13 - (int) Math.min(3, Math.max(0, (Math.abs(x + 20) + Math.max(0, z - 35) - 10) / 5));
         int roof = depth(x, z) > 0 ? -9 : -6 - (int) (dist / 10);
@@ -870,7 +991,9 @@ final class Citadel {
         p(x, roof + 1, z, rng.nextInt(5) == 0 ? AMETHYST_BLOCK : DEEPSLATE);
         if (!aisle && rng.nextInt(3) == 0) realm.vein(x, floor, z);
         if (!aisle && dist > 21 && rng.nextInt(3) == 0) realm.vein(x, floor + 1, z);
-        if ((x + 28) % 6 == 0 && (z - 40) % 6 == 0) p(x, roof, z, PEARLESCENT_FROGLIGHT);
+        if (Math.floorMod(23 * x + 11 * z + z * z, 29) == 0) p(x, roof, z, PEARLESCENT_FROGLIGHT);
+        else if (!aisle && dist > 12 && formation < -1.5)
+          post(x, roof - 1, roof, z, AMETHYST_BLOCK);
       }
     for (int x : new int[] {-48, -37, -9})
       for (int z : new int[] {30, 42, 52}) {
@@ -896,6 +1019,7 @@ final class Citadel {
     }
     box(w, cx - 5, 6, 11, cx + 5, 6, 11, JUNGLE_LOG);
     label(w, cx, 3.8, 11, "&6&lCRYSTAL MINE\n&fOres go straight to your inventory");
+    sinkhole(cx);
     for (int i = 0; i <= 17; i++) {
       int z = 12 + i, h = -Math.min(13, i + 1);
       for (int x = -3; x <= 3; x++) {
@@ -909,7 +1033,6 @@ final class Citadel {
         }
       }
       if (i % 4 == 0) box(w, cx - 3, h + 5, z, cx + 3, h + 5, z, JUNGLE_LOG);
-      if (i < 8) for (int side : new int[] {-1, 1}) p(cx + side * 4, 1, z, SPRUCE_FENCE);
     }
     for (int x = -4; x <= 4; x++) realm.vein(cx + x, -13, 34);
     label(w, cx, -9, 32, "&d&lRENEWING VEINS\n&7Use your pickaxe");

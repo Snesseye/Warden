@@ -35,6 +35,7 @@ public final class Warden extends JavaPlugin {
   Market market;
   Wallet wallet;
   Realm realm;
+  EndBuilds endBuilds;
   Duels duels;
   Store store;
 
@@ -138,6 +139,10 @@ public final class Warden extends JavaPlugin {
         migration |= upgrade(n, y, defaults, previous.getConfigurationSection(n));
         migration |= upgrade(n, y, defaults, haven.getConfigurationSection(n));
         migration |= n.equals("config") && !y.contains("FRONTIER.SUNNY_SPAWN");
+        if (n.equals("config") && y.contains("SPAWN_WARMUP")) {
+          y.set("SPAWN_WARMUP", null);
+          migration = true;
+        }
         if (n.equals("config") && y.contains("STAFF_MODE_ITEMS")) {
           migration = true;
           y.set("STAFF_MODE_ITEMS", null);
@@ -189,10 +194,7 @@ public final class Warden extends JavaPlugin {
     ZoneId.of(next.get("config").getString("TIMEZONE", "UTC"));
     reloadConfig();
     files.putAll(next);
-    Base.prefix =
-        file("language")
-            .getString("PREFIX", "&3Warden &7")
-            .replace("&8[&3&lWarden&8] &7", "&c&lWarden &8» &7");
+    Base.prefix = file("language").getString("PREFIX", "");
     Base.accent = getConfig().getString("SYSTEM_COLOR", "6");
   }
 
@@ -212,6 +214,8 @@ public final class Warden extends JavaPlugin {
       social = new Social(this);
       util = new Utilities(this);
       rules = new Rules(this);
+      endBuilds = new EndBuilds(this);
+      Bukkit.getPluginManager().registerEvents(endBuilds, this);
       panel = new Panel(this);
       preview = new Preview(this);
       fighting = new Fighting(this);
@@ -316,6 +320,7 @@ public final class Warden extends JavaPlugin {
           p.closeInventory();
       duels.close();
       fighting.guard.close();
+      endBuilds.close();
       realm.close();
       rewards.labels.values().forEach(org.bukkit.entity.Entity::remove);
       market.shutdown();
@@ -342,8 +347,51 @@ public final class Warden extends JavaPlugin {
   @Override
   public boolean onCommand(CommandSender s, Command command, String label, String[] a) {
     String c = command.getName();
+    String subject =
+        switch (c) {
+          case "spawn", "fhome", "fstuck" -> "Teleport";
+          case "f" ->
+              switch (low(arg(a, 0))) {
+                case "home", "h", "stuck" -> "Teleport";
+                case "claim", "unclaim", "unclaimall" -> "Claim";
+                default -> "Faction";
+              };
+          case "warden" -> arg(a, 0).equalsIgnoreCase("spawn") ? "Teleport" : "Menu";
+          default -> Panel.pretty(c);
+        };
     try {
-      if (c.equals("warden")) {
+      boolean console = !(s instanceof org.bukkit.entity.Player);
+      boolean management = c.equals("admin");
+      if (management || c.equals("warden")) {
+        String op = low(arg(a, 0));
+        if (management) {
+          check(
+              admin(s) || staff(s) || s.hasPermission("warden.configure"),
+              items.lang("NO_PERMISSION"));
+          if (op.isEmpty()) {
+            var p = player(s);
+            if (Panel.trusted(p)) panel.adminHome(p);
+            else social.controls.home(p);
+            return true;
+          }
+          if (op.equals("items")) {
+            rewards.catalog(player(s), 0);
+            return true;
+          }
+          check(admin(s) || s.hasPermission("warden.configure"), items.lang("NO_PERMISSION"));
+          check(
+              Set.of("kits", "reload", "status").contains(op),
+              "Use /admin [items|kits|reload|status].");
+        } else if (!console) {
+          check(
+              op.isBlank() || op.equals("spawn") || op.equals("kits"),
+              "Use /warden, /warden kits or /warden spawn.");
+          if (op.equals("kits"))
+            check(
+                !Set.of("create", "edit", "delay", "setdelay", "give", "remove")
+                    .contains(low(arg(a, 1))),
+                "Choose a player kit.");
+        }
         if (arg(a, 0).equalsIgnoreCase("fulfill")) {
           store.fulfill(s, a);
           return true;
@@ -356,10 +404,6 @@ public final class Warden extends JavaPlugin {
           combat.toSpawn(player(s));
           return true;
         }
-        if (arg(a, 0).equalsIgnoreCase("admin")) {
-          panel.adminHome(player(s));
-          return true;
-        }
         if (arg(a, 0).equalsIgnoreCase("kits")) {
           if (a.length == 1 && s instanceof org.bukkit.entity.Player p) panel.kits(p);
           else items.command(s, "loadout", Arrays.copyOfRange(a, 1, a.length));
@@ -370,11 +414,13 @@ public final class Warden extends JavaPlugin {
           configure();
           items.load();
           realm.crates();
+          realm.border();
           fighting.sync();
-          say(s, "Configuration reloaded.");
+          say(s, subject, "Configuration reloaded.");
         } else
           say(
               s,
+              subject,
               "Warden "
                   + getDescription().getVersion()
                   + " • "
@@ -387,14 +433,14 @@ public final class Warden extends JavaPlugin {
         return true;
       }
       for (Base module : modules) if (module.command(s, c, a)) return true;
-      say(s, "Use /warden for help.");
+      say(s, subject, "Use /warden for help.");
     } catch (Denied e) {
-      say(s, "&c" + e.getMessage());
+      say(s, subject, "&c" + e.getMessage());
     } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
-      say(s, "&cInvalid arguments for /" + label + ".");
+      say(s, subject, "&cInvalid arguments for /" + label + ".");
     } catch (Exception e) {
       getLogger().log(java.util.logging.Level.SEVERE, "Failed /" + c, e);
-      say(s, "&cOperation failed. Check the console.");
+      say(s, subject, "&cOperation failed. Check the console.");
     }
     return true;
   }
@@ -452,7 +498,11 @@ public final class Warden extends JavaPlugin {
             case "shopkeeper" -> List.of("create", "admin", "list", "remove", "edit");
             case "duel" -> List.of("accept", "leave", "deny");
             case "trade" -> List.of("accept", "deny", "cancel");
-            case "warden" -> List.of("reload", "status", "admin", "kits", "spawn");
+            case "warden" -> List.of("kits", "spawn");
+            case "admin" ->
+                admin(s) || s.hasPermission("warden.configure")
+                    ? List.of("items", "kits", "status", "reload")
+                    : staff(s) ? List.of("items") : List.of();
             case "koth" ->
                 List.of(
                     "list", "create", "area", "start", "stop", "end", "tp", "loot", "settime",

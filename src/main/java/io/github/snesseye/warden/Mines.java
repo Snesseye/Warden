@@ -124,7 +124,7 @@ final class Mines extends Base {
       String k = path(j.name);
       d.set(k + "pending", null);
       timer(k + "next", Math.max(10, d.getInt(k + "seconds")));
-      all("&b" + j.name + " &7mine has reset.");
+      all("Mine", "&b" + j.name + " &7mine has reset.");
     }
   }
 
@@ -161,7 +161,7 @@ final class Mines extends Base {
           areas.put(n, b);
           reset(n);
           w.preview.discard(p);
-          say(p, "Mine " + n + " created. Only empty spaces are refilled.");
+          say(p, "Mine", "Mine " + n + " created. Only empty spaces are refilled.");
         },
         () -> menu(p));
   }
@@ -294,6 +294,7 @@ final class Mines extends Base {
     if (op.isBlank() || op.equals("list")) {
       say(
           s,
+          "Mine",
           "Mines • "
               + (w.realm.main == null ? "" : "Spawn quarry")
               + (areas.isEmpty()
@@ -307,7 +308,7 @@ final class Mines extends Base {
       case "create" -> create(player(s), n);
       case "reset" -> {
         reset(n);
-        say(s, "Reset queued.");
+        say(s, "Mine", "Reset queued.");
       }
       case "remove", "edit" -> edit(player(s), n);
       case "tp" -> {

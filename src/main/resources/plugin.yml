@@ -1,6 +1,6 @@
 name: Warden
 main: io.github.snesseye.warden.Warden
-version: 1.2.0-beta.7
+version: 1.2.0-beta.8
 api-version: '1.21'
 author: Snesseye
 softdepend:
@@ -10,7 +10,10 @@ commands:
   endportal:
     description: Create an End portal from the current selection
   warden:
-    description: Open personal tools or server administration
+    description: Open the player menu, class kits or spawn
+  admin:
+    description: Open Warden administration and staff item catalog
+    aliases: [wardenadmin, adminmenu]
   f:
     description: Manage factions, membership, claims, DTR and faction banks
     aliases:
@@ -184,7 +187,7 @@ commands:
   duel:
     description: Challenge a player at spawn
   spawn:
-    description: Return to the citadel after a safe countdown
+    description: Return to spawn instantly outside combat
   perks:
     description: Choose rank perks and kill effects
   rank:

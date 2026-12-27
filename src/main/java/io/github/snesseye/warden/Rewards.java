@@ -217,6 +217,58 @@ final class Rewards extends Base {
     m.navigate(p, "crate:" + n, () -> preview(p, n, page));
   }
 
+  void catalog(Player p, int page) {
+    check(staff(p) || Panel.trusted(p), lang("NO_PERMISSION"));
+    List<ItemStack> goods = new ArrayList<>();
+    for (String token : Relics.TOKENS.stream().sorted().toList()) goods.add(w.relics.make(token));
+    for (var item : HarborLoot.catalog.values()) goods.add(item.make());
+    for (String n : types()) {
+      goods.add(key(n, 1));
+      for (Prize entry : prizes(n))
+        if (goods.stream().noneMatch(entry.item::equals)) goods.add(entry.item.clone());
+    }
+    goods.add(w.market.dart());
+    goods.add(
+        mark(
+            named(Material.FIREWORK_ROCKET, "&cEnvoy flare", "&7Right-click to start an envoy."),
+            "flare"));
+    var visible = goods.stream().skip(page * 28L).limit(28).toList();
+    var m =
+        new Screen("Special items  ·  " + (page + 1) + " / " + Math.ceilDiv(goods.size(), 28), 6);
+    int slot = 0;
+    for (ItemStack item : visible) {
+      var icon = item.clone();
+      var meta = icon.getItemMeta();
+      var lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<String>();
+      lore.add(color("&aClick to take &f×" + item.getAmount()));
+      meta.setLore(lore);
+      icon.setItemMeta(meta);
+      m.action(
+          Panel.centered(slot++, visible.size()),
+          icon,
+          click -> {
+            check(staff(p) || Panel.trusted(p), lang("NO_PERMISSION"));
+            check(
+                !w.social.locked(p) && !w.duels.playing(p) && !tagged(p),
+                "Leave Observe, combat or your duel first.");
+            check(p.getInventory().firstEmpty() >= 0, "Free an inventory slot first.");
+            give(p, item.clone());
+            w.getLogger()
+                .info(
+                    p.getName()
+                        + " took "
+                        + item.getAmount()
+                        + "x "
+                        + item.getType()
+                        + " from Special items");
+          });
+    }
+    if (page > 0) m.button(48, Material.ARROW, "Previous", () -> catalog(p, page - 1));
+    if ((page + 1) * 28 < goods.size())
+      m.button(50, Material.ARROW, "Next", () -> catalog(p, page + 1));
+    m.navigate(p, "special-items", () -> catalog(p, page));
+  }
+
   void menu(Player p, boolean manage) {
     if (manage) permit(p, "configure");
     menu(p, manage, 0);
@@ -324,8 +376,9 @@ final class Rewards extends Base {
         left("airdrop.until") > 0
             ? "Active for " + fmt(left("airdrop.until"))
             : "Next in " + fmt(left("airdrop.next"));
-    say(s, "&bEnvoy &7• " + active + " • " + keys("airdrop.live").size() + " left");
-    for (String key : keys("airdrop.live")) say(s, xyz(d.getLocation("airdrop.live." + key)));
+    say(s, "Crates", "&bEnvoy &7• " + active + " • " + keys("airdrop.live").size() + " left");
+    for (String key : keys("airdrop.live"))
+      say(s, "Crates", xyz(d.getLocation("airdrop.live." + key)));
   }
 
   void schedule() {
@@ -406,7 +459,7 @@ final class Rewards extends Base {
     for (String key : keys("airdrop.live")) remove(key);
     d.set("airdrop.until", null);
     schedule();
-    all("&bEnvoy &7has ended.");
+    all("Envoy", "Supply drops ended.");
   }
 
   void start() {
@@ -430,7 +483,7 @@ final class Rewards extends Base {
     check(count > 0, "Add a clear drop point with /envoy add.");
     timer("airdrop.until", Math.max(10, cfg("ENVOY.DURATION")));
     w.save();
-    all("&b&lEnvoy &8» &f" + count + " supply drops landed. &b/envoy");
+    all("Envoy", "&f" + count + " supply drops landed. &b/envoy");
   }
 
   final Map<String, org.bukkit.entity.TextDisplay> labels = new LinkedHashMap<>();
@@ -564,7 +617,7 @@ final class Rewards extends Base {
           give(p, reward);
           won(p, "&cEnvoy • " + title(n), reward);
           timer(user(p) + "envoy", cfg("ENVOY.PICKUP_DELAY"));
-          all("&bEnvoy &8» &f" + p.getName() + " &7claimed a " + n + " drop.");
+          all("Envoy", "&f" + p.getName() + " &7claimed a " + n + " drop.");
           if (keys("airdrop.live").isEmpty()) finish();
         });
   }
@@ -601,7 +654,7 @@ final class Rewards extends Base {
     String op = low(arg(a, 0)), n = low(arg(a, 1));
     boolean crate = c.equals("crate");
     if (crate && (op.isEmpty() || op.equals("list"))) {
-      menu(player(s), Panel.trusted(player(s)));
+      menu(player(s), false);
       return true;
     }
     if (!crate && (op.isEmpty() || op.equals("info"))) {
@@ -649,7 +702,7 @@ final class Rewards extends Base {
                 mark(named(Material.REDSTONE_TORCH, "&bEnvoy flare"), "flare"));
         default -> throw new Denied("/envoy add|remove|start|stop|flare|info");
       }
-    say(s, "Updated " + c + ".");
+    say(s, "Crates", "Updated " + c + ".");
     return true;
   }
 }

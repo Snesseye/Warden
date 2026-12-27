@@ -61,12 +61,17 @@ abstract class Base implements Listener {
     p.sendMessage(color(msg));
   }
 
-  static void say(CommandSender p, String s) {
-    direct(p, prefix + s);
+  static String heading(String subject) {
+    String template = prefix != null && prefix.contains("<subject>") ? prefix : "&c&l<subject>: &7";
+    return template.replace("<subject>", subject);
   }
 
-  static void all(String s) {
-    Bukkit.broadcastMessage(color(prefix + s));
+  static void say(CommandSender p, String subject, String s) {
+    direct(p, heading(subject) + s);
+  }
+
+  static void all(String subject, String s) {
+    Bukkit.broadcastMessage(color(heading(subject) + s));
   }
 
   String lang(String k) {

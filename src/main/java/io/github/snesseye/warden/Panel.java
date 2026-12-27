@@ -160,10 +160,10 @@ final class Panel extends Base {
     try {
       if (p.isOnline()) action.run();
     } catch (Denied | IllegalArgumentException ex) {
-      say(p, "&c" + ex.getMessage());
+      say(p, "Menu", "&c" + ex.getMessage());
     } catch (Exception ex) {
       w.getLogger().log(java.util.logging.Level.SEVERE, "Panel error", ex);
-      say(p, "&cAction failed. Check the console.");
+      say(p, "Menu", "&cAction failed. Check the console.");
     }
   }
 
@@ -185,7 +185,10 @@ final class Panel extends Base {
                     () -> {
                       if (p.getOpenInventory().getTopInventory().getHolder() != menu) return;
                       if (slot >= menu.inv.getSize()) {
-                        if (menu.bottom != null && index >= 0 && index < 36)
+                        if (menu.bottom != null
+                            && index >= 0
+                            && index < 36
+                            && !w.teams.isClaimTool(p.getInventory().getItem(index)))
                           menu.bottom.accept(index, type);
                       } else if (menu.clicks.containsKey(slot)) menu.clicks.get(slot).accept(type);
                     }));
@@ -235,12 +238,13 @@ final class Panel extends Base {
     Input input = new Input(send, cancel, now() + 60, Screen.current(p));
     p.closeInventory();
     prompts.put(p.getUniqueId(), input);
-    say(p, "&f" + label + "\n&7Type in chat within 60 seconds or type &fcancel&7.");
+    say(p, "Menu", "&f" + label + "\n&7Type in chat within 60 seconds or type &fcancel&7.");
     Bukkit.getScheduler()
         .runTaskLater(
             w,
             () -> {
-              if (prompts.remove(p.getUniqueId(), input) && p.isOnline()) say(p, "Input expired.");
+              if (prompts.remove(p.getUniqueId(), input) && p.isOnline())
+                say(p, "Menu", "Input expired.");
             },
             1200);
   }
@@ -319,12 +323,12 @@ final class Panel extends Base {
           p.closeInventory();
           w.combat.toSpawn(p);
         },
-        "&7Stand still for " + cfg("SPAWN_WARMUP") + " seconds.");
+        "&7Instant outside combat.");
     m.button(20, Material.NETHER_STAR, "Ranks & daily rewards", () -> w.store.menu(p));
     m.button(21, Material.AMETHYST_SHARD, "My perks", () -> w.store.perks(p));
     m.button(23, Material.GOLD_INGOT, "Faction shop", () -> w.market.factionShop(p));
     m.button(24, Material.GOLDEN_SWORD, "Duels", () -> w.duels.menu(p));
-    if (trusted(p)) m.button(22, Material.REDSTONE, "&cServer settings", () -> adminHome(p));
+
     m.navigate(p, "main", () -> home(p));
   }
 
@@ -430,7 +434,7 @@ final class Panel extends Base {
   void adminHome(Player p) {
     permit(p, "configure");
     prompts.remove(p.getUniqueId());
-    Screen m = new Screen("Warden  ·  Server settings", 4);
+    Screen m = new Screen("Administration", 6);
     m.button(
         10,
         Material.GRASS_BLOCK,
@@ -500,6 +504,20 @@ final class Panel extends Base {
         () -> browse(p, "config", "TRADING", 0, () -> adminHome(p)));
 
     m.button(31, Material.SPYGLASS, "Search settings", () -> search(p));
+    m.button(
+        37,
+        Material.ENCHANTED_BOOK,
+        "Special items",
+        () -> w.rewards.catalog(p, 0),
+        "&7Click any reward to take it.");
+    if (staff(p)) m.button(39, Material.SPYGLASS, "Staff tools", () -> w.social.controls.home(p));
+    m.button(
+        41,
+        Material.GOLD_BLOCK,
+        "Shop prices",
+        () -> browse(p, "config", "FACTION_SHOP", 0, () -> adminHome(p)));
+    if (admin(p))
+      m.button(43, Material.REPEATER, "Reload configuration", () -> command(p, "admin", "reload"));
     m.navigate(p, "admin", () -> adminHome(p));
   }
 
@@ -569,7 +587,7 @@ final class Panel extends Base {
         () -> {
           permit(p, "configure");
           write("config", key, value);
-          all(pretty(key) + " &f" + value);
+          all("Menu", pretty(key) + " &f" + value);
           adminHome(p);
         },
         () -> adminHome(p));
@@ -672,8 +690,8 @@ final class Panel extends Base {
       "sotw stop",
       "eotw stop",
       "mapkit edit",
-      "warden kits create",
-      "warden kits edit",
+      "admin kits create",
+      "admin kits edit",
       "mountain create",
       "mountain respawn"
     };
@@ -683,7 +701,7 @@ final class Panel extends Base {
       boolean input =
           task.startsWith("koth")
               || task.startsWith("mountain")
-              || task.startsWith("warden")
+              || task.startsWith("admin")
               || task.contains("setcapzone")
               || task.startsWith("schedule")
               || task.startsWith("killtheking");
@@ -697,7 +715,7 @@ final class Panel extends Base {
                   p,
                   task.equals("schedule create")
                       ? "Event day time • Hill daily 17:00"
-                      : task.equals("warden kits create")
+                      : task.equals("admin kits create")
                           ? "Kit name and delay in seconds"
                           : "Enter name",
                   parts[0],
@@ -915,6 +933,7 @@ final class Panel extends Base {
     if (key.endsWith(".MATERIAL") || key.endsWith(".material")) mat(value.toString());
     if (key.endsWith(".SLOT")) num(value.toString(), 1, key.startsWith("STAFF") ? 9 : 54);
     if (key.endsWith(".ROWS")) num(value.toString(), 3, 6);
+    if (key.equals("BORDER_SIZE.OVERWORLD")) num(value.toString(), 1, 29999984);
     if (key.equals("COMBAT_STYLE"))
       check(Set.of("LEGACY", "MODERN").contains(value.toString()), "Select a combat style.");
 
@@ -959,6 +978,7 @@ final class Panel extends Base {
       Base.accent = w.getConfig().getString("SYSTEM_COLOR", "c");
       Base.prefix = w.file("language").getString("PREFIX");
       if (key.startsWith("CRATES.TYPES.") && key.endsWith(".BLOCK")) w.realm.crates();
+      if (key.equals("BORDER_SIZE.OVERWORLD")) w.realm.border();
       if (key.equals("COMBAT_STYLE") || key.startsWith("LEGACY.")) w.fighting.sync();
     } catch (Exception e) {
       c.set(key, before);

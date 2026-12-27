@@ -331,7 +331,7 @@ final class Items extends Base {
       if (empty || p.getInventory().getItem(i) == null) p.getInventory().setItem(i, item.clone());
       else give(p, item);
     }
-    say(p, "Equipped &b" + mode() + " " + Panel.pretty(n) + "&7.");
+    say(p, "Kits", "Equipped &b" + mode() + " " + Panel.pretty(n) + "&7.");
   }
 
   void clearClass(Player p) {
@@ -400,6 +400,7 @@ final class Items extends Base {
         warming.remove(i);
         say(
             p,
+            "Kits",
             r.equals("BARD")
                 ? "&c&lBard &7» Hold supplies near teammates. Right-click for a burst. &f/shop &7•"
                     + " Class supplies"
@@ -439,6 +440,7 @@ final class Items extends Base {
         if (click && bard)
           say(
               p,
+              "Kits",
               safe(p.getLocation())
                   ? "Leave the safe zone to use Bard effects."
                   : "Bard effects require active PvP. Use /pvp enable to end protection.");
@@ -466,6 +468,7 @@ final class Items extends Base {
         if (targets.isEmpty()) {
           say(
               p,
+              "Kits",
               "No eligible "
                   + (c.getBoolean(k + "APPLY_TO_ENEMY") ? "enemies" : "teammates")
                   + " in range.");
@@ -476,6 +479,7 @@ final class Items extends Base {
         if (left(timer) > 0 || energy.getOrDefault(id(p), 0) < cost) {
           say(
               p,
+              "Kits",
               left(timer) > 0
                   ? "Ability ready in " + fmt(left(timer)) + "."
                   : "Bard energy "
@@ -497,6 +501,7 @@ final class Items extends Base {
         if (bard)
           say(
               p,
+              "Kits",
               "&c&lBard &7» &f"
                   + Panel.pretty(key)
                   + " "
@@ -525,6 +530,7 @@ final class Items extends Base {
       timer(user(p) + "archer", c.getInt(ar + "DURATION"));
       say(
           a,
+          "Kits",
           "Tagged "
               + (p.hasPotionEffect(effect("INVISIBILITY")) || p.isInvisible()
                   ? "&kUnknown&r"
@@ -693,7 +699,7 @@ final class Items extends Base {
     switch (c) {
       case "loadout" -> {
         if (x.equals("list") || x.isBlank()) {
-          say(s, mode() + " kits • " + String.join(", ", kits().keySet()));
+          say(s, "Kits", mode() + " kits • " + String.join(", ", kits().keySet()));
           return true;
         }
         if (!Set.of("create", "edit", "delay", "setdelay", "give", "remove").contains(x)) {
@@ -722,7 +728,7 @@ final class Items extends Base {
           default -> d.set(k + "delay", num(z, -1, 31536000));
         }
         load();
-        say(s, mode() + " kit updated.");
+        say(s, "Kits", mode() + " kit updated.");
       }
       case "mapkit" -> {
         boolean edit = x.equals("edit");
@@ -754,6 +760,7 @@ final class Items extends Base {
         for (String n : keys(w.file("classes"), k))
           say(
               s,
+              "Kits",
               n
                   + " diamonds • "
                   + w.file("classes").getString(k + "." + n + ".NAME")
@@ -764,6 +771,7 @@ final class Items extends Base {
         var history = d.getStringList((x.isEmpty() ? user(player(s)) : find(x)) + "deathsLog");
         say(
             s,
+            "Kits",
             history.isEmpty()
                 ? "No deaths recorded."
                 : "Recent deaths • " + String.join("\n", history));
@@ -775,7 +783,7 @@ final class Items extends Base {
         int n = num(x, 1, p.getLevel());
         p.giveExpLevels(-n);
         give(p, bottle(n));
-        say(p, "Bottled " + n + " experience levels.");
+        say(p, "Kits", "Bottled " + n + " experience levels.");
       }
       case "filter" -> {
         String u = user(player(s));
@@ -785,7 +793,10 @@ final class Items extends Base {
           case "clear" -> d.set(u + "filter", null);
           default -> {}
         }
-        say(s, "Filter " + d.getBoolean(u + "filterOn") + " • " + d.getStringList(u + "filter"));
+        say(
+            s,
+            "Kits",
+            "Filter " + d.getBoolean(u + "filterOn") + " • " + d.getStringList(u + "filter"));
       }
       default -> {
         return false;

@@ -240,9 +240,10 @@ final class Duels extends Base {
       return;
     }
     invites.put(q, new Invite(p, now() + 30));
-    say(p, "Challenge sent to " + q.getName() + ".");
+    say(p, "Duel", "Challenge sent to " + q.getName() + ".");
     say(
         q,
+        "Duel",
         "&f"
             + p.getName()
             + " &7challenged you with current gear. Keep inventory on death. &a/duel accept &7or"
@@ -328,7 +329,10 @@ final class Duels extends Base {
       d.set(user(a) + "combat", null);
       w.combat.waiting.remove(id(a));
       if (a.isOnline()) {
-        say(a, winner == null ? "Duel cancelled." : "&6" + winner.getName() + " &7won the duel!");
+        say(
+            a,
+            "Duel",
+            winner == null ? "Duel cancelled." : "&6" + winner.getName() + " &7won the duel!");
         if (!a.isDead() && a.getHealth() > 0) {
           a.setFireTicks(0);
           a.setFallDistance(0);
@@ -435,7 +439,7 @@ final class Duels extends Base {
   void commands(PlayerCommandPreprocessEvent e) {
     if (playing(e.getPlayer()) && !e.getMessage().equalsIgnoreCase("/duel leave")) {
       e.setCancelled(true);
-      say(e.getPlayer(), "Commands disabled in duels.");
+      say(e.getPlayer(), "Duel", "Commands disabled in duels.");
     }
   }
 
@@ -478,7 +482,7 @@ final class Duels extends Base {
       }
       case "deny" -> {
         invites.remove(p);
-        say(p, "Challenge declined.");
+        say(p, "Duel", "Challenge declined.");
       }
       default -> challenge(p, online(a[0]));
     }

@@ -24,6 +24,8 @@ record Grove(ChunkData data, int originX, int originZ) {
         if (Math.abs(x - grove.originX - 8) > 15 || Math.abs(z - grove.originZ - 8) > 15) continue;
         if (Math.max(Math.abs(x), Math.abs(z)) <= R + 10
             || Math.abs(x) <= Road.HALF + 8 && z > 0 && z <= ROAD + 9) continue;
+        var coast = Cove.site(x, z);
+        if (coast != null && coast.radius(x, z) < 29) continue;
         int y = Vale.height(x, z);
         if (y < Y - 9 || y > Y + 15) continue;
         grove.tree(x, y, z, r);

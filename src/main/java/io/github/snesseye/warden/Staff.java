@@ -120,6 +120,7 @@ final class Staff extends Base {
     toggle(m, p, 14, Material.GLASS, "Vanish", u + "vanish");
     toggle(m, p, 15, Material.OAK_SIGN, "Staff chat", u + "staffchat");
     toggle(m, p, 16, Material.MAP, "Staff sidebar", u + "staffscoreboard");
+    action(m, p, 20, Material.ENCHANTED_BOOK, "Special items", () -> w.rewards.catalog(p, 0));
     action(m, p, 19, Material.WRITABLE_BOOK, "Chat controls", () -> chat(p));
     if (Panel.trusted(p)) {
       m.button(21, Material.REDSTONE, "Server settings", () -> w.panel.adminHome(p));
@@ -147,7 +148,7 @@ final class Staff extends Base {
         Material.REDSTONE,
         "Mute" + state(d.getBoolean("muted")),
         () -> {
-          all("Chat muted " + flip("muted"));
+          all("Staff", "Chat muted " + flip("muted"));
           chat(p);
         });
     action(
@@ -349,7 +350,7 @@ final class Staff extends Base {
             sel[corner] = block.getLocation();
             p.closeInventory();
             w.preview.show(p, sel);
-            say(p, "Corner " + (corner + 1) + " • " + xyz(sel[corner]));
+            say(p, "Staff", "Corner " + (corner + 1) + " • " + xyz(sel[corner]));
           },
           "&7Use the block under your crosshair.");
     }

@@ -59,7 +59,13 @@ final class Road {
 
   static boolean oldDecoration(Material m) {
     return switch (m) {
-      case SHORT_GRASS,
+      case STRIPPED_JUNGLE_LOG,
+          JUNGLE_PLANKS,
+          JUNGLE_SLAB,
+          WAXED_CUT_COPPER_SLAB,
+          WHITE_WOOL,
+          LIGHT_BLUE_WOOL,
+          SHORT_GRASS,
           DANDELION,
           POPPY,
           OXEYE_DAISY,

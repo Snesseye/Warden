@@ -66,7 +66,7 @@ final class Utilities extends Base {
     check(count > 0, "Too damaged.");
     held.setAmount(held.getAmount() - 1);
     give(p, new ItemStack(material, count));
-    say(p, "Recovered " + count + " " + material);
+    say(p, "Tools", "Recovered " + count + " " + material);
   }
 
   @Override
@@ -76,12 +76,15 @@ final class Utilities extends Base {
     ItemStack held = p == null ? null : p.getInventory().getItemInMainHand();
     switch (c) {
       case "sounds" ->
-          say(s, "Sounds " + (flip(user(player(s)) + "off.sounds") ? "&coff" : "&aon"));
+          say(s, "Tools", "Sounds " + (flip(user(player(s)) + "off.sounds") ? "&coff" : "&aon"));
       case "telllocation" -> {
         player(s);
         for (Player q : Bukkit.getOnlinePlayers())
           if (q == p || team(p, q))
-            say(q, p.getName() + " • " + p.getWorld().getName() + " " + xyz(p.getLocation()));
+            say(
+                q,
+                "Tools",
+                p.getName() + " • " + p.getWorld().getName() + " " + xyz(p.getLocation()));
       }
       case "exit" ->
           w.combat.wait(
@@ -114,7 +117,7 @@ final class Utilities extends Base {
           n++;
         }
         held.setAmount(held.getAmount() - n);
-        say(s, "Filled " + n + " bottles.");
+        say(s, "Tools", "Filled " + n + " bottles.");
       }
       default -> {
         permit(s, c);
@@ -141,7 +144,7 @@ final class Utilities extends Base {
             return false;
           }
         }
-        say(s, "Completed /" + c + ".");
+        say(s, "Tools", "Completed /" + c + ".");
       }
     }
     return true;

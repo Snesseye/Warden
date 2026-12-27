@@ -134,7 +134,7 @@ final class Store extends Base {
                 on("STORE.FREE_RANK_SELECTION") && !d.getBoolean(u + "assigned"),
                 "Staff manage this rank.");
             d.set(u + "rank", n);
-            say(p, "Rank selected • " + Panel.pretty(n));
+            say(p, "Store", "Rank selected • " + Panel.pretty(n));
             menu(p);
           },
           "&7" + cfg(k + "ROWS") + " rows • " + Panel.pretty(w.getConfig().getString(k + "EFFECT")),
@@ -225,7 +225,7 @@ final class Store extends Base {
         timer(u + "styleDelay", Math.max(1, cfg("STORE.DAILY_SECONDS")));
       }
       grant(u, item);
-      say(p, "&aClaimed " + Panel.pretty(item));
+      say(p, "Store", "&aClaimed " + Panel.pretty(item));
       menu(p);
       return;
     }
@@ -237,7 +237,7 @@ final class Store extends Base {
             && uri.getUserInfo() == null,
         "Checkout unavailable. Contact staff.");
     p.closeInventory();
-    say(p, "Open the verified store link for " + Panel.pretty(item) + ".");
+    say(p, "Store", "Open the verified store link for " + Panel.pretty(item) + ".");
     var link = new net.md_5.bungee.api.chat.TextComponent(color("&a&n" + url));
     link.setClickEvent(
         new net.md_5.bungee.api.chat.ClickEvent(
@@ -260,7 +260,7 @@ final class Store extends Base {
     grant(u, item);
     d.set(path, uid(u));
     w.save();
-    say(s, "Delivered " + item + " to " + args[1]);
+    say(s, "Store", "Delivered " + item + " to " + args[1]);
   }
 
   static final List<String> EFFECTS =
@@ -405,11 +405,12 @@ final class Store extends Base {
       target.closeInventory();
       say(
           target,
+          "Store",
           "Your rank was updated. "
               + (entitled(target) ? rawBadge(target) + " &7• /perks" : "&7Member"));
     }
     w.save();
-    say(by, "Rank updated for " + name + " • " + action);
+    say(by, "Store", "Rank updated for " + name + " • " + action);
   }
 
   @Override

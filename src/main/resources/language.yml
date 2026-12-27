@@ -1,4 +1,4 @@
-PREFIX: '&c&lWarden &8» &7'
+PREFIX: '&c&l<subject>: &7'
 NO_PERMISSION: You lack permission for this action.
 PROTECTED: This territory is protected.
 COMBAT: Wait until your combat tag expires.

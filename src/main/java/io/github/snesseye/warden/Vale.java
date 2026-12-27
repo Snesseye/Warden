@@ -12,6 +12,12 @@ import org.bukkit.generator.*;
 /** Column heights are independent of chunk order. The protected road is generated lazily. */
 final class Vale extends ChunkGenerator {
   static int height(int x, int z) {
+    int hill = upland(x, z);
+    var c = Cove.site(x, z);
+    return c == null ? hill : c.height(x, z, hill);
+  }
+
+  static int upland(int x, int z) {
     double hill =
         3 * Math.sin(x * .038 + Math.cos(z * .035))
             + 2 * Math.sin(z * .06)
@@ -95,7 +101,10 @@ final class Vale extends ChunkGenerator {
           data.setRegion(i, h - soil, j, i + 1, h, j + 1, DIRT);
           data.setBlock(i, h, j, GRASS_BLOCK);
         }
-        if (z > R && z <= ROAD && Math.abs(x) <= Road.HALF) Road.pave(data, i, j, x, z);
+        Cove coast = Cove.site(x, z);
+        if (coast != null && coast.sand(data, i, j, x, z)) {
+          // The cove surface replaces ground cover. Underground caves still continue through it.
+        } else if (z > R && z <= ROAD && Math.abs(x) <= Road.HALF) Road.pave(data, i, j, x, z);
         else if (wild && !rock) {
           double patch = Math.sin(.14 * x) + Math.cos(.17 * z) + Math.sin(.067 * (x - z));
           double roll = rand.nextDouble();
@@ -125,6 +134,7 @@ final class Vale extends ChunkGenerator {
       }
     geology(data, rand);
     Grove.grow(data, cx, cz, world.getSeed());
+    Cove.decorate(data, cx, cz);
   }
 
   record Vein(Material shallow, Material deep, int bottom, int top, int tries, int size) {}

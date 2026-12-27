@@ -52,7 +52,9 @@ final class Combat extends Base {
 
   void toSpawn(Player p) {
     check(w.market.available(p), lang("COMBAT"));
-    wait(p, spawn(), cfg("SPAWN_WARMUP"), "spawn");
+    waiting.remove(id(p));
+    check(p.teleport(spawn()), "Teleport cancelled.");
+    say(p, "Teleport", "Arrived at spawn.");
   }
 
   static double height(double age) {
@@ -63,16 +65,16 @@ final class Combat extends Base {
     if (waiting.isEmpty()) return;
     for (Player p : Bukkit.getOnlinePlayers()) {
       Pending t = waiting.get(id(p));
-      if (t == null || !t.type.equals("spawn") && !t.type.equals("home")) continue;
+      if (t == null || !t.type.equals("home")) continue;
       if (!w.market.available(p)
           || !same(t.start, p.getLocation())
           || p.getLocation().distanceSquared(t.start) > .04) {
         cancel(p);
         continue;
       }
-      boolean home = t.type.equals("home");
+
       for (int i = 0; i < 4; i++) {
-        double age = p.getTicksLived() + i * .25, angle = (home ? 1 : -1) * age * .46;
+        double age = p.getTicksLived() + i * .25, angle = age * .46;
         Location point =
             p.getLocation().add(.64 * Math.cos(angle), height(age), .64 * Math.sin(angle));
         p.getWorld()
@@ -84,35 +86,37 @@ final class Combat extends Base {
                 0,
                 0,
                 0,
-                new org.bukkit.Particle.DustOptions(
-                    home
-                        ? org.bukkit.Color.fromRGB(71, 255, 170)
-                        : org.bukkit.Color.fromRGB(255, 176, 47),
-                    .9f));
+                new org.bukkit.Particle.DustOptions(org.bukkit.Color.fromRGB(71, 255, 170), .9f));
         if (i == 0 && p.getTicksLived() % 3 == 0)
-          p.getWorld()
-              .spawnParticle(
-                  home ? org.bukkit.Particle.HAPPY_VILLAGER : org.bukkit.Particle.END_ROD,
-                  point,
-                  1,
-                  0,
-                  0,
-                  0,
-                  .005);
+          p.getWorld().spawnParticle(org.bukkit.Particle.HAPPY_VILLAGER, point, 1, 0, 0, 0, .005);
       }
     }
   }
 
   void wait(Player p, Location to, int delay, String type) {
-    if (type.equals("spawn") || type.equals("home")) check(w.market.available(p), lang("COMBAT"));
+    if (type.equals("home")) check(w.market.available(p), lang("COMBAT"));
     check(!tagged(p) && !d.getBoolean(user(p) + "frozen"), lang("COMBAT"));
+    boolean home = type.equals("home");
+    String faction = party(p);
+    if (home)
+      check(
+          !faction.isBlank() && faction.equals(w.teams.at(to)), "Set a home in your claim first.");
+    if (home && faction.equals(w.teams.at(p.getLocation()))) {
+      waiting.remove(id(p));
+      check(p.teleport(to), "Teleport cancelled.");
+      say(p, "Teleport", "Arrived at faction home.");
+      return;
+    }
     waiting.put(
         id(p), new Pending(p.getLocation(), to, System.currentTimeMillis() + delay * 1000L, type));
-    say(p, lang(type.equals("logout") ? "LOGOUT" : "TELEPORT").replace("<time>", fmt(delay)));
+    say(
+        p,
+        "Teleport",
+        lang(type.equals("logout") ? "LOGOUT" : "TELEPORT").replace("<time>", fmt(delay)));
   }
 
   void cancel(Player p) {
-    if (waiting.remove(id(p)) != null) say(p, lang("CANCELLED"));
+    if (waiting.remove(id(p)) != null) say(p, "Teleport", lang("CANCELLED"));
   }
 
   void revive(String u) {
@@ -178,7 +182,7 @@ final class Combat extends Base {
                 if (p.isOnline() && p.teleport(spawn())) d.set(u + "inArena", null);
               });
     if (first) {
-      d.set(u + "balance", cfg("DEFAULT_BALANCE.PLAYER"));
+      if (w.wallet.getClass() == Wallet.class) d.set(u + "balance", cfg("DEFAULT_BALANCE.PLAYER"));
       d.set(u + "lives", cfg("DEFAULT_LIVES"));
       if (!on("KITMAP_MODE.ENABLED")) timer(u + "pvp", cfg("PVP_PROTECTION.DURATION"));
       if (on("KITS.FIRST_JOIN_KIT_ENABLED"))
@@ -310,7 +314,7 @@ final class Combat extends Base {
     String u = user(p);
     String t = w.teams.at(l);
     if (d.getBoolean(u + "frozen")
-        || w.teams.border(l) && !p.hasPermission("warden.bypass")
+        || w.teams.border(l) && (l.getWorld() == w.realm.main || !p.hasPermission("warden.bypass"))
         || tagged(p) && safe(l) && !safe(e.getFrom())
         || protectedPvp(p)
             && !t.isEmpty()
@@ -405,7 +409,10 @@ final class Combat extends Base {
           || on("ENDER_PEARL.BLOCK_PEARLS_IN_SPAWN") && safe(p.getLocation())
           || on("ENDER_PEARL.COOLDOWN_ENABLED") && left(k) > 0) {
         e.setCancelled(true);
-        say(p, left(k) > 0 ? "Pearl cooldown " + fmt(left(k)) : "Pearls are disabled here.");
+        say(
+            p,
+            "Pearl",
+            left(k) > 0 ? "Pearl cooldown " + fmt(left(k)) : "Pearls are disabled here.");
         return;
       }
       pearl.setVelocity(
@@ -420,7 +427,7 @@ final class Combat extends Base {
     boolean normal = m == Material.GOLDEN_APPLE;
     String k = user(e.getPlayer()) + (normal ? appleTimer() : "gapple");
     if (left(k) > 0) {
-      say(e.getPlayer(), "Wait " + fmt(left(k)));
+      say(e.getPlayer(), "Combat", "Wait " + fmt(left(k)));
       e.setCancelled(true);
     } else
       timer(
@@ -655,7 +662,7 @@ final class Combat extends Base {
       case "pvp" -> {
         player(s);
         if (op.equals("enable")) d.set(u + "pvp", null);
-        say(s, "PvP protection " + fmt(left(u + "pvp")));
+        say(s, "Combat", "PvP protection " + fmt(left(u + "pvp")));
       }
       case "deathban", "revive" -> {
         permit(s, "deathban");
@@ -670,7 +677,7 @@ final class Combat extends Base {
           d.set(q + "restoreUntil", null);
           d.set(q + "rollback", null);
         } else check(op.equals("check"), "/deathban check|revive|rollback <player>");
-        say(s, "Deathban " + fmt(left(q + "ban")));
+        say(s, "Combat", "Deathban " + fmt(left(q + "ban")));
       }
       case "lives" -> {
         switch (op) {
@@ -695,7 +702,7 @@ final class Combat extends Base {
           case "", "check" -> {}
           default -> throw new Denied("/lives check|send|revive <player>");
         }
-        say(s, "Lives " + d.getInt((y.isEmpty() ? user(player(s)) : find(y)) + "lives"));
+        say(s, "Combat", "Lives " + d.getInt((y.isEmpty() ? user(player(s)) : find(y)) + "lives"));
       }
       case "timer" -> {
         permit(s, "timer");
@@ -707,13 +714,13 @@ final class Combat extends Base {
         if (n.equals("pearl") && Bukkit.getPlayerExact(x) != null)
           online(x)
               .setCooldown(Material.ENDER_PEARL, (int) Math.min(72000, left(find(x) + n) * 20));
-        say(s, "Timer updated.");
+        say(s, "Combat", "Timer updated.");
       }
       case "setreclaim" -> {
         permit(s, c);
         check(Set.of("true", "false").contains(y), "Use true or false.");
         d.set(find(x) + "reclaimed", Boolean.parseBoolean(y));
-        say(s, "Updated.");
+        say(s, "Combat", "Updated.");
       }
       case "rankrevive", "reclaim" -> {
         Player p = player(s);
@@ -730,7 +737,7 @@ final class Combat extends Base {
             revive(find(x));
             timer(u + "rankrevive", cfg(k + "COOLDOWN") * 60L);
           }
-          say(s, "Success.");
+          say(s, "Combat", "Success.");
           return true;
         }
         throw new Denied(lang("NO_PERMISSION"));

@@ -13,8 +13,8 @@ The JAR builds both worlds at first boot. There is no separate map import. Map c
 | End portal | warden_haven | 20, −17 | Step into the portal to visit The Reach. |
 | Crystal Mine | warden_haven | −20, 11 | Descend the timber stairs to Y 64. Use a suitable pickaxe with at least one free slot in Survival. Drops enter inventory and bedrock becomes ore again after five seconds. |
 | Duel cage | warden_haven | 20, 17 | Open the chest to choose an opponent at spawn. |
-| South Road | warden_haven | −6…6, 73…1500 | Construction protected. PvP allowed after personal protection ends. Eight default envoy points. |
-| The Reach | warden_reach | 192, −4 | The central landing is safe within nine blocks of 192, 0. Outside it PvP is enabled. Two spawners per chamber. Blazes at 142, 50. Skeletons at 242, 50. Wither skeletons at 142, −50. Return portal at 192, 15. |
+| South Road | warden_haven | −6…6, 73…1800 | Construction protected. PvP allowed after personal protection ends. Eight default envoy points. |
+| The Reach | warden_reach | 192, −4 | The central landing is safe within nine blocks of 192, 0. Outside it PvP is enabled. Two spawners per landmark. Blazes at 142, 50. Skeletons at 242, 50. Wither skeletons at 142, −50. Return portal at 192, 15. |
 | Arena | warden_reach | −192, 0 | Separate from the farm island. Entry restricted to the active pair. |
 
 The spawn claim covers X and Z from −72 through 72. The road begins at the south gate. Wilderness starts beyond these claims, including on both sides of the road. The entire footprint of each new player claim must stay at least 100 blocks from the nearest road block. This applies to both the chunk and hoe methods. For example, alongside the road a chunk starting at X 112 clears the buffer, while the one starting at X 96 does not. Faction size, adjacency, price and border limits still apply. Warden draws nearby sections of red glass only for tagged players. Movement and teleport checks enforce the boundary.
@@ -22,6 +22,18 @@ The spawn claim covers X and Z from −72 through 72. The road begins at the sou
 ![Overview from generated blocks with simplified colors](Sunharbor.png)
 
 Face north from the terrace toward the resort and its striped lighthouse. Follow the center path down to the five crates. The smithy, pantry and apothecary are west of the palace. The amethyst shrine is to the east. Palm trees and moored boats line the lagoon. The road generates with its chunks. The eleven middle lanes remain clear. Copper inlays, low curbs and lamps frame sandstone and timber paving. Beyond the road, rolling grassland gives way to occasional large hills and rimmed craters. Oak, dark oak, birch, spruce, acacia, jungle and cherry trees grow in patches. Dig through dirt and varied stone into deepslate and bedrock. Three cave levels intersect ore veins. Coal and copper favor upper levels, while diamonds and redstone favor deeper ground. By default monsters require spawners. Passive animals can spawn, ordinary villagers and wandering traders are disabled, and Warden merchants and logout NPCs remain active. Edit **Mobs** under **All settings → Config**. End spawners require a difficulty that permits monsters. The Alchemist checks for the special Wither Dart item from The Reach.
+
+The default world border is centered at 0, 0 with a radius of 3,000 blocks. Change `BORDER_SIZE.OVERWORLD` and run `/admin reload` to adjust it. New wilderness chunks include sandy coves, some with small timber huts. Try X 432, Z 426 for a beach and X 423, Z 676 for a hut on a fresh default map.
+
+## The Reach
+
+Ordinary player blocks in the End disappear after 300 ticks, about 15 seconds at normal server speed. A replacement gets its own timer. A clean shutdown clears outstanding blocks. The island terrain, landing, portal, farms and duel arena remain protected. Containers, other block entities, beds, TNT, pistons, saplings and bucket pours are restricted to keep temporary construction safe.
+
+The farm previews and Sunharbor overview are simplified projections of generated blocks. Colors and textures differ in Minecraft.
+
+| Skeletons · Fossil | Blazes · Caldera | Wither skeletons · Soul shrine |
+| --- | --- | --- |
+| ![Fossil](Fossil.png) | ![Caldera](Blaze.png) | ![Shrine](Wither.png) |
 
 ## Sunharbor loot
 
@@ -40,7 +52,7 @@ Keep a free inventory slot in the mine. A white spiral marks a bonus ore for six
 
 ## Playing
 
-- Use `/warden` for the main menu. The compass returns you to spawn after eight seconds without moving or taking damage. `/exit` uses the recorded exit for the current dimension. Use `/warden spawn` if another plugin owns `/spawn`.
+- Use `/warden` for the main menu. The compass and `/spawn` return you instantly when eligible and outside combat. `/exit` uses the recorded exit for the current dimension. Use `/warden spawn` if another plugin owns `/spawn`.
 - Challenge someone with `/duel <name>` or the cage chest. Both players must be untagged Survival players inside spawn. The recipient can use `/duel accept` or `/duel deny`. The two players enter separate gatehouses with their current inventories.
 - Right-click either floating exit icon or chest, or use `/duel leave` during countdown. The oak portcullises lift in five steps. On death both players return, inventory and levels are retained, and normal faction DTR loss and deathbans are skipped. Consumables and durability spent during play stay spent. Disconnecting during a live fight forfeits it. Default timeout is ten minutes.
 - Open **/shop → Kit items** for individual purchases. The left group contains combat gear and supplies. The right group contains armor sold one piece at a time. Use **Class supplies** for the Archer bow, Bard materials, Rogue sword and building supplies. The Alchemist shows each payment above the potion it buys. Click the potion to exchange.
@@ -50,7 +62,7 @@ Keep a free inventory slot in the mine. A white spiral marks a bonus ore for six
 
 ## Server settings
 
-Use **/staff → Server settings** as an operator. **All settings** opens the nine bundled files. Search by setting name. Left-click a scalar to edit it, right-click to restore its default, and use the list editor for weighted rewards. Text and numeric values are entered in chat. Type `cancel` to go back or `<empty>` to clear a string. Validated changes create a backup before replacing the file.
+Use **/admin** as an operator. The aliases are `/adminmenu` and `/wardenadmin`. **All settings** opens the nine bundled files. Search by setting name. Left-click a scalar to edit it, right-click to restore its default, and use the list editor for weighted rewards. Text and numeric values are entered in chat. Type `cancel` to go back or `<empty>` to clear a string. Validated changes create a backup before replacing the file.
 
 The system color changes the primary accent, including the sidebar, plugin prefix, rank and timer headings. Distinct status, faction, pearl and event colors stay readable. Set the footer and map name under Sidebar. The default footer matches the supplied example. Replace it with your own host before opening the server.
 
@@ -58,7 +70,7 @@ The system color changes the primary accent, including the sidebar, plugin prefi
 
 ## Upgrading from Haven
 
-For a beta.6 world, stop the server and back up the entire world directory, Warden.jar and plugins/Warden together. For the one-time Sunharbor rebuild, copy `plugins/Warden/warden_haven.owned` to `plugins/Warden/rebuild-haven.flag` without changing the contents. Install the new JAR and start the server. Warden checks the world identifier and checks for conflicting claims, then rebuilds the protected spawn, expanded road and Reach island. Custom builds there will be replaced. The duel arena and existing wilderness remain. Tree changes appear in newly generated terrain. The flag is consumed after the rebuild. Omit the flag to keep an existing beta.6 map.
+For a beta.6 or beta.7 world, stop the server and back up the entire world directory, Warden.jar and plugins/Warden together. For the one-time Sunharbor rebuild, copy `plugins/Warden/warden_haven.owned` to `plugins/Warden/rebuild-haven.flag` without changing the contents. Install the new JAR and start the server. Warden checks the world identifier and checks for conflicting claims, then rebuilds the protected spawn, expanded road and Reach island. Custom builds there will be replaced. The duel arena and existing wilderness remain. New coves and tree changes appear in newly generated terrain. The flag is consumed after the rebuild. Omit the flag to keep the existing map.
 
 Stock loot, branding and storage defaults migrate automatically. Review custom pools and prices if you changed the defaults. Restore the entire backup together to roll back.
 

@@ -112,6 +112,12 @@ final class Rules extends Base {
   }
 
   boolean blocked(Player p, Block b, boolean place) {
+    if (w.endBuilds.field(b))
+      return !place
+          || w.duels.playing(p)
+          || w.social.locked(p)
+          || tagged(p) && !on("COMBAT_TAG.PLACE_BLOCKS")
+          || w.teams.border(b.getLocation());
     if (w.realm.inside(b.getLocation())) return true;
     if (w.social.locked(p) || w.teams.outsider(p, b.getLocation())) return true;
     if (b.getType() == Material.SPAWNER
@@ -144,7 +150,7 @@ final class Rules extends Base {
                 .getStringList("PVP_PROTECTION.DISABLED_ITEMS")
                 .contains(b.getType().name())) {
       e.setCancelled(true);
-      say(p, lang("PROTECTED"));
+      say(p, "World", lang("PROTECTED"));
       return;
     }
     if (b.getType().name().endsWith("_ORE")) d.set("placed." + blockId(b), true);
@@ -161,7 +167,13 @@ final class Rules extends Base {
     Player p = e.getPlayer();
     if (w.teams.outsider(p, b.getLocation())) {
       e.setCancelled(true);
-      say(p, lang("PROTECTED"));
+      say(p, "World", lang("PROTECTED"));
+      return;
+    }
+    if (w.endBuilds.temporary(b) && w.endBuilds.field(b)) {
+      if (w.social.locked(p) || w.duels.playing(p) || tagged(p) && !on("COMBAT_TAG.BREAK_BLOCKS"))
+        e.setCancelled(true);
+      else d.set("placed." + blockId(b), null);
       return;
     }
     if (w.realm.harvest(e)) return;
@@ -177,7 +189,7 @@ final class Rules extends Base {
     if (w.events.core(e)) return;
     if (blocked(p, b, false)) {
       e.setCancelled(true);
-      say(p, lang("PROTECTED"));
+      say(p, "World", lang("PROTECTED"));
       return;
     }
     String n = b.getType().name();
@@ -193,7 +205,7 @@ final class Rules extends Base {
     if (on("FOUND_ORE.ENABLED") && k.equals("diamonds") && !d.getBoolean("noOre"))
       for (Player q : Bukkit.getOnlinePlayers())
         if (!d.getBoolean(user(q) + "off.foundore"))
-          say(q, p.getName() + " found &bdiamonds &7(" + d.getInt(user(p) + k) + ")");
+          say(q, "World", p.getName() + " found &bdiamonds &7(" + d.getInt(user(p) + k) + ")");
     e.setExpToDrop(e.getExpToDrop() * cfg("EXPERIENCE_AMPLIFIER.FORTUNE"));
   }
 
@@ -269,7 +281,7 @@ final class Rules extends Base {
       e.setLine(0, color("&3" + e.getLine(0)));
     } catch (Denied ex) {
       e.setCancelled(true);
-      say(p, ex.getMessage());
+      say(p, "World", ex.getMessage());
     }
   }
 
@@ -313,7 +325,7 @@ final class Rules extends Base {
       try {
         elevator(e.getPlayer(), !e.getPlayer().isSneaking(), "MINECART_ELEVATOR");
       } catch (Denied ex) {
-        say(e.getPlayer(), ex.getMessage());
+        say(e.getPlayer(), "World", ex.getMessage());
       }
     }
   }
@@ -330,7 +342,6 @@ final class Rules extends Base {
     }
     int price = amount(a[3]);
     ItemStack item = new ItemStack(mat(a[1]), amount(a[2]));
-    String k = user(p) + "balance";
     if (a[0].equals("[buy]")) {
       check(
           w.wallet.money(p) >= price && p.getInventory().firstEmpty() >= 0,
@@ -345,7 +356,7 @@ final class Rules extends Base {
       w.wallet.adjust(p, price);
       p.getInventory().removeItem(item);
     }
-    say(p, "Balance $" + w.wallet.display(p));
+    say(p, "World", "Balance $" + w.wallet.display(p));
   }
 
   ItemStack crowbar(int sp, int portal) {
@@ -388,7 +399,7 @@ final class Rules extends Base {
       e.setCancelled(true);
       e.getItem().setAmount(e.getItem().getAmount() - 1);
       give(p, new ItemStack(Material.BOOK));
-      say(p, "Book disenchanted.");
+      say(p, "World", "Book disenchanted.");
       return;
     }
     if (e.getAction() == Action.RIGHT_CLICK_BLOCK
@@ -399,7 +410,7 @@ final class Rules extends Base {
         try {
           trade(p, sign.getPersistentDataContainer().get(shop, PersistentDataType.STRING));
         } catch (Denied ex) {
-          say(p, ex.getMessage());
+          say(p, "World", ex.getMessage());
         }
       return;
     }
